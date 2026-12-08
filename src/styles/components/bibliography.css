@@ -186,6 +186,21 @@
 	}
 }
 
+/* A name and its buttons on one line: the name takes what is left (Pico
+   makes inputs and submit buttons as wide as their container). */
+.ui-toolbar[data-role="new-collection"] > input {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+	margin: 0;
+}
+
+.ui-toolbar[data-role="new-collection"] > button {
+	flex: 0 0 auto;
+	width: auto;
+	margin: 0;
+}
+
 @media (max-width: 768px) {
 	.bib-panel {
 		width: 100%;

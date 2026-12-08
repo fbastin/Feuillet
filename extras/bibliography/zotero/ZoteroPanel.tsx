@@ -345,6 +345,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 					{newCollection !== null && (
 						<form
 							className='ui-toolbar'
+							data-role='new-collection'
 							data-gap='sm'
 							onSubmit={(e) => {
 								e.preventDefault();
