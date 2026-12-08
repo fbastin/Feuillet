@@ -236,3 +236,115 @@ describe('ZoteroAPIService.createItems', () => {
 		).resolves.toEqual([{ error: '', status: 0 }]);
 	});
 });
+
+describe('ZoteroAPIService collections and updates', () => {
+	afterEach(() => {
+		if (originalFetch) {
+			globalThis.fetch = originalFetch;
+		} else {
+			Reflect.deleteProperty(globalThis, 'fetch');
+		}
+	});
+
+	const withHeaders = (
+		response: Response,
+		headers: Record<string, string>,
+	): Response =>
+		({
+			...response,
+			headers: { get: (name: string) => headers[name] ?? null },
+		}) as unknown as Response;
+
+	it('reads every page of collections, named with their parents', async () => {
+		const collection = (key: string, name: string, parent: string | false) => ({
+			key,
+			data: { name, parentCollection: parent },
+		});
+		const first = Array.from({ length: 100 }, (_, i) =>
+			collection(`K${i}`, `C${String(i).padStart(3, '0')}`, false),
+		);
+		const fetchMock = jest
+			.fn()
+			.mockResolvedValueOnce(
+				withHeaders(jsonResponse(200, first), { 'Total-Results': '102' }),
+			)
+			.mockResolvedValueOnce(
+				withHeaders(
+					jsonResponse(200, [
+						collection('CHILD', 'Thesis', 'K0'),
+						collection('GRAND', 'Chapter 1', 'CHILD'),
+					]),
+					{ 'Total-Results': '102' },
+				),
+			);
+		globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+		const list = await zoteroAPIService.listCollections('k', 'group', '99');
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(fetchMock.mock.calls[1][0]).toBe(
+			'https://api.zotero.org/groups/99/collections?limit=100&start=100',
+		);
+		expect(list).toHaveLength(102);
+		expect(list.slice(0, 3)).toEqual([
+			{ key: 'K0', path: 'C000' },
+			{ key: 'CHILD', path: 'C000 / Thesis' },
+			{ key: 'GRAND', path: 'C000 / Thesis / Chapter 1' },
+		]);
+	});
+
+	it('makes a collection at the top, and says why not', async () => {
+		const fetchMock = jest
+			.fn()
+			.mockResolvedValueOnce(
+				jsonResponse(200, { successful: { 0: { key: 'NEWCOLL' } } }),
+			)
+			.mockResolvedValueOnce({
+				...jsonResponse(403, {}),
+				text: async () => 'Write access denied',
+			});
+		globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+		await expect(
+			zoteroAPIService.createCollection('k', 'user', '1', 'Paper'),
+		).resolves.toEqual({ key: 'NEWCOLL' });
+		const init = fetchMock.mock.calls[0][1] as RequestInit;
+		expect(JSON.parse(init.body as string)).toEqual([
+			{ name: 'Paper', parentCollection: false },
+		]);
+		await expect(
+			zoteroAPIService.createCollection('k', 'user', '1', 'Paper'),
+		).resolves.toEqual({ error: 'Write access denied', status: 403 });
+	});
+
+	it('writes an item over the version it was read at', async () => {
+		const fetchMock = jest
+			.fn()
+			.mockResolvedValueOnce(jsonResponse(204, null))
+			.mockResolvedValueOnce({
+				...jsonResponse(412, {}),
+				text: async () => 'Item has been modified since specified version',
+			})
+			.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+		await expect(
+			zoteroAPIService.updateItem('k', 'user', '1', 'ABCD', 7, { title: 'T' }),
+		).resolves.toEqual({ ok: true });
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(url).toBe('https://api.zotero.org/users/1/items/ABCD');
+		expect(init.method).toBe('PUT');
+		expect(
+			(init.headers as Record<string, string>)['If-Unmodified-Since-Version'],
+		).toBe('7');
+
+		await expect(
+			zoteroAPIService.updateItem('k', 'user', '1', 'ABCD', 7, {}, 'PATCH'),
+		).resolves.toEqual({
+			error: 'Item has been modified since specified version',
+			status: 412,
+		});
+		await expect(
+			zoteroAPIService.updateItem('k', 'user', '1', 'ABCD', 7, {}),
+		).resolves.toEqual({ error: '', status: 0 });
+	});
+});

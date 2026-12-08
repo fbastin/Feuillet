@@ -4,22 +4,29 @@ import type { SecretsContextType } from '@/contexts/SecretsContext';
 import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
 import type {
+	BibDifference,
 	BibEntry,
 	BibExportEntry,
+	BibExportOptions,
 	BibExportResult,
+	BibLinkedEntry,
 } from '@/types/bibliography';
 import {
-	type ZoteroCreateResult,
 	type ZoteroKeyCheck,
 	type ZoteroKeyInfo,
+	type ZoteroCollectionPath,
 	zoteroAPIService,
 } from './ZoteroAPIService';
 import {
+	type BibtexEntryData,
 	bibtexToZotero,
 	formatBibtexField,
+	linkedItemType,
 	type ZoteroItemData,
+	type ZoteroItemSchema,
 	zoteroItemType,
 	zoteroToBibtex,
+	zoteroUpdate,
 } from './zoteroBibtex';
 const moduleLog = createNamedLogger('ZoteroService');
 
@@ -59,22 +66,43 @@ const canWrite = (
 		? info.groupWrite === 'all' || info.groupWrite.includes(library.libraryId)
 		: info.personalWrite;
 
-/** Why Zotero did not add an item, for the user. */
+const unreachable = (): string =>
+	t('Cannot reach Zotero (api.zotero.org): check your connection.');
+
+/** Why Zotero did not take a write, for the user. */
 function createProblem(
-	outcome: Exclude<ZoteroCreateResult, { key: string }>,
+	outcome: { error: string; status?: number },
 	libraryType: 'user' | 'group',
 ): string {
-	if (outcome.status === 0) {
-		return t('Cannot reach Zotero (api.zotero.org): check your connection.');
-	}
+	if (outcome.status === 0) return unreachable();
 	if (outcome.status === 403) return noWriteAccess(libraryType);
+	if (outcome.status === 404) {
+		return t('Zotero no longer has this entry: send it again as a new one.');
+	}
+	if (outcome.status === 412) {
+		return t(
+			"Zotero's copy changed since it was read: refresh the list, then send again.",
+		);
+	}
 	if (outcome.status) return zoteroServerProblem(outcome.status);
 	return outcome.error || t('Zotero did not add this entry.');
 }
 
+/** A Zotero item as the library listing gives it. */
+interface ZoteroItem {
+	key: string;
+	version: number;
+	data: ZoteroItemData;
+}
+
+type LibraryRef = { libraryId: string; libraryType: 'user' | 'group' };
+
 class ZoteroService {
 	private secretsContext: SecretsContextType | null = null;
 	private propertiesContext: PropertiesContextType | null = null;
+	/** The library's items as last read, by key: what linked entries are
+	 * compared with, and the versions their changes are written over. */
+	private items = new Map<string, ZoteroItem>();
 	private connectionStatus:
 		| 'connected'
 		| 'connecting'
@@ -141,6 +169,14 @@ class ZoteroService {
 				{ scope: 'global' },
 			);
 
+			const before = this.getStoredLibrary(projectId);
+			if (
+				before?.libraryId !== libraryId ||
+				before?.libraryType !== libraryType
+			) {
+				// Its collections are another library's.
+				this.setSendCollection('', projectId);
+			}
 			this.propertiesContext.setProperty('zotero-library-id', libraryId, {
 				scope: 'project',
 				projectId,
@@ -203,6 +239,7 @@ class ZoteroService {
 			scope: 'project',
 			projectId,
 		});
+		this.setSendCollection('', projectId);
 
 		this.connectionStatus = 'disconnected';
 		this.notifyStatusListeners();
@@ -352,67 +389,248 @@ class ZoteroService {
 		return `@${entryType}{${key},\n${fieldsString}\n}`;
 	}
 
+	/** The key and library to write with, once Zotero says the key may. */
+	private async writeAccess(
+		projectId?: string,
+	): Promise<{ apiKey: string; library: LibraryRef } | { error: string }> {
+		const credentials = await this.getStoredCredentials();
+		const library = this.getStoredLibrary(projectId);
+		if (!credentials || !library)
+			return { error: t('Connect to Zotero first.') };
+		const check = await zoteroAPIService.checkKey(credentials.apiKey);
+		if (!check.ok) return { error: zoteroKeyProblem(check) };
+		if (!canWrite(check.info, library)) {
+			return { error: noWriteAccess(library.libraryType) };
+		}
+		return { apiKey: credentials.apiKey, library };
+	}
+
+	/** The schema of a Zotero item type, or of « document » if Zotero has no
+	 * such type. Throws when Zotero cannot be reached. */
+	private async schemaOf(itemType: string): Promise<ZoteroItemSchema> {
+		const schema =
+			(await zoteroAPIService.getItemSchema(itemType)) ??
+			(await zoteroAPIService.getItemSchema('document'));
+		if (!schema) throw new Error('Zotero knows no item type for it');
+		return schema;
+	}
+
+	/** The collection the project's entries are sent to ('': none, the
+	 * library's top). */
+	getSendCollection(projectId?: string): string {
+		const value = this.propertiesContext?.getProperty(
+			'zotero-send-collection',
+			{ scope: 'project', projectId },
+		);
+		return typeof value === 'string' ? value : '';
+	}
+
+	setSendCollection(collectionKey: string, projectId?: string): void {
+		this.propertiesContext?.setProperty(
+			'zotero-send-collection',
+			collectionKey,
+			{ scope: 'project', projectId },
+		);
+	}
+
+	/** The library's collections, as « Parent / Child ». */
+	async getCollections(projectId?: string): Promise<ZoteroCollectionPath[]> {
+		const credentials = await this.getStoredCredentials();
+		const library = this.getStoredLibrary(projectId);
+		if (!credentials || !library) return [];
+		return zoteroAPIService.listCollections(
+			credentials.apiKey,
+			library.libraryType,
+			library.libraryId,
+		);
+	}
+
+	/** Makes a collection at the library's top: its key, or why not. */
+	async createCollection(
+		name: string,
+		projectId?: string,
+	): Promise<{ key: string } | { error: string }> {
+		const access = await this.writeAccess(projectId);
+		if ('error' in access) return access;
+		const made = await zoteroAPIService.createCollection(
+			access.apiKey,
+			access.library.libraryType,
+			access.library.libraryId,
+			name.trim(),
+		);
+		return 'key' in made
+			? made
+			: { error: createProblem(made, access.library.libraryType) };
+	}
+
 	/**
 	 * Adds entries to the project's Zotero library, each as the item its
-	 * BibTeX says, and tells which Zotero took (with their keys there).
+	 * BibTeX says, in the project's collection if it has one, and tells
+	 * which Zotero took (with their keys there).
 	 */
 	async exportEntries(
 		entries: BibExportEntry[],
+		options: BibExportOptions = {},
 		projectId?: string,
 	): Promise<BibExportResult> {
 		const result: BibExportResult = { exported: [], failed: [] };
-		if (entries.length === 0) return result;
+		const collectionId = this.getSendCollection(projectId);
+		const also = collectionId ? (options.alsoFile ?? []) : [];
+		if (entries.length === 0 && also.length === 0) return result;
 
-		const credentials = await this.getStoredCredentials();
-		const library = this.getStoredLibrary(projectId);
-		if (!credentials || !library) {
-			return { ...result, error: t('Connect to Zotero first.') };
-		}
-		const check = await zoteroAPIService.checkKey(credentials.apiKey);
-		if (!check.ok) return { ...result, error: zoteroKeyProblem(check) };
-		if (!canWrite(check.info, library)) {
-			return { ...result, error: noWriteAccess(library.libraryType) };
-		}
+		const access = await this.writeAccess(projectId);
+		if ('error' in access) return { ...result, error: access.error };
+		const { apiKey, library } = access;
 
 		let items: Array<Record<string, unknown>>;
 		try {
 			items = await Promise.all(
 				entries.map(async (entry) => {
-					const schema =
-						(await zoteroAPIService.getItemSchema(
-							zoteroItemType(entry.type),
-						)) ?? (await zoteroAPIService.getItemSchema('document'));
-					if (!schema) throw new Error('Zotero knows no item type for it');
-					return bibtexToZotero(entry, schema);
+					const item = bibtexToZotero(
+						entry,
+						await this.schemaOf(zoteroItemType(entry.type)),
+					);
+					if (collectionId) item.collections = [collectionId];
+					return item;
 				}),
 			);
 		} catch (error) {
 			moduleLog.error('Error preparing Zotero items:', error);
-			return {
-				...result,
-				error: t(
-					'Cannot reach Zotero (api.zotero.org): check your connection.',
-				),
-			};
+			return { ...result, error: unreachable() };
 		}
 
 		const created = await zoteroAPIService.createItems(
-			credentials.apiKey,
+			apiKey,
 			library.libraryType,
 			library.libraryId,
 			items,
 		);
 		created.forEach((outcome, index) => {
 			const key = entries[index].key;
-			if ('key' in outcome)
+			if ('key' in outcome) {
 				result.exported.push({ key, remoteId: outcome.key });
-			else {
+			} else {
 				result.failed.push({
 					key,
 					message: createProblem(outcome, library.libraryType),
 				});
 			}
 		});
+
+		// Copies Zotero had already: into the collection too.
+		for (const remoteId of also) {
+			const item = this.items.get(remoteId);
+			const collections = item?.data.collections ?? [];
+			if (!item || collections.includes(collectionId)) continue;
+			const outcome = await zoteroAPIService.updateItem(
+				apiKey,
+				library.libraryType,
+				library.libraryId,
+				remoteId,
+				item.version,
+				{ collections: [...collections, collectionId] },
+				'PATCH',
+			);
+			if (!('ok' in outcome)) {
+				moduleLog.warn(`Could not file ${remoteId}:`, outcome);
+			}
+		}
+		return result;
+	}
+
+	/** The change a linked entry makes to its copy, if Zotero has it. */
+	private async updateOf(entry: BibLinkedEntry): Promise<{
+		item: ZoteroItem;
+		changed: string[];
+		missing: string[];
+		data: Record<string, unknown>;
+	} | null> {
+		const item = this.items.get(entry.remoteId);
+		if (!item) return null;
+		const data: BibtexEntryData = entry;
+		const schema = await this.schemaOf(linkedItemType(data, item.data));
+		const update = zoteroUpdate(data, item.data, schema);
+		return {
+			item,
+			changed: update.changed,
+			missing: update.missing,
+			data: update.item,
+		};
+	}
+
+	/** For each linked entry Zotero has, how its copy differs. */
+	async compareEntries(
+		entries: BibLinkedEntry[],
+	): Promise<Record<string, BibDifference>> {
+		const differences: Record<string, BibDifference> = {};
+		for (const entry of entries) {
+			try {
+				const update = await this.updateOf(entry);
+				if (update) {
+					differences[entry.remoteId] = {
+						changed: update.changed,
+						missing: update.missing,
+					};
+				}
+			} catch (error) {
+				moduleLog.warn(`Could not compare ${entry.key}:`, error);
+			}
+		}
+		return differences;
+	}
+
+	/**
+	 * Gives linked entries' changes to their Zotero copies: each copy keeps
+	 * what Zotero knows more, and is written only if Zotero has not changed
+	 * it since it was read.
+	 */
+	async pushEntries(
+		entries: BibLinkedEntry[],
+		projectId?: string,
+	): Promise<BibExportResult> {
+		const result: BibExportResult = { exported: [], failed: [] };
+		if (entries.length === 0) return result;
+		const access = await this.writeAccess(projectId);
+		if ('error' in access) return { ...result, error: access.error };
+		const { apiKey, library } = access;
+
+		for (const entry of entries) {
+			let update: Awaited<ReturnType<ZoteroService['updateOf']>>;
+			try {
+				update = await this.updateOf(entry);
+			} catch {
+				result.failed.push({ key: entry.key, message: unreachable() });
+				continue;
+			}
+			if (!update) {
+				result.failed.push({
+					key: entry.key,
+					message: createProblem(
+						{ error: '', status: 404 },
+						library.libraryType,
+					),
+				});
+				continue;
+			}
+			if (update.changed.length === 0) continue;
+			const outcome = await zoteroAPIService.updateItem(
+				apiKey,
+				library.libraryType,
+				library.libraryId,
+				entry.remoteId,
+				update.item.version,
+				update.data,
+			);
+			if ('ok' in outcome) {
+				result.exported.push({ key: entry.key, remoteId: entry.remoteId });
+			} else {
+				result.failed.push({
+					key: entry.key,
+					message: createProblem(outcome, library.libraryType),
+				});
+				if (outcome.status === 0 || outcome.status === 403) break;
+			}
+		}
 		return result;
 	}
 
@@ -448,6 +666,9 @@ class ZoteroService {
 				),
 			]);
 
+			this.items = new Map(
+				items.map((item) => [item.key, item as unknown as ZoteroItem]),
+			);
 			return items.map((item) =>
 				this.convertZoteroItemToBibEntry(item, collectionMap),
 			);

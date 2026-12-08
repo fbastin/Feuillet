@@ -1,12 +1,14 @@
 import {
 	bibtexToZotero,
 	latexToZoteroText,
+	linkedItemType,
 	readExtra,
 	type ZoteroItemData,
 	type ZoteroItemSchema,
 	zoteroItemType,
 	zoteroName,
 	zoteroToBibtex,
+	zoteroUpdate,
 } from '@extras/bibliography/zotero/zoteroBibtex';
 
 // Zotero's own field and creator lists (api.zotero.org, December 2026).
@@ -430,5 +432,199 @@ describe('an entry sent to Zotero and read back', () => {
 			school: 'HEC Montréal',
 			year: '2019',
 		});
+	});
+});
+
+describe('zoteroUpdate', () => {
+	// A Zotero copy as Zotero gives it back, with what Zotero adds.
+	const copy = (): ZoteroItemData => ({
+		key: 'ABCD1234',
+		version: 7,
+		itemType: 'journalArticle',
+		title: 'Notes on the <span class="nocase">Analytical Engine</span>',
+		creators: [
+			{ creatorType: 'author', lastName: 'Lovelace', firstName: 'Ada' },
+			{ creatorType: 'reviewedAuthor', lastName: 'Babbage', firstName: 'C.' },
+		],
+		date: 'March 15, 1843',
+		publicationTitle: 'Scientific Memoirs',
+		pages: '666–731',
+		abstractNote: 'Written in Zotero.',
+		citationKey: '',
+		extra: 'PMID: 42\ntex.note: Translated',
+		tags: [{ tag: 'history' }, { tag: 'Auto', type: 1 }],
+		collections: ['COLL1'],
+		relations: {},
+		dateAdded: '2026-01-01T00:00:00Z',
+		dateModified: '2026-01-02T00:00:00Z',
+	});
+	const entry = {
+		key: 'lovelace1843',
+		type: 'article',
+		fields: {
+			title: 'Notes on the {Analytical Engine}',
+			author: 'Lovelace, Ada',
+			journal: 'Scientific Memoirs',
+			year: '1843',
+			month: 'mar',
+			pages: '666--731',
+			keywords: 'history',
+			note: 'Translated',
+		},
+	};
+
+	it('finds nothing to change in a copy that says the same', () => {
+		const update = zoteroUpdate(entry, copy(), SCHEMAS.journalArticle);
+		expect(update.changed).toEqual([]);
+		// Zotero knows more: what Update would bring.
+		expect(update.missing).toEqual(['abstract']);
+		// Zotero has no key for it: the entry's rides along.
+		expect(update.item.citationKey).toBe('lovelace1843');
+	});
+
+	it('changes what the entry changed, and keeps what Zotero knows more', () => {
+		const update = zoteroUpdate(
+			{
+				...entry,
+				fields: {
+					...entry.fields,
+					title: 'Notes on the {Analytical Engine}, revised',
+					author: 'Lovelace, Ada and Menabrea, Luigi',
+					pages: '666--740',
+					keywords: 'history, computing',
+					note: 'Translated by A.A.L.',
+					eprint: '1234',
+				},
+			},
+			copy(),
+			SCHEMAS.journalArticle,
+		);
+		expect(update.changed.sort()).toEqual(
+			['author', 'eprint', 'keywords', 'note', 'pages', 'title'].sort(),
+		);
+		expect(update.item).toEqual({
+			key: 'ABCD1234',
+			version: 7,
+			itemType: 'journalArticle',
+			title:
+				'Notes on the <span class="nocase">Analytical Engine</span>, revised',
+			creators: [
+				{ creatorType: 'author', lastName: 'Lovelace', firstName: 'Ada' },
+				{ creatorType: 'author', lastName: 'Menabrea', firstName: 'Luigi' },
+				{ creatorType: 'reviewedAuthor', lastName: 'Babbage', firstName: 'C.' },
+			],
+			date: 'March 15, 1843',
+			publicationTitle: 'Scientific Memoirs',
+			pages: '666-740',
+			abstractNote: 'Written in Zotero.',
+			citationKey: 'lovelace1843',
+			extra: 'PMID: 42\ntex.note: Translated by A.A.L.\ntex.eprint: 1234',
+			tags: [{ tag: 'Auto', type: 1 }, { tag: 'history' }, { tag: 'computing' }],
+			collections: ['COLL1'],
+			relations: {},
+		});
+	});
+
+	it('changes the type when the entry has another', () => {
+		const current = copy();
+		const changed = {
+			key: 'lovelace1843',
+			type: 'inproceedings',
+			fields: { ...entry.fields, booktitle: 'Proc.' },
+		};
+		expect(linkedItemType(changed, current)).toBe('conferencePaper');
+		expect(linkedItemType(entry, { ...current, itemType: 'magazineArticle' })).toBe(
+			'magazineArticle',
+		);
+		const schema: ZoteroItemSchema = {
+			itemType: 'conferencePaper',
+			fields: new Set(['title', 'proceedingsTitle', 'date', 'pages', 'extra', 'citationKey']),
+			creatorTypes: ['author', 'contributor', 'editor'],
+		};
+		const update = zoteroUpdate(changed, current, schema);
+		expect(update.changed).toContain('type');
+		expect(update.item.itemType).toBe('conferencePaper');
+		expect(update.item.publicationTitle).toBeUndefined();
+		expect(update.item.proceedingsTitle).toBe('Proc.');
+	});
+
+	it('finds nothing either way for an entry imported unchanged', () => {
+		const items: Array<[ZoteroItemData, ZoteroItemSchema]> = [
+			[
+				{
+					...copy(),
+					citationKey: 'lovelace1843',
+					DOI: '10.1000/xyz',
+					url: 'https://example.org/notes',
+					volume: '3',
+					issue: '2',
+					language: 'en',
+					extra: 'PMID: 42\ntex.note: Translated',
+				},
+				SCHEMAS.journalArticle,
+			],
+			[
+				{
+					key: 'THESIS01',
+					version: 3,
+					itemType: 'thesis',
+					title: 'On <i>Things</i>',
+					creators: [{ creatorType: 'author', lastName: 'Roy', firstName: 'Léa' }],
+					thesisType: 'PhD Thesis',
+					university: 'HEC Montréal',
+					place: 'Montréal',
+					date: '2019',
+					citationKey: 'roy2019',
+					tags: [],
+					collections: [],
+					relations: {},
+				},
+				SCHEMAS.thesis,
+			],
+			[
+				{
+					key: 'CHAPTER1',
+					version: 5,
+					itemType: 'bookSection',
+					title: 'A Chapter',
+					creators: [
+						{ creatorType: 'author', lastName: 'Doe', firstName: 'J.' },
+						{ creatorType: 'editor', lastName: 'Poe', firstName: 'E.' },
+					],
+					bookTitle: 'The Book',
+					publisher: 'Pub',
+					pages: '1-10',
+					date: '2001-05',
+					citationKey: 'doe2001',
+					tags: [],
+					collections: ['COLL1'],
+					relations: {},
+				},
+				SCHEMAS.bookSection,
+			],
+		];
+		for (const [item, schema] of items) {
+			const imported = zoteroToBibtex(item, ['A collection']);
+			const update = zoteroUpdate(
+				{ ...imported, key: imported.key as string },
+				item,
+				schema,
+			);
+			expect({ key: item.key, ...update, item: undefined }).toEqual({
+				key: item.key,
+				changed: [],
+				missing: [],
+				item: undefined,
+			});
+		}
+	});
+
+	it('takes a key Zotero has as a change', () => {
+		const update = zoteroUpdate(
+			entry,
+			{ ...copy(), citationKey: 'Lovelace1843Note' },
+			SCHEMAS.journalArticle,
+		);
+		expect(update.changed).toEqual(['key']);
 	});
 });

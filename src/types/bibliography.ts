@@ -21,9 +21,30 @@ export interface BibExportEntry {
 	fields: Record<string, string>;
 }
 
+/** An entry linked to its copy in a reference manager. */
+export interface BibLinkedEntry extends BibExportEntry {
+	remoteId: string;
+}
+
+/** How a linked entry and its copy in a reference manager differ. */
+export interface BibDifference {
+	/** Fields the entry has otherwise, or that the copy lacks: sending the
+	 * entry would change the copy. */
+	changed: string[];
+	/** Fields only the copy has: updating the entry would bring them. */
+	missing: string[];
+}
+
+/** How entries are sent to a reference manager. */
+export interface BibExportOptions {
+	/** Ids of copies it has already (the entries were linked to them by
+	 * DOI), to file where the new ones go. */
+	alsoFile?: string[];
+}
+
 /** What a reference manager did with entries sent to it. */
 export interface BibExportResult {
-	/** The entries it added, with their ids there. */
+	/** The entries it added (or changed), with their ids there. */
 	exported: Array<{ key: string; remoteId: string }>;
 	/** The entries it refused, and why. */
 	failed: Array<{ key: string; message: string }>;

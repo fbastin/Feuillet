@@ -523,10 +523,14 @@ export interface ZoteroCreator {
 	name?: string;
 }
 
-/** The Zotero item for a BibTeX entry, fitted to `schema`. */
+/**
+ * The Zotero item for a BibTeX entry, fitted to `schema`. `origins`, if
+ * given, learns which BibTeX field gave each Zotero field.
+ */
 export function bibtexToZotero(
 	entry: BibtexEntryData,
 	schema: ZoteroItemSchema,
+	origins?: Map<string, string>,
 ): Record<string, unknown> {
 	const type = entry.type.toLowerCase();
 	const fields = entry.fields;
@@ -543,8 +547,10 @@ export function bibtexToZotero(
 		const target = targets.find(
 			(name) => schema.fields.has(name) && !item[name],
 		);
-		if (target) item[target] = value;
-		else used.delete(bibField); // goes to Extra
+		if (target) {
+			item[target] = value;
+			origins?.set(target, bibField);
+		} else used.delete(bibField); // goes to Extra
 	};
 
 	// Title.
@@ -696,6 +702,7 @@ export function bibtexToZotero(
 		const target = targets.find((name) => schema.fields.has(name));
 		if (target) {
 			item[target] = kind;
+			origins?.set(target, 'type');
 			used.add('type');
 		}
 	}
@@ -916,3 +923,272 @@ export function formatBibtexField(name: string, text: string): string {
 	if (name === 'month' && MONTHS.includes(text)) return `  ${name} = ${text}`;
 	return `  ${name} = {${text}}`;
 }
+
+// ---------------------------------------------------------------------------
+// A linked entry against its copy in Zotero.
+
+/** Item keys that are not fields of the item's type. */
+const STRUCTURAL = new Set([
+	'key',
+	'version',
+	'itemType',
+	'creators',
+	'tags',
+	'collections',
+	'relations',
+	'dateAdded',
+	'dateModified',
+	'extra',
+	'citationKey',
+	'parentItem',
+	'deleted',
+]);
+
+const DATE_FIELDS = new Set([
+	'date',
+	'accessDate',
+	'dateEnacted',
+	'dateDecided',
+	'issueDate',
+]);
+
+const normal = (value: unknown): string =>
+	String(value ?? '')
+		.normalize('NFC')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** Year, month and day of a date, as far as it says them. */
+function dateParts(value: string): number[] | null {
+	const iso = /^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?/.exec(value);
+	if (iso) return iso.slice(1).filter(Boolean).map(Number);
+	const year = /\b(\d{4})\b/.exec(value);
+	if (!year) return null;
+	const words = value
+		.replace(/[\d,.]+/g, ' ')
+		.trim()
+		.split(/\s+/);
+	const month = words.map(monthNumber).find((number) => number !== null);
+	if (!month) return [Number(year[1])];
+	const day = /\b(\d{1,2})\b/.exec(value.replace(year[1], ''));
+	return day
+		? [Number(year[1]), month, Number(day[1])]
+		: [Number(year[1]), month];
+}
+
+/** Whether Zotero's `remote` says what the entry's `local` says. */
+function sameValue(field: string, local: unknown, remote: unknown): boolean {
+	const a = normal(local);
+	const b = normal(remote);
+	if (a === b) return true;
+	if (DATE_FIELDS.has(field)) {
+		const mine = dateParts(a);
+		const theirs = dateParts(b);
+		// As precise as the entry: « 1843 » is « March 1843 ».
+		if (mine && theirs) return mine.every((part, i) => part === theirs[i]);
+	}
+	if (field === 'pages' || field === 'numPages') {
+		const dashes = (text: string) => text.replace(/\s*[–—-]+\s*/g, '-');
+		return dashes(a) === dashes(b);
+	}
+	if (field === 'DOI') return a.toLowerCase() === b.toLowerCase();
+	return false;
+}
+
+// The creators the entry has a field for: authors, whatever Zotero calls
+// them, editors, translators, book authors.
+const CREATOR_FIELDS: Record<string, string> = {
+	author: 'author',
+	editor: 'editor',
+	translator: 'translator',
+	bookAuthor: 'bookauthor',
+};
+const creatorClass = (creatorType: string): string | null =>
+	AUTHORS.has(creatorType)
+		? 'author'
+		: creatorType in CREATOR_FIELDS
+			? creatorType
+			: null;
+const creatorText = (creator: ZoteroCreator): string =>
+	creator.name
+		? normal(creator.name)
+		: `${normal(creator.lastName)}, ${normal(creator.firstName)}`;
+
+// Extra's lines that are Feuillet's (and Better BibTeX's).
+const OURS = /^\s*(?:citation key\s*:|(?:tex|bibtex|biblatex)\.)/i;
+const CITATION_KEY_LINE = /^\s*citation key\s*:/i;
+const lineField = (line: string): string =>
+	/^\s*(?:tex|bibtex|biblatex)\.([\w-]+)/i.exec(line)?.[1].toLowerCase() ??
+	'key';
+
+export interface ZoteroUpdate {
+	/** The BibTeX fields whose values Zotero does not have (empty: none). */
+	changed: string[];
+	/** The BibTeX fields Zotero's copy has and the entry has not. */
+	missing: string[];
+	/** The item as Zotero should keep it: its own data, with the entry's. */
+	item: Record<string, unknown>;
+}
+
+/** The Zotero item type a linked entry should have: its copy's, unless the
+ * entry's type is not the one that copy comes back as. */
+export function linkedItemType(
+	entry: BibtexEntryData,
+	current: ZoteroItemData,
+): string {
+	return zoteroToBibtex(current).type === entry.type.toLowerCase()
+		? current.itemType
+		: zoteroItemType(entry.type);
+}
+
+/**
+ * What sending a linked entry would change in its Zotero copy, and the
+ * copy with those changes. The entry adds and replaces; it never empties a
+ * field Zotero has and it has not (Zotero may know more), and Zotero's own
+ * creators, automatic tags, Extra lines and collections stay.
+ */
+export function zoteroUpdate(
+	entry: BibtexEntryData,
+	current: ZoteroItemData,
+	schema: ZoteroItemSchema,
+): ZoteroUpdate {
+	const origins = new Map<string, string>();
+	const converted = bibtexToZotero(entry, schema, origins);
+	const changed = new Set<string>();
+	const typeChanges = schema.itemType !== current.itemType;
+
+	const item: Record<string, unknown> = {};
+	for (const [name, value] of Object.entries(current)) {
+		if (name === 'dateAdded' || name === 'dateModified') continue;
+		// Fields the new type does not have go.
+		if (typeChanges && !STRUCTURAL.has(name) && !schema.fields.has(name)) {
+			continue;
+		}
+		item[name] = value;
+	}
+	if (typeChanges) {
+		item.itemType = schema.itemType;
+		changed.add('type');
+	}
+
+	for (const [name, value] of Object.entries(converted)) {
+		if (STRUCTURAL.has(name) || sameValue(name, value, current[name])) continue;
+		item[name] = value;
+		changed.add(origins.get(name) ?? name);
+	}
+
+	// The key: written where Zotero has none, a change where it has another.
+	if (typeof converted.citationKey === 'string') {
+		const theirs = normal(current.citationKey);
+		if (theirs !== converted.citationKey) {
+			item.citationKey = converted.citationKey;
+			if (theirs) changed.add('key');
+		}
+	}
+
+	// Creators, class by class: those the entry has replace Zotero's.
+	const mine = (
+		(converted.creators as ZoteroCreator[] | undefined) ?? []
+	).filter((creator) => creatorClass(creator.creatorType));
+	const theirs = current.creators ?? [];
+	const ofClass = (list: ZoteroCreator[], name: string) =>
+		list.filter((creator) => creatorClass(creator.creatorType) === name);
+	let creatorsChange = false;
+	for (const [name, field] of Object.entries(CREATOR_FIELDS)) {
+		const local = ofClass(mine, name).map(creatorText);
+		if (local.length === 0) continue;
+		if (
+			local.join('\n') !== ofClass(theirs, name).map(creatorText).join('\n')
+		) {
+			creatorsChange = true;
+			changed.add(field);
+		}
+	}
+	if (creatorsChange) {
+		item.creators = [
+			...Object.keys(CREATOR_FIELDS).flatMap((name) => {
+				const local = ofClass(mine, name);
+				return local.length > 0 ? local : ofClass(theirs, name);
+			}),
+			...theirs.filter((creator) => !creatorClass(creator.creatorType)),
+		];
+	}
+	if (typeChanges && Array.isArray(item.creators)) {
+		// Roles the new type does not have: Zotero would refuse the item.
+		item.creators = (item.creators as ZoteroCreator[]).filter((creator) =>
+			schema.creatorTypes.includes(creator.creatorType),
+		);
+	}
+
+	// Keywords are Zotero's own tags; its automatic ones stay.
+	const tags = converted.tags as Array<{ tag: string }> | undefined;
+	if (tags) {
+		const own = (current.tags ?? []).filter((tag) => tag.type !== 1);
+		const sorted = (list: Array<{ tag: string }>) =>
+			list
+				.map((tag) => normal(tag.tag))
+				.sort()
+				.join('\n');
+		if (sorted(tags) !== sorted(own)) {
+			item.tags = [
+				...(current.tags ?? []).filter((tag) => tag.type === 1),
+				...tags,
+			];
+			changed.add('keywords');
+		}
+	}
+
+	// Extra: the entry's lines replace Feuillet's; the user's own stay.
+	const lines = (text: unknown) =>
+		String(text ?? '')
+			.split(/\r?\n/)
+			.filter((line) => line.trim());
+	const currentLines = lines(current.extra);
+	const myLines = lines(converted.extra);
+	const theirLines = currentLines.filter((line) => OURS.test(line));
+	const keyed = theirLines.some((line) => CITATION_KEY_LINE.test(line));
+	const compared = (list: string[]) =>
+		new Set(
+			list.filter((line) => keyed || !CITATION_KEY_LINE.test(line)).map(normal),
+		);
+	const mySet = compared(myLines);
+	const theirSet = compared(theirLines);
+	const differing = [
+		...[...mySet].filter((line) => !theirSet.has(line)),
+		...[...theirSet].filter((line) => !mySet.has(line)),
+	];
+	for (const line of differing) changed.add(lineField(line));
+	const pinsKey =
+		!keyed && myLines.some((line) => CITATION_KEY_LINE.test(line));
+	if (differing.length > 0 || pinsKey) {
+		const extra = [
+			...currentLines.filter((line) => !OURS.test(line)),
+			...myLines,
+		].join('\n');
+		item.extra = extra;
+	}
+
+	// What Zotero's copy says that the entry does not.
+	const theirFields = zoteroToBibtex(current).fields;
+	const has = (name: string) => (entry.fields[name] ?? '').trim() !== '';
+	const missing = Object.keys(theirFields).filter(
+		(name) =>
+			name !== 'groups' && // its collections
+			!has(name) &&
+			!(SAME_AS[name] ?? []).some(has),
+	);
+
+	return { changed: [...changed], missing, item };
+}
+
+// Fields Zotero's copy comes back as, and the entry's fields they were.
+const SAME_AS: Record<string, string[]> = {
+	journal: ['journaltitle'],
+	address: ['location'],
+	year: ['date'],
+	month: ['date'],
+	language: ['langid'],
+	pagetotal: ['pages'],
+	publisher: ['organization', 'institution', 'school'],
+	url: ['howpublished'],
+};

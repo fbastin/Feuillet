@@ -16,7 +16,10 @@ import { pluginRegistry } from '../plugins/PluginRegistry';
 import type { BibliographyPlugin } from '../plugins/PluginInterface';
 import { useSettings } from '../hooks/useSettings';
 import { useProperties } from '../hooks/useProperties';
-import { fileStoreService } from '../services/FileStoreService';
+import {
+	type FileStorageChange,
+	fileStoreService,
+} from '../services/FileStoreService';
 import { genericLSPService } from '../services/GenericLSPService';
 import { bibliographyImportService } from '../services/BibliographyImportService';
 import { notificationService } from '../services/NotificationService';
@@ -28,8 +31,11 @@ import { cleanDoi } from '../utils/bibCleanup';
 import { fieldText, parseBibDocument } from '../utils/bibDocument';
 import type { FileNode } from '../types/files';
 import type {
+	BibDifference,
 	BibEntry,
 	BibExportEntry,
+	BibExportOptions,
+	BibExportResult,
 	BibliographyFile,
 } from '../types/bibliography';
 
@@ -116,9 +122,14 @@ export interface BibliographyContextType {
 	canExport: boolean;
 	/** Whether this entry is local and the reference manager lacks it. */
 	isExportable: (entry: BibEntry) => boolean;
-	exportSelectedEntries: () => Promise<void>;
-	exportAllLocal: () => Promise<void>;
-	handleExportEntry: (entry: BibEntry) => Promise<void>;
+	/** How a linked local entry differs from its copy there (null: not
+	 * linked, or not known yet). */
+	differencesOf: (entry: BibEntry) => BibDifference | null;
+	/** Whether the reference manager can take linked entries' changes. */
+	canSendChanges: boolean;
+	/** Sends entries to the reference manager: adds those it lacks, and
+	 * gives linked ones' changes to their copies. */
+	sendEntries: (entries: BibEntry[]) => Promise<void>;
 
 	triggerSearch: () => void;
 
@@ -576,6 +587,26 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		setLocalEntries(result);
 	}, [getLocalEntriesAsync]);
 
+	// A .bib edited (in the editor, or by a collaborator): its entries again,
+	// so that what differs from the reference manager shows.
+	useEffect(() => {
+		let timer: number | undefined;
+		const handleContentChanged = (event: Event) => {
+			const { filePath } = (event as CustomEvent<FileStorageChange>).detail;
+			if (!filePath?.toLowerCase().endsWith('.bib')) return;
+			window.clearTimeout(timer);
+			timer = window.setTimeout(() => void fetchLocalEntries(), 800);
+		};
+		document.addEventListener('file-content-changed', handleContentChanged);
+		return () => {
+			window.clearTimeout(timer);
+			document.removeEventListener(
+				'file-content-changed',
+				handleContentChanged,
+			);
+		};
+	}, [fetchLocalEntries]);
+
 	const fetchExternalEntries = useCallback(
 		async (query?: string) => {
 			const provider = currentProviderRef.current;
@@ -676,6 +707,116 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		maxCompletions,
 	]);
 
+	/** The id, in the reference manager, of the copy a local entry is linked
+	 * to (by its remote-id, or by having the same key). */
+	const remoteIdOf = useCallback(
+		(entry: BibEntry): string | undefined =>
+			entry.source === 'local'
+				? externalEntries.find(
+						(ext) =>
+							(ext.remoteId && ext.remoteId === entry.remoteId) ||
+							ext.key === entry.key,
+					)?.remoteId
+				: undefined,
+		[externalEntries],
+	);
+
+	const [differences, setDifferences] = useState<Record<
+		string,
+		BibDifference
+	> | null>(null);
+
+	const differencesOf = useCallback(
+		(entry: BibEntry): BibDifference | null => {
+			const remoteId = remoteIdOf(entry);
+			return remoteId && differences ? (differences[remoteId] ?? null) : null;
+		},
+		[remoteIdOf, differences],
+	);
+
+	/** Whether updating the entry from its copy would change it: unknown
+	 * (null) counts as yes, as before comparisons. */
+	const updateWouldChange = useCallback(
+		(entry: BibEntry) => {
+			const difference = differencesOf(entry);
+			return (
+				!difference ||
+				difference.changed.length > 0 ||
+				difference.missing.length > 0
+			);
+		},
+		[differencesOf],
+	);
+
+	/** Entries as their files have them now, @string macros replaced. */
+	const readEntryData = useCallback(
+		async (entries: BibEntry[]): Promise<BibExportEntry[]> => {
+			const files = new Map<string, ReturnType<typeof parseBibDocument>>();
+			const data: BibExportEntry[] = [];
+			for (const entry of entries) {
+				const file = entry.filePath as string;
+				if (!files.has(file)) {
+					const text = await bibliographyImportService.readFile(file);
+					files.set(file, parseBibDocument(text ?? ''));
+				}
+				const bib = files.get(file);
+				const written = bib?.entries.find(
+					(candidate) => candidate.key === entry.key && !candidate.error,
+				);
+				const fields: Record<string, string> = {};
+				if (bib && written) {
+					for (const field of written.fields) {
+						fields[field.name.toLowerCase()] = fieldText(bib, field);
+					}
+				} else {
+					Object.assign(fields, entry.fields);
+				}
+				data.push({
+					key: entry.key,
+					type: (written?.type ?? entry.entryType).toLowerCase(),
+					fields,
+				});
+			}
+			return data;
+		},
+		[],
+	);
+
+	// Linked entries compared with their copies, when the provider can.
+	useEffect(() => {
+		const provider = currentProvider;
+		if (
+			!provider?.compareEntries ||
+			provider.getConnectionStatus() !== 'connected'
+		) {
+			setDifferences(null);
+			return;
+		}
+		let cancelled = false;
+		const timer = window.setTimeout(async () => {
+			try {
+				const linked = localEntries.flatMap((entry) => {
+					const remoteId = remoteIdOf(entry);
+					return remoteId && entry.filePath ? [{ entry, remoteId }] : [];
+				});
+				const data = await readEntryData(linked.map((link) => link.entry));
+				const result = await provider.compareEntries?.(
+					data.map((entry, index) => ({
+						...entry,
+						remoteId: linked[index].remoteId,
+					})),
+				);
+				if (!cancelled) setDifferences(result ?? null);
+			} catch (error) {
+				moduleLog.warn('Could not compare entries:', error);
+			}
+		}, 300);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer);
+		};
+	}, [localEntries, remoteIdOf, readEntryData, currentProvider]);
+
 	const importAllExternal = useCallback(async () => {
 		if (!targetBibFile || isBulkOperating) return;
 		setIsBulkOperating(true);
@@ -718,7 +859,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 						(ext.remoteId && ext.remoteId === entry.remoteId) ||
 						ext.key === entry.key,
 				);
-				if (remoteEntry && entry.filePath) {
+				if (remoteEntry && entry.filePath && updateWouldChange(entry)) {
 					if (!byFile.has(entry.filePath)) byFile.set(entry.filePath, []);
 					byFile.get(entry.filePath)!.push({
 						entryKey: remoteEntry.key,
@@ -736,7 +877,13 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		} finally {
 			setIsBulkOperating(false);
 		}
-	}, [localEntries, externalEntries, isBulkOperating, fetchLocalEntries]);
+	}, [
+		localEntries,
+		externalEntries,
+		isBulkOperating,
+		fetchLocalEntries,
+		updateWouldChange,
+	]);
 
 	const toggleEntrySelection = useCallback((key: string) => {
 		setSelectedEntryKeys((prev) => {
@@ -1191,7 +1338,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 						(ext.remoteId && ext.remoteId === entry.remoteId) ||
 						ext.key === entry.key,
 				);
-				if (!remoteEntry) continue;
+				if (!remoteEntry || !updateWouldChange(entry)) continue;
 				if (!byFile.has(entry.filePath)) byFile.set(entry.filePath, []);
 				byFile.get(entry.filePath)!.push({
 					entryKey: remoteEntry.key,
@@ -1216,6 +1363,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		isBulkOperating,
 		fetchLocalEntries,
 		clearSelection,
+		updateWouldChange,
 	]);
 
 	const canExport =
@@ -1224,32 +1372,34 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 
 	const isExportable = useCallback(
 		(entry: BibEntry) =>
-			entry.source === 'local' &&
-			Boolean(entry.filePath) &&
-			!externalEntries.some(
-				(ext) =>
-					(ext.remoteId && ext.remoteId === entry.remoteId) ||
-					ext.key === entry.key,
-			),
-		[externalEntries],
+			entry.source === 'local' && Boolean(entry.filePath) && !remoteIdOf(entry),
+		[remoteIdOf],
 	);
 
+	const canSendChanges = canExport && Boolean(currentProvider?.pushEntries);
+
 	/**
-	 * Sends local entries the reference manager lacks to it, then links each
-	 * to its copy there (remote-id), as an imported entry is. An entry it
-	 * already has under the same DOI is linked without being sent again.
+	 * Sends entries: those the reference manager lacks are added, then
+	 * linked to their copies (remote-id), as an imported entry is; one it
+	 * has under the same DOI is linked without being sent again. Linked
+	 * entries that differ from their copies give them their changes.
 	 */
-	const exportToProvider = useCallback(
-		async (candidates: BibEntry[]) => {
+	const sendEntries = useCallback(
+		async (entries: BibEntry[]) => {
 			const provider = currentProviderRef.current;
 			if (!provider?.exportEntries || isBulkOperating) return;
 			const seen = new Set<string>();
-			const toSend = candidates.filter((entry) => {
+			const candidates = entries.filter((entry) => {
 				if (!isExportable(entry) || seen.has(entry.key)) return false;
 				seen.add(entry.key);
 				return true;
 			});
-			if (toSend.length === 0) return;
+			const changed = provider.pushEntries
+				? entries.filter(
+						(entry) => (differencesOf(entry)?.changed.length ?? 0) > 0,
+					)
+				: [];
+			if (candidates.length === 0 && changed.length === 0) return;
 
 			setIsBulkOperating(true);
 			const operationId = `bibliography-export-${provider.id}`;
@@ -1276,51 +1426,26 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 				};
 
 				const fresh: BibEntry[] = [];
-				for (const entry of toSend) {
+				const linkedByDoi: string[] = [];
+				for (const entry of candidates) {
 					const remoteId = byDoi.get(doiOf(entry.fields.doi));
-					if (remoteId) link(entry, remoteId);
-					else fresh.push(entry);
-				}
-				const linkedCount = toSend.length - fresh.length;
-
-				// Each entry as its file has it now, @string macros replaced.
-				const data: BibExportEntry[] = [];
-				const files = new Map<string, ReturnType<typeof parseBibDocument>>();
-				for (const entry of fresh) {
-					const file = entry.filePath as string;
-					if (!files.has(file)) {
-						const text = await bibliographyImportService.readFile(file);
-						files.set(file, parseBibDocument(text ?? ''));
-					}
-					const bib = files.get(file);
-					const written = bib?.entries.find(
-						(candidate) => candidate.key === entry.key && !candidate.error,
-					);
-					const fields: Record<string, string> = {};
-					if (bib && written) {
-						for (const field of written.fields) {
-							fields[field.name.toLowerCase()] = fieldText(bib, field);
-						}
-					} else {
-						Object.assign(fields, entry.fields);
-					}
-					data.push({
-						key: entry.key,
-						type: (written?.type ?? entry.entryType).toLowerCase(),
-						fields,
-					});
+					if (remoteId) {
+						link(entry, remoteId);
+						linkedByDoi.push(remoteId);
+					} else fresh.push(entry);
 				}
 
-				const result =
-					data.length > 0
-						? await provider.exportEntries(data)
+				const options: BibExportOptions = { alsoFile: linkedByDoi };
+				const sent: BibExportResult =
+					fresh.length > 0 || linkedByDoi.length > 0
+						? await provider.exportEntries(await readEntryData(fresh), options)
 						: { exported: [], failed: [] };
-				if (result.error) {
-					notificationService.showError(result.error, { operationId });
+				if (sent.error) {
+					notificationService.showError(sent.error, { operationId });
 					return;
 				}
 				const byKey = new Map(fresh.map((entry) => [entry.key, entry]));
-				for (const { key, remoteId } of result.exported) {
+				for (const { key, remoteId } of sent.exported) {
 					const entry = byKey.get(key);
 					if (entry) link(entry, remoteId);
 				}
@@ -1328,44 +1453,75 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 					await bibliographyImportService.setRemoteIds(file, fileLinks);
 				}
 
+				let pushed: BibExportResult = { exported: [], failed: [] };
+				if (changed.length > 0 && provider.pushEntries) {
+					const data = await readEntryData(changed);
+					pushed = await provider.pushEntries(
+						data.map((entry, index) => ({
+							...entry,
+							remoteId: remoteIdOf(changed[index]) as string,
+						})),
+					);
+					if (pushed.error) {
+						notificationService.showError(pushed.error, { operationId });
+						return;
+					}
+				}
+
 				const said: string[] = [];
-				if (result.exported.length > 0) {
+				if (sent.exported.length > 0) {
 					said.push(
 						t('{count} entries sent to {provider}.', {
-							count: result.exported.length,
+							count: sent.exported.length,
 							provider: provider.name,
 						}),
 					);
 				}
-				if (linkedCount > 0) {
+				if (linkedByDoi.length > 0) {
 					said.push(
 						t(
 							'{count} entries were already there, under the same DOI: they are now linked to it.',
-							{ count: linkedCount },
+							{ count: linkedByDoi.length },
 						),
+					);
+				}
+				if (pushed.exported.length > 0) {
+					said.push(
+						t('{count} entries changed in {provider}.', {
+							count: pushed.exported.length,
+							provider: provider.name,
+						}),
 					);
 				}
 				if (said.length > 0) {
 					notificationService.showSuccess(said.join(' '), { operationId });
 				}
-				if (result.failed.length > 0) {
+				const failed = [...sent.failed, ...pushed.failed];
+				if (failed.length > 0) {
 					notificationService.showError(
-						t('{provider} did not add {count} entries ({keys}): {reason}', {
+						t('{provider} did not take {count} entries ({keys}): {reason}', {
 							provider: provider.name,
-							count: result.failed.length,
-							keys: result.failed
+							count: failed.length,
+							keys: failed
 								.slice(0, 3)
 								.map((failure) => failure.key)
 								.join(', '),
-							reason: result.failed[0].message,
+							reason: failed[0].message,
 						}),
 						said.length > 0 ? {} : { operationId },
+					);
+				} else if (said.length === 0) {
+					notificationService.showSuccess(
+						t('{provider} already has all of it.', {
+							provider: provider.name,
+						}),
+						{ operationId },
 					);
 				}
 				await fetchLocalEntries();
 				await fetchExternalEntries();
 			} catch (error) {
-				moduleLog.error('Error exporting entries:', error);
+				moduleLog.error('Error sending entries:', error);
 				notificationService.showError(
 					t('Sending to {provider} failed.', { provider: provider.name }),
 					{ operationId },
@@ -1377,27 +1533,13 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		[
 			isBulkOperating,
 			isExportable,
+			differencesOf,
 			externalEntries,
+			readEntryData,
+			remoteIdOf,
 			fetchLocalEntries,
 			fetchExternalEntries,
 		],
-	);
-
-	const exportSelectedEntries = useCallback(async () => {
-		await exportToProvider(
-			filteredEntries.filter((entry) => selectedEntryKeys.has(entry.key)),
-		);
-		clearSelection();
-	}, [exportToProvider, filteredEntries, selectedEntryKeys, clearSelection]);
-
-	const exportAllLocal = useCallback(
-		() => exportToProvider(localEntries),
-		[exportToProvider, localEntries],
-	);
-
-	const handleExportEntry = useCallback(
-		(entry: BibEntry) => exportToProvider([entry]),
-		[exportToProvider],
 	);
 
 	const handleTargetFileChange = async (newValue: string) => {
@@ -1498,9 +1640,9 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		isBulkOperating,
 		canExport,
 		isExportable,
-		exportSelectedEntries,
-		exportAllLocal,
-		handleExportEntry,
+		differencesOf,
+		canSendChanges,
+		sendEntries,
 		triggerSearch,
 		handleRefresh,
 		handleProviderSelect,

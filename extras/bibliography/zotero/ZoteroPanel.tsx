@@ -14,8 +14,12 @@ import {
 	SendIcon,
 	UpdateIcon,
 } from '@/components/common/Icons';
+import type { ZoteroCollectionPath } from './ZoteroAPIService';
 import { zoteroService } from './ZoteroService';
 import ZoteroConnectionModal from './ZoteroConnectionModal';
+
+/** The select's value for making a collection. */
+const NEW_COLLECTION = '\u0000new';
 
 function getCurrentProjectId(): string | undefined {
 	const urlHash = window.location.hash.substring(1);
@@ -37,7 +41,9 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		handleRefresh,
 		canExport,
 		isExportable,
-		exportAllLocal,
+		differencesOf,
+		canSendChanges,
+		sendEntries,
 	} = useBibliography();
 	const [showModal, setShowModal] = useState(false);
 	const [existingCredentials, setExistingCredentials] = useState<{
@@ -47,6 +53,11 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 	const [connectionStatus, setConnectionStatus] = useState(
 		zoteroService.getConnectionStatus(),
 	);
+	const [collections, setCollections] = useState<ZoteroCollectionPath[]>([]);
+	const [sendCollection, setSendCollection] = useState('');
+	const [newCollection, setNewCollection] = useState<string | null>(null);
+	const [creating, setCreating] = useState(false);
+	const [collectionError, setCollectionError] = useState('');
 
 	useEffect(() => {
 		zoteroService.setSecretsContext(secrets);
@@ -69,6 +80,66 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		};
 		checkCredentials();
 	}, []);
+
+	// The library's collections, for where sent entries go.
+	useEffect(() => {
+		if (connectionStatus !== 'connected') return;
+		let cancelled = false;
+		const projectId = getCurrentProjectId();
+		zoteroService
+			.getCollections(projectId)
+			.then((list) => {
+				if (cancelled) return;
+				setCollections(list);
+				let chosen = zoteroService.getSendCollection(projectId);
+				if (chosen && !list.some((collection) => collection.key === chosen)) {
+					// Gone from Zotero: the library's top again.
+					zoteroService.setSendCollection('', projectId);
+					chosen = '';
+				}
+				setSendCollection(chosen);
+			})
+			.catch(() => {
+				if (!cancelled)
+					setSendCollection(zoteroService.getSendCollection(projectId));
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [connectionStatus]);
+
+	const chooseCollection = (value: string) => {
+		setCollectionError('');
+		if (value === NEW_COLLECTION) {
+			setNewCollection('');
+			return;
+		}
+		setNewCollection(null);
+		setSendCollection(value);
+		zoteroService.setSendCollection(value, getCurrentProjectId());
+	};
+
+	const createCollection = async () => {
+		const name = newCollection?.trim();
+		if (!name) return;
+		setCreating(true);
+		setCollectionError('');
+		const projectId = getCurrentProjectId();
+		const made = await zoteroService.createCollection(name, projectId);
+		setCreating(false);
+		if ('error' in made) {
+			setCollectionError(made.error);
+			return;
+		}
+		setCollections((list) =>
+			[...list, { key: made.key, path: name }].sort((a, b) =>
+				a.path.localeCompare(b.path),
+			),
+		);
+		setNewCollection(null);
+		setSendCollection(made.key);
+		zoteroService.setSendCollection(made.key, projectId);
+	};
 
 	const handleConnect = async (
 		apiKey: string,
@@ -95,14 +166,41 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		setExistingCredentials(null);
 	};
 
-	const hasUpdatable = localEntries.some((e) =>
+	const linked = (entry: (typeof localEntries)[number]) =>
 		externalEntries.some(
 			(ext) =>
-				(ext.remoteId && ext.remoteId === e.remoteId) || ext.key === e.key,
-		),
-	);
+				(ext.remoteId && ext.remoteId === entry.remoteId) ||
+				ext.key === entry.key,
+		);
+	// Unknown differences count: Update did so before comparisons.
+	const hasUpdatable = localEntries.some((entry) => {
+		const difference = differencesOf(entry);
+		return (
+			linked(entry) &&
+			(!difference ||
+				difference.changed.length > 0 ||
+				difference.missing.length > 0)
+		);
+	});
 	const hasImportable = externalEntries.some((e) => !e.isImported);
-	const exportableCount = localEntries.filter(isExportable).length;
+	const newCount = localEntries.filter(isExportable).length;
+	const changedCount = canSendChanges
+		? localEntries.filter(
+				(entry) => (differencesOf(entry)?.changed.length ?? 0) > 0,
+			).length
+		: 0;
+	const sendTitle = [
+		newCount > 0 &&
+			t('Add to Zotero the {count} local entries it does not have', {
+				count: newCount,
+			}),
+		changedCount > 0 &&
+			t('Give Zotero the changes of {count} linked entries', {
+				count: changedCount,
+			}),
+	]
+		.filter(Boolean)
+		.join('\n');
 
 	return (
 		<div className={`ui-stack ${className}`} data-gap='sm'>
@@ -193,20 +291,11 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 							<button
 								type='button'
 								className='button secondary icon-only'
-								onClick={exportAllLocal}
+								onClick={() => void sendEntries(localEntries)}
 								disabled={
-									isBulkOperating || !canExport || exportableCount === 0
+									isBulkOperating || !canExport || newCount + changedCount === 0
 								}
-								title={
-									exportableCount > 0
-										? t(
-												'Send to Zotero the {count} local entries it does not have',
-												{
-													count: exportableCount,
-												},
-											)
-										: t('Zotero has all the local entries')
-								}
+								title={sendTitle || t('Zotero has all the local entries')}
 							>
 								<SendIcon />
 							</button>
@@ -234,6 +323,68 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 							</button>
 						</div>
 					</div>
+					<div className='ui-field'>
+						<label htmlFor='zotero-send-collection'>
+							{t('New entries go to:')}
+						</label>
+						<select
+							id='zotero-send-collection'
+							value={newCollection !== null ? NEW_COLLECTION : sendCollection}
+							onChange={(e) => chooseCollection(e.target.value)}
+							disabled={creating}
+						>
+							<option value=''>{t('The library, in no collection')}</option>
+							{collections.map((collection) => (
+								<option key={collection.key} value={collection.key}>
+									{collection.path}
+								</option>
+							))}
+							<option value={NEW_COLLECTION}>{t('New collection…')}</option>
+						</select>
+					</div>
+					{newCollection !== null && (
+						<form
+							className='ui-toolbar'
+							data-gap='sm'
+							onSubmit={(e) => {
+								e.preventDefault();
+								void createCollection();
+							}}
+						>
+							<input
+								id='zotero-new-collection'
+								type='text'
+								value={newCollection}
+								placeholder={t('Collection name')}
+								aria-label={t('Collection name')}
+								onChange={(e) => setNewCollection(e.target.value)}
+								disabled={creating}
+							/>
+							<button
+								type='submit'
+								className='button secondary'
+								disabled={creating || !newCollection.trim()}
+							>
+								{t('Create')}
+							</button>
+							<button
+								type='button'
+								className='button secondary'
+								onClick={() => {
+									setNewCollection(null);
+									setCollectionError('');
+								}}
+								disabled={creating}
+							>
+								{t('Cancel')}
+							</button>
+						</form>
+					)}
+					{collectionError && (
+						<p className='ui-message' data-tone='error'>
+							{collectionError}
+						</p>
+					)}
 				</div>
 			)}
 

@@ -1,6 +1,7 @@
 import {
 	linkedBibText,
 	updatedBibText,
+	withoutOuterGroup,
 } from '../../../src/services/BibliographyImportService';
 
 const FILE = `@string{sm = "Scientific Memoirs"}
@@ -66,5 +67,17 @@ describe('updatedBibText', () => {
 		expect(text).toContain(
 			'@book{knuth1984,\n  title = {The TeXbook},\n  external-id = {OLD},\n}',
 		);
+	});
+});
+
+describe('withoutOuterGroup', () => {
+	it('takes off the groups around all of a value, and only those', () => {
+		expect(withoutOuterGroup('{Title}')).toBe('Title');
+		expect(withoutOuterGroup('{{Title}}')).toBe('Title');
+		expect(withoutOuterGroup('Notes on the {Analytical Engine}')).toBe(
+			'Notes on the {Analytical Engine}',
+		);
+		expect(withoutOuterGroup('{DNA} and {RNA}')).toBe('{DNA} and {RNA}');
+		expect(withoutOuterGroup('{\\{} braces')).toBe('{\\{} braces');
 	});
 });

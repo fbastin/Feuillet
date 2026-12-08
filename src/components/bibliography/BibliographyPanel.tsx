@@ -87,8 +87,9 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 		isBulkOperating,
 		canExport,
 		isExportable,
-		exportSelectedEntries,
-		handleExportEntry,
+		differencesOf,
+		canSendChanges,
+		sendEntries,
 		triggerSearch,
 	} = useBibliography();
 
@@ -171,13 +172,30 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 			: `${base}-${index}`;
 	};
 
-	const hasUpdateAvailable = (entry: BibEntry) =>
-		entry.source === 'local' &&
-		externalEntries.some(
-			(ext) =>
-				(ext.remoteId && ext.remoteId === entry.remoteId) ||
-				ext.key === entry.key,
+	/** Whether updating the entry from its copy would change it (unknown
+	 * counts as yes). */
+	const hasUpdateAvailable = (entry: BibEntry) => {
+		if (
+			entry.source !== 'local' ||
+			!externalEntries.some(
+				(ext) =>
+					(ext.remoteId && ext.remoteId === entry.remoteId) ||
+					ext.key === entry.key,
+			)
+		) {
+			return false;
+		}
+		const difference = differencesOf(entry);
+		return (
+			!difference ||
+			difference.changed.length > 0 ||
+			difference.missing.length > 0
 		);
+	};
+
+	/** Whether the entry has changes its linked copy lacks. */
+	const hasChangesToSend = (entry: BibEntry) =>
+		canSendChanges && (differencesOf(entry)?.changed.length ?? 0) > 0;
 
 	const getRemoteEntry = (entry: BibEntry) =>
 		externalEntries.find(
@@ -206,7 +224,9 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 	const canExportSelected =
 		canExport &&
 		filteredEntries.some(
-			(e) => selectedEntryKeys.has(e.key) && isExportable(e),
+			(e) =>
+				selectedEntryKeys.has(e.key) &&
+				(isExportable(e) || hasChangesToSend(e)),
 		);
 	const deletableSelectedCount = filteredEntries.filter(
 		(e) =>
@@ -505,7 +525,11 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 							<button
 								type='button'
 								className='button '
-								onClick={exportSelectedEntries}
+								onClick={() => {
+									void sendEntries(
+										filteredEntries.filter((e) => selectedEntryKeys.has(e.key)),
+									).then(clearSelection);
+								}}
 								disabled={isBulkOperating}
 								title={t('Send to {provider}', {
 									provider: currentProvider?.name ?? '',
@@ -623,6 +647,10 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 		const isSelected = selectedEntryKeys.has(entry.key);
 		const isExternal = entry.source === 'external' && !entry.isImported;
 		const hasUpdate = hasUpdateAvailable(entry);
+		const difference = differencesOf(entry);
+		const differingFields = difference
+			? [...difference.changed, ...difference.missing].join(', ')
+			: '';
 		const year = getDisplayYear(entry);
 		const key = getUniqueKey(entry, index);
 
@@ -765,13 +793,31 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 									disabled={isBulkOperating}
 									onClick={(e) => {
 										e.stopPropagation();
-										void handleExportEntry(entry);
+										void sendEntries([entry]);
 									}}
 								>
 									<SendIcon />
 									{t('Send to {provider}', {
 										provider: currentProvider?.name ?? '',
 									})}
+								</button>
+							)}
+							{hasChangesToSend(entry) && (
+								<button
+									type='button'
+									className='button '
+									disabled={isBulkOperating}
+									title={t('Differs from {provider} in: {fields}', {
+										provider: currentProvider?.name ?? '',
+										fields: difference?.changed.join(', ') ?? '',
+									})}
+									onClick={(e) => {
+										e.stopPropagation();
+										void sendEntries([entry]);
+									}}
+								>
+									<SendIcon />
+									{t('Send the changes')}
 								</button>
 							)}
 							{entry.source === 'local' && (
@@ -795,6 +841,14 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 								<button
 									type='button'
 									className='button warn'
+									title={
+										differingFields
+											? t("Take {provider}'s version of: {fields}", {
+													provider: currentProvider?.name ?? '',
+													fields: differingFields,
+												})
+											: undefined
+									}
 									onClick={(e) => {
 										e.stopPropagation();
 										const remote = getRemoteEntry(entry);

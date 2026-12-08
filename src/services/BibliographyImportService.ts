@@ -117,6 +117,32 @@ export interface BibTexParser {
 	updateEntryInContent(content: string, entry: BibEntry): string;
 }
 
+/**
+ * A value without the groups that wrap all of it (`{{Title}}` is `Title`);
+ * braces inside stay (`Notes on {DNA}` keeps its closing brace).
+ */
+export function withoutOuterGroup(value: string): string {
+	let text = value.trim();
+	while (text.startsWith('{')) {
+		let depth = 0;
+		let end = -1;
+		for (let i = 0; i < text.length; i++) {
+			if (text[i] === '\\') {
+				i++;
+				continue;
+			}
+			if (text[i] === '{') depth++;
+			else if (text[i] === '}' && --depth === 0) {
+				end = i;
+				break;
+			}
+		}
+		if (end !== text.length - 1) break;
+		text = text.slice(1, -1).trim();
+	}
+	return text;
+}
+
 class DefaultBibTexParser implements BibTexParser {
 	parse(content: string): BibEntry[] {
 		const entries: BibEntry[] = [];
@@ -267,8 +293,7 @@ class DefaultBibTexParser implements BibTexParser {
 
 				if (fieldValue) {
 					// Clean up field value - remove extra braces and normalize whitespace
-					fieldValue = fieldValue
-						.replace(/^\{+|\}+$/g, '') // Remove outer braces
+					fieldValue = withoutOuterGroup(fieldValue)
 						.replace(/\s+/g, ' ') // Normalize whitespace
 						.trim();
 

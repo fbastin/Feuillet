@@ -29,8 +29,16 @@ const zoteroBibliographyPlugin: BibliographyPlugin = {
 		return zoteroService.getBibliographyEntries(currentProjectId());
 	},
 
-	async exportEntries(entries) {
-		return zoteroService.exportEntries(entries, currentProjectId());
+	async exportEntries(entries, options) {
+		return zoteroService.exportEntries(entries, options, currentProjectId());
+	},
+
+	async pushEntries(entries) {
+		return zoteroService.pushEntries(entries, currentProjectId());
+	},
+
+	async compareEntries(entries) {
+		return zoteroService.compareEntries(entries);
 	},
 
 	getSupportedFileTypes(): string[] {

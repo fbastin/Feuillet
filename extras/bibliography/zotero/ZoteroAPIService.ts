@@ -215,6 +215,137 @@ export class ZoteroAPIService {
 		return { itemType, fields: new Set(fields), creatorTypes };
 	}
 
+	private libraryPath(libraryType: 'user' | 'group', libraryId: string) {
+		const prefix = libraryType === 'group' ? 'groups' : 'users';
+		return `${this.baseUrl}/${prefix}/${encodeURIComponent(libraryId)}`;
+	}
+
+	/** The library's collections, as « Parent / Child », in that order. */
+	async listCollections(
+		apiKey: string,
+		libraryType: 'user' | 'group',
+		libraryId: string,
+	): Promise<ZoteroCollectionPath[]> {
+		const all: ZoteroCollection[] = [];
+		for (let start = 0; ; start += 100) {
+			const response = await fetch(
+				`${this.libraryPath(libraryType, libraryId)}/collections?limit=100&start=${start}`,
+				{
+					headers: {
+						'Zotero-API-Key': apiKey.trim(),
+						'Zotero-API-Version': '3',
+					},
+				},
+			);
+			if (!response.ok) {
+				throw new ZoteroRequestError(response.status, 'Zotero collections');
+			}
+			const page: ZoteroCollection[] = await response.json();
+			all.push(...page);
+			const total = Number.parseInt(
+				response.headers.get('Total-Results') ?? '0',
+				10,
+			);
+			if (page.length < 100 || all.length >= total) break;
+		}
+		const byKey = new Map(
+			all.map((collection) => [collection.key, collection]),
+		);
+		const pathOf = (
+			collection: ZoteroCollection,
+			seen = new Set<string>(),
+		): string => {
+			const parent = collection.data.parentCollection;
+			if (!parent || seen.has(parent) || !byKey.has(parent)) {
+				return collection.data.name;
+			}
+			seen.add(collection.key);
+			return `${pathOf(byKey.get(parent) as ZoteroCollection, seen)} / ${collection.data.name}`;
+		};
+		return all
+			.map((collection) => ({ key: collection.key, path: pathOf(collection) }))
+			.sort((a, b) => a.path.localeCompare(b.path));
+	}
+
+	/** Makes a collection at the library's top: its key, or why not. */
+	async createCollection(
+		apiKey: string,
+		libraryType: 'user' | 'group',
+		libraryId: string,
+		name: string,
+	): Promise<ZoteroCreateResult> {
+		let response: Response | null = null;
+		try {
+			response = await fetch(
+				`${this.libraryPath(libraryType, libraryId)}/collections`,
+				{
+					method: 'POST',
+					headers: {
+						'Zotero-API-Key': apiKey.trim(),
+						'Zotero-API-Version': '3',
+						'Content-Type': 'application/json',
+						'Zotero-Write-Token': writeToken(),
+					},
+					body: JSON.stringify([{ name, parentCollection: false }]),
+				},
+			);
+		} catch {
+			// Not reached: status 0.
+		}
+		if (!response?.ok) {
+			return {
+				error: response ? (await response.text().catch(() => '')).trim() : '',
+				status: response?.status ?? 0,
+			};
+		}
+		const json = (await response.json()) as {
+			success?: Record<string, string>;
+			successful?: Record<string, { key?: string }>;
+			failed?: Record<string, { message?: string }>;
+		};
+		const key = json.success?.[0] ?? json.successful?.[0]?.key;
+		return key ? { key } : { error: json.failed?.[0]?.message ?? '' };
+	}
+
+	/**
+	 * Writes an item Zotero has: PUT, its whole data (fields left out are
+	 * emptied), or PATCH, the fields given. Refused with 412 when Zotero's
+	 * copy changed since `version`.
+	 */
+	async updateItem(
+		apiKey: string,
+		libraryType: 'user' | 'group',
+		libraryId: string,
+		itemKey: string,
+		version: number,
+		data: Record<string, unknown>,
+		method: 'PUT' | 'PATCH' = 'PUT',
+	): Promise<{ ok: true } | { error: string; status: number }> {
+		let response: Response | null = null;
+		try {
+			response = await fetch(
+				`${this.libraryPath(libraryType, libraryId)}/items/${encodeURIComponent(itemKey)}`,
+				{
+					method,
+					headers: {
+						'Zotero-API-Key': apiKey.trim(),
+						'Zotero-API-Version': '3',
+						'Content-Type': 'application/json',
+						'If-Unmodified-Since-Version': String(version),
+					},
+					body: JSON.stringify(data),
+				},
+			);
+		} catch {
+			// Not reached: status 0.
+		}
+		if (response?.ok) return { ok: true };
+		return {
+			error: response ? (await response.text().catch(() => '')).trim() : '',
+			status: response?.status ?? 0,
+		};
+	}
+
 	/**
 	 * Adds items to a library, 50 a request as Zotero takes them: one result
 	 * per item, in order. After a request Zotero refuses as a whole, or cannot
@@ -386,6 +517,12 @@ export class ZoteroAPIService {
 			return new Map();
 		}
 	}
+}
+
+/** A collection, its name with those of the collections it is in. */
+export interface ZoteroCollectionPath {
+	key: string;
+	path: string;
 }
 
 /** 32 hexadecimal digits, new for each request. */

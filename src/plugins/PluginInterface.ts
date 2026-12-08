@@ -4,9 +4,12 @@ import type React from 'react';
 import type { Setting } from '../contexts/SettingsContext';
 import type { BackupStatus } from '../types/backup';
 import type {
+	BibDifference,
 	BibEntry,
 	BibExportEntry,
+	BibExportOptions,
 	BibExportResult,
+	BibLinkedEntry,
 } from '../types/bibliography';
 import type { GitRemoteProvider } from '../types/gitRemote';
 import type { SourceMapHighlight } from '../types/sourceMap';
@@ -160,7 +163,17 @@ export interface BibliographyPlugin extends Plugin {
 	getSupportedFileTypes(): string[];
 	getBibliographyEntries(query?: string, localEntries?: BibEntry[], perPage?: number): Promise<BibEntry[]>;
 	/** Adds entries of the project to the reference manager, if it can. */
-	exportEntries?(entries: BibExportEntry[]): Promise<BibExportResult>;
+	exportEntries?(
+		entries: BibExportEntry[],
+		options?: BibExportOptions,
+	): Promise<BibExportResult>;
+	/** Gives linked entries' changes to their copies there. */
+	pushEntries?(entries: BibLinkedEntry[]): Promise<BibExportResult>;
+	/** For each linked entry (by remote id), how its copy differs; entries
+	 * it cannot compare are left out. */
+	compareEntries?(
+		entries: BibLinkedEntry[],
+	): Promise<Record<string, BibDifference>>;
 	renderPanel?: React.ComponentType<BibliographyPanelProps>;
 	updateServerUrl?(url: string): void;
 }
