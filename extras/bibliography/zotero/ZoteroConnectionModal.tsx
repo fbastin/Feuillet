@@ -3,9 +3,32 @@ import { t } from '@/i18n';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
+import { APP_NAME } from '@/branding';
 import Modal from '@/components/common/Modal';
 import { ZoteroIcon } from './Icon';
-import { zoteroAPIService } from './ZoteroAPIService';
+import {
+	type ZoteroKeyCheck,
+	type ZoteroKeyInfo,
+	zoteroAPIService,
+} from './ZoteroAPIService';
+
+const ZOTERO_NEW_KEY_URL =
+	'https://www.zotero.org/settings/keys/new?name=Feuillet&library_access=1&notes_access=0&write_access=0&all_groups=read';
+
+function keyProblem(check: Exclude<ZoteroKeyCheck, { ok: true }>): string {
+	switch (check.reason) {
+		case 'unknown-key':
+			return t(
+				'Zotero does not know this key: copy it again from zotero.org, Settings → Security.',
+			);
+		case 'unreachable':
+			return t('Cannot reach Zotero (api.zotero.org): check your connection.');
+		default:
+			return t('Zotero answered with an error ({status}): try again later.', {
+				status: check.status,
+			});
+	}
+}
 
 interface ZoteroConnectionModalProps {
 	isOpen: boolean;
@@ -17,7 +40,6 @@ interface ZoteroConnectionModalProps {
 		libraryType: 'user' | 'group',
 	) => Promise<void>;
 	existingApiKey?: string;
-	existingUserId?: string;
 }
 
 const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
@@ -25,11 +47,10 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 	onClose,
 	onConnect,
 	existingApiKey,
-	existingUserId,
 }) => {
 	const [step, setStep] = useState<'credentials' | 'library'>('credentials');
 	const [apiKey, setApiKey] = useState('');
-	const [userId, setUserId] = useState('');
+	const [account, setAccount] = useState<ZoteroKeyInfo | null>(null);
 	const [libraries, setLibraries] = useState<
 		Array<{ id: string; name: string; type: 'user' | 'group' }>
 	>([]);
@@ -40,59 +61,82 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const loadLibraries = useCallback(async (key: string, uid: string) => {
-		setIsLoading(true);
-		setError(null);
-		try {
-			const libs = await zoteroAPIService.getUserLibraries(key, uid);
-			setLibraries(libs);
-			if (libs.length > 0) {
+	/** Checks the key with Zotero, then lists the libraries it may read. */
+	const checkKeyAndLoadLibraries = useCallback(
+		async (key: string): Promise<boolean> => {
+			setIsLoading(true);
+			setError(null);
+			try {
+				const check = await zoteroAPIService.checkKey(key);
+				if (!check.ok) {
+					setError(keyProblem(check));
+					return false;
+				}
+				const info = check.info;
+				if (!info.personalLibrary && !info.groupLibraries) {
+					setError(
+						t(
+							'This key does not allow reading your library: on zotero.org, Settings → Security, edit the key and check “Allow library access”.',
+						),
+					);
+					return false;
+				}
+				const libs = await zoteroAPIService.getUserLibraries(
+					key,
+					info.userId,
+					info.personalLibrary,
+				);
+				if (libs.length === 0) {
+					setError(
+						t(
+							'This key reads only group libraries, and Zotero lists none for this account.',
+						),
+					);
+					return false;
+				}
+				setAccount(info);
+				setLibraries(libs);
 				setSelectedLibrary(libs[0].id);
 				setSelectedLibraryType(libs[0].type);
+				return true;
+			} catch {
+				setError(t('Failed to load libraries'));
+				return false;
+			} finally {
+				setIsLoading(false);
 			}
-		} catch (error) {
-			setError(t('Failed to load libraries'));
-		} finally {
-			setIsLoading(false);
-		}
-	}, []);
+		},
+		[],
+	);
 
 	const handleCredentialsSubmit = async () => {
-		if (!apiKey.trim() || !userId.trim()) {
-			setError(t('API key and User ID are required'));
+		const key = apiKey.trim();
+		if (!key) {
+			setError(t('Enter your Zotero API key'));
 			return;
 		}
-
-		setIsLoading(true);
-		setError(null);
-
-		try {
-			const isValid = await zoteroAPIService.testConnection(apiKey, userId);
-			if (!isValid) {
-				setError(t('Invalid API key or User ID'));
-				return;
-			}
-
-			await loadLibraries(apiKey, userId);
+		if (await checkKeyAndLoadLibraries(key)) {
+			setApiKey(key);
 			setStep('library');
-		} catch (error) {
-			setError(t('Connection failed'));
-		} finally {
-			setIsLoading(false);
 		}
 	};
 
 	const handleLibrarySubmit = async () => {
-		if (!selectedLibrary) {
+		if (!selectedLibrary || !account) {
 			setError(t('Please select a library'));
 			return;
 		}
 
 		setIsLoading(true);
 		try {
-			await onConnect(apiKey, userId, selectedLibrary, selectedLibraryType);
+			await onConnect(
+				apiKey,
+				account.userId,
+				selectedLibrary,
+				selectedLibraryType,
+			);
 			onClose();
-		} catch (error) {
+		} catch {
 			setError(t('Connection failed'));
 		} finally {
 			setIsLoading(false);
@@ -108,22 +152,24 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 	};
 
 	useEffect(() => {
-		if (isOpen) {
-			if (existingApiKey && existingUserId) {
-				setApiKey(existingApiKey);
-				setUserId(existingUserId);
-				setStep('library');
-				void loadLibraries(existingApiKey, existingUserId);
-			} else {
-				setStep('credentials');
-				setApiKey('');
-				setUserId('');
-				setLibraries([]);
-				setSelectedLibrary('');
-				setError(null);
-			}
+		if (!isOpen) return;
+		setLibraries([]);
+		setSelectedLibrary('');
+		setAccount(null);
+		setError(null);
+		if (existingApiKey) {
+			// The stored key is checked again: it may have been revoked or
+			// narrowed on zotero.org since. If it fails, its form says why.
+			setApiKey(existingApiKey);
+			setStep('library');
+			void checkKeyAndLoadLibraries(existingApiKey).then((ok) => {
+				if (!ok) setStep('credentials');
+			});
+		} else {
+			setStep('credentials');
+			setApiKey('');
 		}
-	}, [isOpen, existingApiKey, existingUserId, loadLibraries]);
+	}, [isOpen, existingApiKey, checkKeyAndLoadLibraries]);
 
 	return (
 		<Modal
@@ -138,28 +184,32 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 					<div className='ui-stack' data-gap='lg'>
 						<p className='ui-note'>
 							{t(
-								'Enter your Zotero API credentials. You can find these in your Zotero account settings.',
+								'Paste a private key from your Zotero account: on zotero.org, Settings → Security → Create new private key, with “Allow library access” checked (and read access to groups for a group library). {app} finds your user ID from the key.',
+								{ app: APP_NAME },
 							)}
 						</p>
+						<a
+							href={ZOTERO_NEW_KEY_URL}
+							target='_blank'
+							rel='noopener noreferrer'
+						>
+							{t('Create a key on zotero.org')}
+						</a>
 
 						<div className='ui-field' data-spacing='section'>
-							<label>{t('API Key:')}</label>
+							<label htmlFor='zotero-api-key'>{t('API Key:')}</label>
 							<input
+								id='zotero-api-key'
 								type='password'
+								autoComplete='off'
 								value={apiKey}
 								onChange={(e) => setApiKey(e.target.value)}
+								onKeyDown={(e) => {
+									if (e.key === 'Enter' && apiKey.trim() && !isLoading) {
+										void handleCredentialsSubmit();
+									}
+								}}
 								placeholder={t('Enter your Zotero API key')}
-								disabled={isLoading}
-							/>
-						</div>
-
-						<div className='ui-field' data-spacing='section'>
-							<label>{t('User ID:')}</label>
-							<input
-								type='text'
-								value={userId}
-								onChange={(e) => setUserId(e.target.value)}
-								placeholder={t('Enter your Zotero User ID')}
 								disabled={isLoading}
 							/>
 						</div>
@@ -175,7 +225,7 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 								type='button'
 								className='button primary'
 								onClick={handleCredentialsSubmit}
-								disabled={isLoading || !apiKey.trim() || !userId.trim()}
+								disabled={isLoading || !apiKey.trim()}
 							>
 								{isLoading ? t('Connecting...') : t('Connect')}
 							</button>
@@ -187,14 +237,6 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 								{t('Cancel')}
 							</button>
 						</div>
-						<br />
-						<a
-							href='https://texlyre.org/docs/integrations/zotero'
-							target='_blank'
-							rel='noopener noreferrer'
-						>
-							{t('Learn more about Zotero Integration')}
-						</a>
 					</div>
 				)}
 
@@ -203,10 +245,16 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 						<p className='ui-note'>
 							{t('Select a Zotero library to use for this project.')}
 						</p>
+						{account && (
+							<p className='ui-note'>
+								{t('Zotero account: {name}', { name: account.accountName })}
+							</p>
+						)}
 
 						<div className='ui-field' data-spacing='section'>
-							<label>{t('Library:')}</label>
+							<label htmlFor='zotero-library'>{t('Library:')}</label>
 							<select
+								id='zotero-library'
 								value={selectedLibrary}
 								onChange={(e) => handleLibraryChange(e.target.value)}
 								disabled={isLoading}
@@ -214,7 +262,7 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 								<option value=''>{t('Select a library...')}</option>
 								{libraries.map((lib) => (
 									<option key={lib.id} value={lib.id}>
-										{lib.name} (
+										{lib.type === 'user' ? t('My library') : lib.name} (
 										{lib.type === 'user' ? t('Personal') : t('Group')})
 									</option>
 								))}

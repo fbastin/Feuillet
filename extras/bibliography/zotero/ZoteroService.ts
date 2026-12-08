@@ -136,12 +136,13 @@ class ZoteroService {
 			this.connectionStatus = 'connecting';
 			this.notifyStatusListeners();
 
-			await zoteroAPIService.testConnection(
+			const reachable = await zoteroAPIService.canReadLibrary(
 				credentials.apiKey,
-				credentials.userId,
+				library.libraryType,
+				library.libraryId,
 			);
 
-			this.connectionStatus = 'connected';
+			this.connectionStatus = reachable ? 'connected' : 'error';
 			this.notifyStatusListeners();
 		} catch {
 			this.connectionStatus = 'error';

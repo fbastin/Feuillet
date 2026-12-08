@@ -43,15 +43,45 @@ interface ZoteroCollection {
 	data: { name: string; parentCollection: string | false };
 }
 
+/** The account a key belongs to, and the libraries it may read. */
+export interface ZoteroKeyInfo {
+	userId: string;
+	/** The account's display name, or else its username. */
+	accountName: string;
+	personalLibrary: boolean;
+	groupLibraries: boolean;
+}
+
+export type ZoteroKeyCheck =
+	| { ok: true; info: ZoteroKeyInfo }
+	| { ok: false; reason: 'unknown-key' | 'unreachable' }
+	| { ok: false; reason: 'server'; status: number };
+
+interface ZoteroKeyJSON {
+	userID?: number | string;
+	username?: string;
+	displayName?: string;
+	access?: {
+		user?: { library?: boolean };
+		groups?: Record<string, { library?: boolean }>;
+	};
+}
+
 export class ZoteroAPIService {
 	private baseUrl = 'https://api.zotero.org';
 
-	async testConnection(apiKey: string, userId: string): Promise<boolean> {
+	/** Whether the key may read the given library (a group's, or a user's). */
+	async canReadLibrary(
+		apiKey: string,
+		libraryType: 'user' | 'group',
+		libraryId: string,
+	): Promise<boolean> {
+		const prefix = libraryType === 'group' ? 'groups' : 'users';
 		try {
 			const response = await fetch(
-				`${this.baseUrl}/users/${userId}/items?limit=1`,
+				`${this.baseUrl}/${prefix}/${encodeURIComponent(libraryId.trim())}/items?limit=1`,
 				{
-					headers: { 'Zotero-API-Key': apiKey },
+					headers: { 'Zotero-API-Key': apiKey.trim() },
 				},
 			);
 			return response.ok;
@@ -60,15 +90,65 @@ export class ZoteroAPIService {
 		}
 	}
 
+	/**
+	 * Asks Zotero whose key this is and what it may read, so that a key alone
+	 * is enough to connect: the user ID comes from it.
+	 */
+	async checkKey(apiKey: string): Promise<ZoteroKeyCheck> {
+		let response: Response;
+		try {
+			response = await fetch(`${this.baseUrl}/keys/current`, {
+				headers: {
+					'Zotero-API-Key': apiKey.trim(),
+					'Zotero-API-Version': '3',
+				},
+			});
+		} catch {
+			return { ok: false, reason: 'unreachable' };
+		}
+		// Zotero answers 403 « Invalid key » for a key it does not know.
+		if (response.status === 403 || response.status === 404) {
+			return { ok: false, reason: 'unknown-key' };
+		}
+		if (!response.ok) {
+			return { ok: false, reason: 'server', status: response.status };
+		}
+		let json: ZoteroKeyJSON;
+		try {
+			json = await response.json();
+		} catch {
+			return { ok: false, reason: 'server', status: response.status };
+		}
+		const userId = json.userID == null ? '' : String(json.userID);
+		if (!userId) {
+			return { ok: false, reason: 'server', status: response.status };
+		}
+		const groups = json.access?.groups ?? {};
+		return {
+			ok: true,
+			info: {
+				userId,
+				accountName: json.displayName || json.username || userId,
+				personalLibrary: json.access?.user?.library === true,
+				groupLibraries: Object.values(groups).some(
+					(group) => group?.library === true,
+				),
+			},
+		};
+	}
+
 	async getUserLibraries(
 		apiKey: string,
 		userId: string,
+		includePersonal = true,
 	): Promise<Array<{ id: string; name: string; type: 'user' | 'group' }>> {
 		const libraries: Array<{
 			id: string;
 			name: string;
 			type: 'user' | 'group';
-		}> = [{ id: userId, name: 'My Library', type: 'user' }];
+		}> = includePersonal
+			? [{ id: userId, name: 'My Library', type: 'user' }]
+			: [];
 
 		try {
 			const response = await fetch(`${this.baseUrl}/users/${userId}/groups`, {

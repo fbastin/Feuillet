@@ -274,7 +274,6 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 				onClose={() => setShowModal(false)}
 				onConnect={handleConnect}
 				existingApiKey={existingCredentials?.apiKey}
-				existingUserId={existingCredentials?.userId}
 			/>
 		</div>
 	);
