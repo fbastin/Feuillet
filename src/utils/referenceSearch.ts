@@ -14,7 +14,7 @@ export interface SearchableReference {
 }
 
 // BibTeX's accents, as {\'e} or \"{o}, and the combining marks they are.
-const ACCENTS: Record<string, string> = {
+export const ACCENTS: Record<string, string> = {
 	"'": '\u0301',
 	'`': '\u0300',
 	'^': '\u0302',
@@ -31,7 +31,7 @@ const ACCENTS: Record<string, string> = {
 };
 
 // Letters written as commands in BibTeX.
-const LETTERS: Record<string, string> = {
+export const LETTERS: Record<string, string> = {
 	ss: 'ß',
 	o: 'ø',
 	O: 'Ø',
@@ -48,7 +48,7 @@ const LETTERS: Record<string, string> = {
 };
 
 // Logos written as commands: « The {\TeX}book » is « The TeXbook ».
-const LOGOS: Record<string, string> = {
+export const LOGOS: Record<string, string> = {
 	TeX: 'TeX',
 	LaTeX: 'LaTeX',
 	LaTeXe: 'LaTeX2ε',

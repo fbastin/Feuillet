@@ -6,29 +6,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { APP_NAME } from '@/branding';
 import Modal from '@/components/common/Modal';
 import { ZoteroIcon } from './Icon';
-import {
-	type ZoteroKeyCheck,
-	type ZoteroKeyInfo,
-	zoteroAPIService,
-} from './ZoteroAPIService';
+import { type ZoteroKeyInfo, zoteroAPIService } from './ZoteroAPIService';
+import { zoteroKeyProblem } from './ZoteroService';
 
 const ZOTERO_NEW_KEY_URL =
-	'https://www.zotero.org/settings/keys/new?name=Feuillet&library_access=1&notes_access=0&write_access=0&all_groups=read';
-
-function keyProblem(check: Exclude<ZoteroKeyCheck, { ok: true }>): string {
-	switch (check.reason) {
-		case 'unknown-key':
-			return t(
-				'Zotero does not know this key: copy it again from zotero.org, Settings → Security.',
-			);
-		case 'unreachable':
-			return t('Cannot reach Zotero (api.zotero.org): check your connection.');
-		default:
-			return t('Zotero answered with an error ({status}): try again later.', {
-				status: check.status,
-			});
-	}
-}
+	'https://www.zotero.org/settings/keys/new?name=Feuillet&library_access=1&notes_access=0&write_access=1&all_groups=read';
 
 interface ZoteroConnectionModalProps {
 	isOpen: boolean;
@@ -69,7 +51,7 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 			try {
 				const check = await zoteroAPIService.checkKey(key);
 				if (!check.ok) {
-					setError(keyProblem(check));
+					setError(zoteroKeyProblem(check));
 					return false;
 				}
 				const info = check.info;
@@ -184,7 +166,7 @@ const ZoteroConnectionModal: React.FC<ZoteroConnectionModalProps> = ({
 					<div className='ui-stack' data-gap='lg'>
 						<p className='ui-note'>
 							{t(
-								'Paste a private key from your Zotero account: on zotero.org, Settings → Security → Create new private key, with “Allow library access” checked (and read access to groups for a group library). {app} finds your user ID from the key.',
+								'Paste a private key from your Zotero account: on zotero.org, Settings → Security → Create new private key, with “Allow library access” checked, and “Allow write access” to send your entries to Zotero (for a group library, give access to groups). {app} finds your user ID from the key.',
 								{ app: APP_NAME },
 							)}
 						</p>

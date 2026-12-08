@@ -1,29 +1,75 @@
 // extras/bibliography/zotero/ZoteroService.ts
-import type { BibEntry } from '@/types/bibliography';
-import type { SecretsContextType } from '@/contexts/SecretsContext';
 import type { PropertiesContextType } from '@/contexts/PropertiesContext';
-import { zoteroAPIService } from './ZoteroAPIService';
+import type { SecretsContextType } from '@/contexts/SecretsContext';
+import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
+import type {
+	BibEntry,
+	BibExportEntry,
+	BibExportResult,
+} from '@/types/bibliography';
+import {
+	type ZoteroCreateResult,
+	type ZoteroKeyCheck,
+	type ZoteroKeyInfo,
+	zoteroAPIService,
+} from './ZoteroAPIService';
+import {
+	bibtexToZotero,
+	formatBibtexField,
+	type ZoteroItemData,
+	zoteroItemType,
+	zoteroToBibtex,
+} from './zoteroBibtex';
 const moduleLog = createNamedLogger('ZoteroService');
 
-interface ZoteroItemData {
-	itemType: string;
-	title?: string;
-	creators?: Array<{
-		creatorType: string;
-		firstName?: string;
-		lastName?: string;
-		name?: string;
-	}>;
-	date?: string;
-	publicationTitle?: string;
-	volume?: string;
-	issue?: string;
-	pages?: string;
-	DOI?: string;
-	publisher?: string;
-	collections?: string[];
-	[key: string]: any;
+/** Why Zotero refused a key, for the user. */
+export function zoteroKeyProblem(
+	check: Exclude<ZoteroKeyCheck, { ok: true }>,
+): string {
+	switch (check.reason) {
+		case 'unknown-key':
+			return t(
+				'Zotero does not know this key: copy it again from zotero.org, Settings → Security.',
+			);
+		case 'unreachable':
+			return t('Cannot reach Zotero (api.zotero.org): check your connection.');
+		default:
+			return zoteroServerProblem(check.status);
+	}
+}
+
+const zoteroServerProblem = (status: number): string =>
+	t('Zotero answered with an error ({status}): try again later.', { status });
+
+const noWriteAccess = (libraryType: 'user' | 'group'): string =>
+	libraryType === 'group'
+		? t(
+				'This key may not add items to this group library: on zotero.org, Settings → Security, edit the key and give it “Read/Write” access to the group.',
+			)
+		: t(
+				'This key may not add items to your library: on zotero.org, Settings → Security, edit the key and check “Allow write access”.',
+			);
+
+const canWrite = (
+	info: ZoteroKeyInfo,
+	library: { libraryId: string; libraryType: 'user' | 'group' },
+): boolean =>
+	library.libraryType === 'group'
+		? info.groupWrite === 'all' || info.groupWrite.includes(library.libraryId)
+		: info.personalWrite;
+
+/** Why Zotero did not add an item, for the user. */
+function createProblem(
+	outcome: Exclude<ZoteroCreateResult, { key: string }>,
+	libraryType: 'user' | 'group',
+): string {
+	if (outcome.status === 0) {
+		return t('Cannot reach Zotero (api.zotero.org): check your connection.');
+	}
+	if (outcome.status === 403) return noWriteAccess(libraryType);
+	if (outcome.status) return zoteroServerProblem(outcome.status);
+	return outcome.error || t('Zotero did not add this entry.');
 }
 
 class ZoteroService {
@@ -37,17 +83,6 @@ class ZoteroService {
 	private statusListeners: Array<
 		(status: 'connected' | 'connecting' | 'disconnected' | 'error') => void
 	> = [];
-
-	private itemTypeMap: Record<string, string> = {
-		journalArticle: 'article',
-		book: 'book',
-		bookSection: 'incollection',
-		conferencePaper: 'inproceedings',
-		thesis: 'phdthesis',
-		report: 'techreport',
-		webpage: 'online',
-		manuscript: 'unpublished',
-	};
 
 	setSecretsContext(secretsContext: SecretsContextType): void {
 		this.secretsContext = secretsContext;
@@ -243,78 +278,26 @@ class ZoteroService {
 	}
 
 	convertZoteroItemToBibEntry(
-		item: any,
+		item: { key: string; data: ZoteroItemData },
 		collectionMap?: Map<string, string>,
 	): BibEntry {
-		const data: ZoteroItemData = item.data;
-		const entryType = this.itemTypeMap[data.itemType] || 'misc';
-		const key = this.generateCiteKey(data);
-
-		const fields: Record<string, string> = {};
-
-		if (data.title) {
-			fields.title = data.title;
-		}
-
-		if (data.creators && data.creators.length > 0) {
-			const authors = data.creators
-				.filter((c) => c.creatorType === 'author')
-				.map((c) => {
-					if (c.name) return c.name;
-					return `${c.lastName}, ${c.firstName || ''}`.trim();
-				});
-			if (authors.length > 0) {
-				fields.author = authors.join(' and ');
-			}
-
-			const editors = data.creators
-				.filter((c) => c.creatorType === 'editor')
-				.map((c) => {
-					if (c.name) return c.name;
-					return `${c.lastName}, ${c.firstName || ''}`.trim();
-				});
-			if (editors.length > 0) {
-				fields.editor = editors.join(' and ');
-			}
-		}
-
-		if (data.date) {
-			const yearMatch = data.date.match(/\d{4}/);
-			if (yearMatch) fields.year = yearMatch[0];
-		}
-
-		if (data.publicationTitle) {
-			if (entryType === 'article') {
-				fields.journal = data.publicationTitle;
-			} else if (entryType === 'inproceedings') {
-				fields.booktitle = data.publicationTitle;
-			}
-		}
-
-		if (data.volume) fields.volume = data.volume;
-		if (data.issue) fields.number = data.issue;
-		if (data.pages) fields.pages = data.pages;
-		if (data.DOI) fields.doi = data.DOI;
-		if (data.publisher) fields.publisher = data.publisher;
-		if (data.url) fields.url = data.url;
-
-		if (
-			collectionMap &&
-			Array.isArray(data.collections) &&
-			data.collections.length > 0
-		) {
-			const names = data.collections
-				.map((k: string) => collectionMap.get(k))
-				.filter((name): name is string => Boolean(name));
-			if (names.length > 0) fields.groups = names.join(', ');
-		}
-
-		const rawEntry = this.formatBibEntry(key, entryType, fields, item.key);
+		const data = item.data;
+		const collectionNames = (data.collections ?? [])
+			.map((key) => collectionMap?.get(key))
+			.filter((name): name is string => Boolean(name));
+		const entry = zoteroToBibtex(data, collectionNames);
+		const key = entry.key ?? this.generateCiteKey(data);
+		const rawEntry = this.formatBibEntry(
+			key,
+			entry.type,
+			entry.fields,
+			item.key,
+		);
 
 		return {
 			key,
-			entryType,
-			fields,
+			entryType: entry.type,
+			fields: entry.fields,
 			rawEntry,
 			remoteId: item.key,
 		};
@@ -363,10 +346,74 @@ class ZoteroService {
 		}
 
 		const fieldsString = Object.entries(allFields)
-			.map(([k, v]) => `  ${k} = {${v}}`)
+			.map(([name, text]) => formatBibtexField(name, text))
 			.join(',\n');
 
 		return `@${entryType}{${key},\n${fieldsString}\n}`;
+	}
+
+	/**
+	 * Adds entries to the project's Zotero library, each as the item its
+	 * BibTeX says, and tells which Zotero took (with their keys there).
+	 */
+	async exportEntries(
+		entries: BibExportEntry[],
+		projectId?: string,
+	): Promise<BibExportResult> {
+		const result: BibExportResult = { exported: [], failed: [] };
+		if (entries.length === 0) return result;
+
+		const credentials = await this.getStoredCredentials();
+		const library = this.getStoredLibrary(projectId);
+		if (!credentials || !library) {
+			return { ...result, error: t('Connect to Zotero first.') };
+		}
+		const check = await zoteroAPIService.checkKey(credentials.apiKey);
+		if (!check.ok) return { ...result, error: zoteroKeyProblem(check) };
+		if (!canWrite(check.info, library)) {
+			return { ...result, error: noWriteAccess(library.libraryType) };
+		}
+
+		let items: Array<Record<string, unknown>>;
+		try {
+			items = await Promise.all(
+				entries.map(async (entry) => {
+					const schema =
+						(await zoteroAPIService.getItemSchema(
+							zoteroItemType(entry.type),
+						)) ?? (await zoteroAPIService.getItemSchema('document'));
+					if (!schema) throw new Error('Zotero knows no item type for it');
+					return bibtexToZotero(entry, schema);
+				}),
+			);
+		} catch (error) {
+			moduleLog.error('Error preparing Zotero items:', error);
+			return {
+				...result,
+				error: t(
+					'Cannot reach Zotero (api.zotero.org): check your connection.',
+				),
+			};
+		}
+
+		const created = await zoteroAPIService.createItems(
+			credentials.apiKey,
+			library.libraryType,
+			library.libraryId,
+			items,
+		);
+		created.forEach((outcome, index) => {
+			const key = entries[index].key;
+			if ('key' in outcome)
+				result.exported.push({ key, remoteId: outcome.key });
+			else {
+				result.failed.push({
+					key,
+					message: createProblem(outcome, library.libraryType),
+				});
+			}
+		});
+		return result;
 	}
 
 	async getBibliographyEntries(projectId?: string): Promise<BibEntry[]> {

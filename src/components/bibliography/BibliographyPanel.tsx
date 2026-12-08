@@ -13,7 +13,8 @@ import {
 	ChevronDownIcon,
 	BibliographyIcon,
 	OptionsIcon,
-	ImportIcon,
+	ReceiveIcon,
+	SendIcon,
 	TrashIcon,
 	InfoIcon,
 	CheckIcon,
@@ -84,6 +85,10 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 		updateSelectedEntries,
 		deleteSelectedEntries,
 		isBulkOperating,
+		canExport,
+		isExportable,
+		exportSelectedEntries,
+		handleExportEntry,
 		triggerSearch,
 	} = useBibliography();
 
@@ -198,6 +203,11 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 	const canUpdateSelected = filteredEntries.some(
 		(e) => selectedEntryKeys.has(e.key) && hasUpdateAvailable(e),
 	);
+	const canExportSelected =
+		canExport &&
+		filteredEntries.some(
+			(e) => selectedEntryKeys.has(e.key) && isExportable(e),
+		);
 	const deletableSelectedCount = filteredEntries.filter(
 		(e) =>
 			selectedEntryKeys.has(e.key) &&
@@ -476,7 +486,7 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 								onClick={importSelectedEntries}
 								disabled={isBulkOperating || !targetBibFile}
 							>
-								<ImportIcon />
+								<ReceiveIcon />
 								{t('Import')}
 							</button>
 						)}
@@ -489,6 +499,20 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 							>
 								<UpdateIcon />
 								{t('Update')}
+							</button>
+						)}
+						{canExportSelected && (
+							<button
+								type='button'
+								className='button '
+								onClick={exportSelectedEntries}
+								disabled={isBulkOperating}
+								title={t('Send to {provider}', {
+									provider: currentProvider?.name ?? '',
+								})}
+							>
+								<SendIcon />
+								{t('Export')}
 							</button>
 						)}
 						{canDeleteSelected && (
@@ -728,10 +752,26 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 										handleImportEntry(entry);
 									}}
 								>
-									<ImportIcon />
+									<ReceiveIcon />
 									{importingEntries.has(entry.key)
 										? t('Importing...')
 										: t('Import')}
+								</button>
+							)}
+							{canExport && isExportable(entry) && (
+								<button
+									type='button'
+									className='button '
+									disabled={isBulkOperating}
+									onClick={(e) => {
+										e.stopPropagation();
+										void handleExportEntry(entry);
+									}}
+								>
+									<SendIcon />
+									{t('Send to {provider}', {
+										provider: currentProvider?.name ?? '',
+									})}
 								</button>
 							)}
 							{entry.source === 'local' && (

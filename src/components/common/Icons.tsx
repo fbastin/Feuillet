@@ -1035,6 +1035,46 @@ export const ChatIcon: React.FC = () => (
 	</svg>
 );
 
+/** Entries coming into the project from a reference manager: an arrow down
+ * into a tray (ImportIcon, for files, points the other way). */
+export const ReceiveIcon: React.FC = () => (
+	<svg
+		xmlns='http://www.w3.org/2000/svg'
+		width='16'
+		height='16'
+		viewBox='0 0 24 24'
+		fill='none'
+		stroke='currentColor'
+		strokeWidth='2'
+		strokeLinecap='round'
+		strokeLinejoin='round'
+	>
+		<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' />
+		<polyline points='7 10 12 15 17 10' />
+		<line x1='12' y1='15' x2='12' y2='3' />
+	</svg>
+);
+
+/** Entries going out of the project to a reference manager: an arrow up out
+ * of a tray. */
+export const SendIcon: React.FC = () => (
+	<svg
+		xmlns='http://www.w3.org/2000/svg'
+		width='16'
+		height='16'
+		viewBox='0 0 24 24'
+		fill='none'
+		stroke='currentColor'
+		strokeWidth='2'
+		strokeLinecap='round'
+		strokeLinejoin='round'
+	>
+		<path d='M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7' />
+		<polyline points='7 9 12 4 17 9' />
+		<line x1='12' y1='4' x2='12' y2='16' />
+	</svg>
+);
+
 export const ExportIcon: React.FC = () => (
 	<svg
 		xmlns='http://www.w3.org/2000/svg'

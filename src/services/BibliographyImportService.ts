@@ -1,6 +1,16 @@
 // src/services/BibliographyImportService.ts
 import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
+import {
+	applyBibChanges,
+	type BibChange,
+	deleteFieldChanges,
+	fieldText,
+	findField,
+	parseBibDocument,
+	renameKeyChanges,
+	setFieldChanges,
+} from '../utils/bibDocument';
 import { parseUrlFragments } from '../utils/urlUtils';
 import { fileStoreService } from './FileStoreService';
 import { collabService } from './CollabService';
@@ -8,6 +18,75 @@ import { projectLinkService } from './ProjectLinkService';
 import type { BibEntry } from '../types/bibliography';
 
 const moduleLog = createNamedLogger('BibliographyImportService');
+
+/** A .bib text whose entries are linked to their copies in a reference
+ * manager: each gets remote-id (or its external-id, if it has one). */
+export function linkedBibText(
+	content: string,
+	links: Array<{ entryKey: string; remoteId: string }>,
+): string {
+	const bib = parseBibDocument(content);
+	const changes: BibChange[] = [];
+	for (const { entryKey, remoteId } of links) {
+		const entry = bib.entries.find(
+			(candidate) => candidate.key === entryKey && !candidate.error,
+		);
+		if (!entry) continue;
+		const name = findField(entry, 'external-id') ? 'external-id' : 'remote-id';
+		changes.push(...setFieldChanges(content, entry, name, remoteId));
+	}
+	return applyBibChanges(content, changes);
+}
+
+/**
+ * A .bib text with entries replaced by their copies from a reference
+ * manager: each written as it came, under the key the file gives it (so
+ * \cite commands still find it), linked to its copy (remote-id, or the
+ * external-id the entry had). The rest of the file is left as it is.
+ */
+export function updatedBibText(
+	content: string,
+	updates: Array<{ entryKey: string; rawEntry: string; remoteId?: string }>,
+): string {
+	let current = content;
+	for (const { entryKey, rawEntry, remoteId } of updates) {
+		const bib = parseBibDocument(current);
+		const linkOf = (entry: (typeof bib.entries)[number]) =>
+			fieldText(
+				bib,
+				findField(entry, 'remote-id') ?? findField(entry, 'external-id'),
+			);
+		const readable = bib.entries.filter((entry) => !entry.error);
+		const existing =
+			(remoteId
+				? readable.find((entry) => linkOf(entry) === remoteId)
+				: undefined) ?? readable.find((entry) => entry.key === entryKey);
+		if (!existing) continue;
+
+		let text = rawEntry.trim();
+		const incoming = parseBibDocument(text).entries[0];
+		if (!incoming || incoming.error) continue;
+		try {
+			text = applyBibChanges(text, renameKeyChanges(incoming, existing.key));
+		} catch {
+			continue; // a key the entry editor would refuse: left alone
+		}
+		const link = remoteId || linkOf(existing);
+		if (link) {
+			const name = findField(existing, 'external-id')
+				? 'external-id'
+				: 'remote-id';
+			const other = name === 'remote-id' ? 'external-id' : 'remote-id';
+			let entry = parseBibDocument(text).entries[0];
+			text = applyBibChanges(text, deleteFieldChanges(text, entry, other));
+			entry = parseBibDocument(text).entries[0];
+			text = applyBibChanges(text, setFieldChanges(text, entry, name, link));
+		}
+		current =
+			current.slice(0, existing.from) + text + current.slice(existing.to);
+	}
+	return current;
+}
 
 export interface ImportResult {
 	success: boolean;
@@ -384,49 +463,39 @@ export class BibliographyImportService {
 		filePath: string,
 		updates: Array<{ entryKey: string; rawEntry: string; remoteId?: string }>,
 	): Promise<void> {
-		await this.updateContent(filePath, (content) => {
-			let current = content;
-			for (const { entryKey, rawEntry, remoteId } of updates) {
-				const existing = this.parser
-					.parse(current)
-					.find(
-						(e) =>
-							e.key === entryKey ||
-							(remoteId &&
-								(e.remoteId ||
-									e.fields['remote-id'] ||
-									e.fields['external-id']) === remoteId),
-					);
-				if (!existing) continue;
-				const remoteFieldKey = existing.fields['external-id']
-					? 'external-id'
-					: 'remote-id';
-				const resolvedRemoteId =
-					remoteId || existing.remoteId || existing.fields[remoteFieldKey];
-				const incoming = this.parser.parse(rawEntry)[0];
-				const updatedEntry: BibEntry = {
-					key: existing.key,
-					entryType: incoming?.entryType || existing.entryType,
-					fields: {
-						...incoming?.fields,
-						...(resolvedRemoteId ? { [remoteFieldKey]: resolvedRemoteId } : {}),
-					},
-					rawEntry,
-					remoteId: resolvedRemoteId,
-				};
-				const position = this.parser.findEntryPosition(current, existing);
-				if (position) {
-					current =
-						current.substring(0, position.start) +
-						this.parser.serializeEntry(updatedEntry) +
-						current.substring(position.end);
-				}
-			}
-			return current;
-		});
+		await this.updateContent(filePath, (content) =>
+			updatedBibText(content, updates),
+		);
 		document.dispatchEvent(new CustomEvent('refresh-file-tree'));
 		if (this.openBibFiles.has(filePath))
 			await this.dispatchFileReload(filePath);
+	}
+
+	/**
+	 * Links entries of a file to their copies in a reference manager: each
+	 * gets the field remote-id (or its external-id, if it has one), and the
+	 * rest of the file is left as it is.
+	 */
+	async setRemoteIds(
+		filePath: string,
+		links: Array<{ entryKey: string; remoteId: string }>,
+	): Promise<void> {
+		if (links.length === 0) return;
+		await this.updateContent(filePath, (content) =>
+			linkedBibText(content, links),
+		);
+		document.dispatchEvent(new CustomEvent('refresh-file-tree'));
+		if (this.openBibFiles.has(filePath))
+			await this.dispatchFileReload(filePath);
+	}
+
+	/** The text of a project file, as stored in this browser. */
+	async readFile(filePath: string): Promise<string | null> {
+		const file = await fileStoreService.getFileByPath(filePath);
+		if (!file?.content) return null;
+		return typeof file.content === 'string'
+			? file.content
+			: new TextDecoder().decode(file.content);
 	}
 
 	async batchDelete(

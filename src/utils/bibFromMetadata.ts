@@ -228,31 +228,40 @@ const TAGS: Record<string, string> = {
 	scp: '\\textsc{',
 };
 
+// Zotero's rich text: « <span class="nocase">DNA</span> » keeps its case,
+// as {DNA} does in BibTeX.
+const spanOpening = (tag: string): string => {
+	if (/class\s*=\s*["'][^"']*\bnocase\b/i.test(tag)) return '{';
+	if (/font-variant\s*:\s*small-caps/i.test(tag)) return '\\textsc{';
+	return '';
+};
+
 /**
- * Metadata text (which may hold Crossref's HTML tags and entities) in
- * LaTeX; `protect` puts a title's acronyms in braces.
+ * Metadata text (which may hold Crossref's HTML tags and entities, or
+ * Zotero's) in LaTeX; `protect` puts a title's acronyms in braces.
  */
 export function toLatex(value: string, protect = false): string {
 	let result = '';
-	const open: string[] = [];
+	const open: Array<{ name: string; close: string }> = [];
 	for (const piece of value.split(/(<\/?[a-zA-Z][\w:-]*(?:\s[^>]*)?>)/)) {
 		const tag = /^<(\/?)([a-zA-Z][\w:-]*)/.exec(piece);
 		if (tag) {
 			const name = tag[2].toLowerCase();
-			if (!(name in TAGS)) continue; // MathML and the like: their text stays.
+			// MathML and the like: their text stays.
+			if (!(name in TAGS) && name !== 'span') continue;
 			if (!tag[1]) {
-				result += TAGS[name];
-				open.push(name);
-			} else if (open[open.length - 1] === name) {
-				result += '}';
-				open.pop();
+				const opening = name === 'span' ? spanOpening(piece) : TAGS[name];
+				result += opening;
+				open.push({ name, close: opening ? '}' : '' });
+			} else if (open[open.length - 1]?.name === name) {
+				result += open.pop()?.close ?? '';
 			}
 			continue;
 		}
 		const escaped = latexEscape(decodeEntities(piece));
 		result += protect ? protectWords(escaped) : escaped;
 	}
-	return result + '}'.repeat(open.length);
+	return result + open.map((tag) => tag.close).join('');
 }
 
 /** « Family, Given », « {Institution} », or « First Last » as given. */

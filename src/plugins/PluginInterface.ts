@@ -3,7 +3,11 @@ import type React from 'react';
 
 import type { Setting } from '../contexts/SettingsContext';
 import type { BackupStatus } from '../types/backup';
-import type { BibEntry } from '../types/bibliography';
+import type {
+	BibEntry,
+	BibExportEntry,
+	BibExportResult,
+} from '../types/bibliography';
 import type { GitRemoteProvider } from '../types/gitRemote';
 import type { SourceMapHighlight } from '../types/sourceMap';
 
@@ -155,6 +159,8 @@ export interface BibliographyPlugin extends Plugin {
 	getStatusMessage(): string;
 	getSupportedFileTypes(): string[];
 	getBibliographyEntries(query?: string, localEntries?: BibEntry[], perPage?: number): Promise<BibEntry[]>;
+	/** Adds entries of the project to the reference manager, if it can. */
+	exportEntries?(entries: BibExportEntry[]): Promise<BibExportResult>;
 	renderPanel?: React.ComponentType<BibliographyPanelProps>;
 	updateServerUrl?(url: string): void;
 }

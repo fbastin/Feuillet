@@ -6,6 +6,12 @@ import { zoteroService } from './ZoteroService';
 import ZoteroPanel from './ZoteroPanel';
 
 export const PLUGIN_NAME = 'Zotero';
+
+function currentProjectId(): string | undefined {
+	const fragments = window.location.hash.substring(1).split('/');
+	const yjsFragment = fragments.find((f) => f.startsWith('yjs='));
+	return yjsFragment ? yjsFragment.slice(4) : undefined;
+}
 export const PLUGIN_VERSION = '1.0.0';
 
 const zoteroBibliographyPlugin: BibliographyPlugin = {
@@ -20,12 +26,11 @@ const zoteroBibliographyPlugin: BibliographyPlugin = {
 	},
 
 	async getBibliographyEntries() {
-		const urlHash = window.location.hash.substring(1);
-		const fragments = urlHash.split('/');
-		const yjsFragment = fragments.find((f) => f.startsWith('yjs='));
-		const projectId = yjsFragment ? yjsFragment.slice(4) : undefined;
+		return zoteroService.getBibliographyEntries(currentProjectId());
+	},
 
-		return zoteroService.getBibliographyEntries(projectId);
+	async exportEntries(entries) {
+		return zoteroService.exportEntries(entries, currentProjectId());
 	},
 
 	getSupportedFileTypes(): string[] {

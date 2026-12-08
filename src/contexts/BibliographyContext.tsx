@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { APP_NAME } from '@/branding';
+import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
 import { pluginRegistry } from '../plugins/PluginRegistry';
 import type { BibliographyPlugin } from '../plugins/PluginInterface';
@@ -18,12 +19,19 @@ import { useProperties } from '../hooks/useProperties';
 import { fileStoreService } from '../services/FileStoreService';
 import { genericLSPService } from '../services/GenericLSPService';
 import { bibliographyImportService } from '../services/BibliographyImportService';
+import { notificationService } from '../services/NotificationService';
 import { filePathCacheService } from '../services/FilePathCacheService';
 import { projectLinkService } from '../services/ProjectLinkService';
 import { parseUrlFragments } from '../utils/urlUtils';
 import { isBibFile } from '../utils/fileUtils';
+import { cleanDoi } from '../utils/bibCleanup';
+import { fieldText, parseBibDocument } from '../utils/bibDocument';
 import type { FileNode } from '../types/files';
-import type { BibEntry, BibliographyFile } from '../types/bibliography';
+import type {
+	BibEntry,
+	BibExportEntry,
+	BibliographyFile,
+} from '../types/bibliography';
 
 const moduleLog = createNamedLogger('BibliographyContext');
 
@@ -103,6 +111,14 @@ export interface BibliographyContextType {
 	updateSelectedEntries: () => Promise<void>;
 	deleteSelectedEntries: () => Promise<void>;
 	isBulkOperating: boolean;
+
+	/** Whether the reference manager shown can receive entries now. */
+	canExport: boolean;
+	/** Whether this entry is local and the reference manager lacks it. */
+	isExportable: (entry: BibEntry) => boolean;
+	exportSelectedEntries: () => Promise<void>;
+	exportAllLocal: () => Promise<void>;
+	handleExportEntry: (entry: BibEntry) => Promise<void>;
 
 	triggerSearch: () => void;
 
@@ -1202,6 +1218,188 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		clearSelection,
 	]);
 
+	const canExport =
+		Boolean(currentProvider?.exportEntries) &&
+		currentProvider?.getConnectionStatus() === 'connected';
+
+	const isExportable = useCallback(
+		(entry: BibEntry) =>
+			entry.source === 'local' &&
+			Boolean(entry.filePath) &&
+			!externalEntries.some(
+				(ext) =>
+					(ext.remoteId && ext.remoteId === entry.remoteId) ||
+					ext.key === entry.key,
+			),
+		[externalEntries],
+	);
+
+	/**
+	 * Sends local entries the reference manager lacks to it, then links each
+	 * to its copy there (remote-id), as an imported entry is. An entry it
+	 * already has under the same DOI is linked without being sent again.
+	 */
+	const exportToProvider = useCallback(
+		async (candidates: BibEntry[]) => {
+			const provider = currentProviderRef.current;
+			if (!provider?.exportEntries || isBulkOperating) return;
+			const seen = new Set<string>();
+			const toSend = candidates.filter((entry) => {
+				if (!isExportable(entry) || seen.has(entry.key)) return false;
+				seen.add(entry.key);
+				return true;
+			});
+			if (toSend.length === 0) return;
+
+			setIsBulkOperating(true);
+			const operationId = `bibliography-export-${provider.id}`;
+			notificationService.showLoading(
+				t('Sending to {provider}…', { provider: provider.name }),
+				operationId,
+			);
+			try {
+				const doiOf = (value: string | undefined) =>
+					value ? cleanDoi(value).toLowerCase() : '';
+				const byDoi = new Map<string, string>();
+				for (const ext of externalEntries) {
+					const doi = doiOf(ext.fields?.doi);
+					if (doi && ext.remoteId) byDoi.set(doi, ext.remoteId);
+				}
+				const links = new Map<
+					string,
+					Array<{ entryKey: string; remoteId: string }>
+				>();
+				const link = (entry: BibEntry, remoteId: string) => {
+					const file = entry.filePath as string;
+					if (!links.has(file)) links.set(file, []);
+					links.get(file)?.push({ entryKey: entry.key, remoteId });
+				};
+
+				const fresh: BibEntry[] = [];
+				for (const entry of toSend) {
+					const remoteId = byDoi.get(doiOf(entry.fields.doi));
+					if (remoteId) link(entry, remoteId);
+					else fresh.push(entry);
+				}
+				const linkedCount = toSend.length - fresh.length;
+
+				// Each entry as its file has it now, @string macros replaced.
+				const data: BibExportEntry[] = [];
+				const files = new Map<string, ReturnType<typeof parseBibDocument>>();
+				for (const entry of fresh) {
+					const file = entry.filePath as string;
+					if (!files.has(file)) {
+						const text = await bibliographyImportService.readFile(file);
+						files.set(file, parseBibDocument(text ?? ''));
+					}
+					const bib = files.get(file);
+					const written = bib?.entries.find(
+						(candidate) => candidate.key === entry.key && !candidate.error,
+					);
+					const fields: Record<string, string> = {};
+					if (bib && written) {
+						for (const field of written.fields) {
+							fields[field.name.toLowerCase()] = fieldText(bib, field);
+						}
+					} else {
+						Object.assign(fields, entry.fields);
+					}
+					data.push({
+						key: entry.key,
+						type: (written?.type ?? entry.entryType).toLowerCase(),
+						fields,
+					});
+				}
+
+				const result =
+					data.length > 0
+						? await provider.exportEntries(data)
+						: { exported: [], failed: [] };
+				if (result.error) {
+					notificationService.showError(result.error, { operationId });
+					return;
+				}
+				const byKey = new Map(fresh.map((entry) => [entry.key, entry]));
+				for (const { key, remoteId } of result.exported) {
+					const entry = byKey.get(key);
+					if (entry) link(entry, remoteId);
+				}
+				for (const [file, fileLinks] of links) {
+					await bibliographyImportService.setRemoteIds(file, fileLinks);
+				}
+
+				const said: string[] = [];
+				if (result.exported.length > 0) {
+					said.push(
+						t('{count} entries sent to {provider}.', {
+							count: result.exported.length,
+							provider: provider.name,
+						}),
+					);
+				}
+				if (linkedCount > 0) {
+					said.push(
+						t(
+							'{count} entries were already there, under the same DOI: they are now linked to it.',
+							{ count: linkedCount },
+						),
+					);
+				}
+				if (said.length > 0) {
+					notificationService.showSuccess(said.join(' '), { operationId });
+				}
+				if (result.failed.length > 0) {
+					notificationService.showError(
+						t('{provider} did not add {count} entries ({keys}): {reason}', {
+							provider: provider.name,
+							count: result.failed.length,
+							keys: result.failed
+								.slice(0, 3)
+								.map((failure) => failure.key)
+								.join(', '),
+							reason: result.failed[0].message,
+						}),
+						said.length > 0 ? {} : { operationId },
+					);
+				}
+				await fetchLocalEntries();
+				await fetchExternalEntries();
+			} catch (error) {
+				moduleLog.error('Error exporting entries:', error);
+				notificationService.showError(
+					t('Sending to {provider} failed.', { provider: provider.name }),
+					{ operationId },
+				);
+			} finally {
+				setIsBulkOperating(false);
+			}
+		},
+		[
+			isBulkOperating,
+			isExportable,
+			externalEntries,
+			fetchLocalEntries,
+			fetchExternalEntries,
+		],
+	);
+
+	const exportSelectedEntries = useCallback(async () => {
+		await exportToProvider(
+			filteredEntries.filter((entry) => selectedEntryKeys.has(entry.key)),
+		);
+		clearSelection();
+	}, [exportToProvider, filteredEntries, selectedEntryKeys, clearSelection]);
+
+	const exportAllLocal = useCallback(
+		() => exportToProvider(localEntries),
+		[exportToProvider, localEntries],
+	);
+
+	const handleExportEntry = useCallback(
+		(entry: BibEntry) => exportToProvider([entry]),
+		[exportToProvider],
+	);
+
 	const handleTargetFileChange = async (newValue: string) => {
 		if (newValue === 'CREATE_NEW') {
 			const created = await createNewBibFile();
@@ -1298,6 +1496,11 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		updateSelectedEntries,
 		deleteSelectedEntries,
 		isBulkOperating,
+		canExport,
+		isExportable,
+		exportSelectedEntries,
+		exportAllLocal,
+		handleExportEntry,
 		triggerSearch,
 		handleRefresh,
 		handleProviderSelect,

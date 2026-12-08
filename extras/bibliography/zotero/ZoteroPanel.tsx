@@ -10,7 +10,8 @@ import { useBibliography } from '@/hooks/useBibliography';
 import {
 	RepositoryIcon,
 	DisconnectIcon,
-	ImportIcon,
+	ReceiveIcon,
+	SendIcon,
 	UpdateIcon,
 } from '@/components/common/Icons';
 import { zoteroService } from './ZoteroService';
@@ -34,6 +35,9 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		externalEntries,
 		localEntries,
 		handleRefresh,
+		canExport,
+		isExportable,
+		exportAllLocal,
 	} = useBibliography();
 	const [showModal, setShowModal] = useState(false);
 	const [existingCredentials, setExistingCredentials] = useState<{
@@ -98,6 +102,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		),
 	);
 	const hasImportable = externalEntries.some((e) => !e.isImported);
+	const exportableCount = localEntries.filter(isExportable).length;
 
 	return (
 		<div className={`ui-stack ${className}`} data-gap='sm'>
@@ -183,7 +188,27 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 								disabled={isBulkOperating || !targetBibFile || !hasImportable}
 								title={t('Import all unimported Zotero entries')}
 							>
-								<ImportIcon />
+								<ReceiveIcon />
+							</button>
+							<button
+								type='button'
+								className='button secondary icon-only'
+								onClick={exportAllLocal}
+								disabled={
+									isBulkOperating || !canExport || exportableCount === 0
+								}
+								title={
+									exportableCount > 0
+										? t(
+												'Send to Zotero the {count} local entries it does not have',
+												{
+													count: exportableCount,
+												},
+											)
+										: t('Zotero has all the local entries')
+								}
+							>
+								<SendIcon />
 							</button>
 						</div>
 						<div

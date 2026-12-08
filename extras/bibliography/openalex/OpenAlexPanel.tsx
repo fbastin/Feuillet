@@ -10,7 +10,7 @@ import {
 	DisconnectIcon,
 	KeyIcon,
 	UpdateIcon,
-	ImportIcon,
+	ReceiveIcon,
 	SearchIcon,
 } from '@/components/common/Icons';
 import { openAlexService } from './OpenAlexService';
@@ -213,7 +213,7 @@ const OpenAlexPanel: React.FC<BibliographyPanelProps> = ({
 								disabled={isBulkOperating || !targetBibFile || !hasImportable}
 								title={t('Import all unimported OpenAlex entries')}
 							>
-								<ImportIcon />
+								<ReceiveIcon />
 							</button>
 						</div>
 						<div

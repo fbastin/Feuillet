@@ -1,4 +1,5 @@
 import { createNamedLogger } from '@/logging';
+import type { ZoteroItemSchema } from './zoteroBibtex';
 const moduleLog = createNamedLogger('ZoteroAPIService');
 
 // extras/bibliography/zotero/ZoteroAPIService.ts
@@ -50,6 +51,29 @@ export interface ZoteroKeyInfo {
 	accountName: string;
 	personalLibrary: boolean;
 	groupLibraries: boolean;
+	/** Whether the key may add items to the personal library. */
+	personalWrite: boolean;
+	/** The groups it may add items to: all of them, or these. */
+	groupWrite: 'all' | string[];
+}
+
+/**
+ * One item sent: its key in Zotero, or why it is not there: Zotero's
+ * message, and the request's status when Zotero refused the request as a
+ * whole (0: Zotero could not be reached; 403: the key may not write).
+ */
+export type ZoteroCreateResult =
+	| { key: string }
+	| { error: string; status?: number };
+
+/** Zotero refused a whole request: `status` says why (403: no write access). */
+export class ZoteroRequestError extends Error {
+	constructor(
+		readonly status: number,
+		message: string,
+	) {
+		super(message);
+	}
 }
 
 export type ZoteroKeyCheck =
@@ -62,8 +86,8 @@ interface ZoteroKeyJSON {
 	username?: string;
 	displayName?: string;
 	access?: {
-		user?: { library?: boolean };
-		groups?: Record<string, { library?: boolean }>;
+		user?: { library?: boolean; write?: boolean };
+		groups?: Record<string, { library?: boolean; write?: boolean }>;
 	};
 }
 
@@ -124,6 +148,9 @@ export class ZoteroAPIService {
 			return { ok: false, reason: 'server', status: response.status };
 		}
 		const groups = json.access?.groups ?? {};
+		const writableGroups = Object.entries(groups)
+			.filter(([, group]) => group?.write === true)
+			.map(([id]) => id);
 		return {
 			ok: true,
 			info: {
@@ -133,8 +160,118 @@ export class ZoteroAPIService {
 				groupLibraries: Object.values(groups).some(
 					(group) => group?.library === true,
 				),
+				personalWrite: json.access?.user?.write === true,
+				groupWrite: writableGroups.includes('all') ? 'all' : writableGroups,
 			},
 		};
+	}
+
+	private schemas = new Map<string, Promise<ZoteroItemSchema | null>>();
+
+	/**
+	 * The fields and creator types of an item type, from Zotero itself (its
+	 * schema grows): null for a type Zotero does not know.
+	 */
+	getItemSchema(itemType: string): Promise<ZoteroItemSchema | null> {
+		let schema = this.schemas.get(itemType);
+		if (!schema) {
+			schema = this.fetchItemSchema(itemType);
+			this.schemas.set(itemType, schema);
+			// A failed request is asked again next time.
+			schema.catch(() => this.schemas.delete(itemType));
+		}
+		return schema;
+	}
+
+	private async fetchItemSchema(
+		itemType: string,
+	): Promise<ZoteroItemSchema | null> {
+		const type = encodeURIComponent(itemType);
+		const headers = { 'Zotero-API-Version': '3' };
+		const [template, creators] = await Promise.all([
+			fetch(`${this.baseUrl}/items/new?itemType=${type}`, { headers }),
+			fetch(`${this.baseUrl}/itemTypeCreatorTypes?itemType=${type}`, {
+				headers,
+			}),
+		]);
+		if (template.status === 400) return null;
+		if (!template.ok || !creators.ok) {
+			throw new ZoteroRequestError(
+				template.ok ? creators.status : template.status,
+				`Zotero schema for ${itemType}`,
+			);
+		}
+		const fields = Object.keys(await template.json()).filter(
+			(name) =>
+				!['itemType', 'creators', 'tags', 'collections', 'relations'].includes(
+					name,
+				),
+		);
+		const creatorTypes = (
+			(await creators.json()) as Array<{
+				creatorType: string;
+			}>
+		).map((creator) => creator.creatorType);
+		return { itemType, fields: new Set(fields), creatorTypes };
+	}
+
+	/**
+	 * Adds items to a library, 50 a request as Zotero takes them: one result
+	 * per item, in order. After a request Zotero refuses as a whole, or cannot
+	 * be reached for, the items left are not sent: they fail with its status.
+	 */
+	async createItems(
+		apiKey: string,
+		libraryType: 'user' | 'group',
+		libraryId: string,
+		items: Array<Record<string, unknown>>,
+	): Promise<ZoteroCreateResult[]> {
+		const prefix = libraryType === 'group' ? 'groups' : 'users';
+		const endpoint = `${this.baseUrl}/${prefix}/${encodeURIComponent(libraryId)}/items`;
+		const results: ZoteroCreateResult[] = [];
+		for (let start = 0; start < items.length; start += 50) {
+			const batch = items.slice(start, start + 50);
+			let response: Response | null = null;
+			try {
+				response = await fetch(endpoint, {
+					method: 'POST',
+					headers: {
+						'Zotero-API-Key': apiKey.trim(),
+						'Zotero-API-Version': '3',
+						'Content-Type': 'application/json',
+						// Zotero applies a request once, even if it is sent twice.
+						'Zotero-Write-Token': writeToken(),
+					},
+					body: JSON.stringify(batch),
+				});
+			} catch {
+				// Not reached: status 0.
+			}
+			if (!response?.ok) {
+				const status = response?.status ?? 0;
+				const error = response
+					? (await response.text().catch(() => '')).trim()
+					: '';
+				for (let index = start; index < items.length; index++) {
+					results.push({ error, status });
+				}
+				return results;
+			}
+			const json = (await response.json()) as {
+				success?: Record<string, string>;
+				successful?: Record<string, { key?: string }>;
+				failed?: Record<string, { message?: string }>;
+			};
+			batch.forEach((_, index) => {
+				const key =
+					json.success?.[index] ?? json.successful?.[index]?.key ?? undefined;
+				if (key) results.push({ key });
+				else {
+					results.push({ error: json.failed?.[index]?.message ?? '' });
+				}
+			});
+		}
+		return results;
 	}
 
 	async getUserLibraries(
@@ -249,6 +386,15 @@ export class ZoteroAPIService {
 			return new Map();
 		}
 	}
+}
+
+/** 32 hexadecimal digits, new for each request. */
+function writeToken(): string {
+	const bytes = new Uint8Array(16);
+	crypto.getRandomValues(bytes);
+	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join(
+		'',
+	);
 }
 
 export const zoteroAPIService = new ZoteroAPIService();
