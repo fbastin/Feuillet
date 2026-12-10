@@ -688,7 +688,9 @@ const createShares = ({
 					to: contact.email,
 					language: contact.language,
 					username: accounts.usernameOf(record.owner) ?? '',
-					inviter: username,
+					name: contact.name,
+					// Its name, and its username, by which the owner grants it.
+					inviter: requesterOf(account, username),
 					project: name,
 					role,
 					link: `${appBase}/#yjs:${editOf(project)}`,
@@ -696,6 +698,12 @@ const createShares = ({
 				.catch(() => {});
 		}
 		return { requested: role };
+	};
+
+	// Who asks, in the owner's email: "Ada Lovelace (ada)", or "ada".
+	const requesterOf = (account, username) => {
+		const name = accounts.nameOf(account);
+		return name && name !== username ? `${name} (${username})` : username;
 	};
 
 	// The owner's answer: granted, the account becomes a member with the
@@ -731,7 +739,8 @@ const createShares = ({
 				to: contact.email,
 				language: contact.language,
 				username,
-				inviter: accounts.usernameOf(owner) ?? '',
+				name: contact.name,
+				inviter: accounts.nameOf(owner) ?? '',
 				project: projectName(body.name) || request.name,
 				role: request.role,
 				why: granted ? 'granted' : 'declined',
@@ -913,7 +922,7 @@ const createShares = ({
 			await mailer.send('invite', {
 				to: entry.email,
 				language,
-				inviter: accounts.usernameOf(account) ?? '',
+				inviter: accounts.nameOf(account) ?? '',
 				project: entry.name,
 				type: entry.type,
 				role: entry.role,

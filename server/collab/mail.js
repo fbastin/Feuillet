@@ -14,8 +14,8 @@
 // offers no recovery by email.
 //
 // Messages are plain text, in the language of the page that asked for them
-// (French or English), and name nothing but the accounts, the project and
-// the link.
+// (French or English), and name nothing but the accounts (by the names of
+// their profiles, or else their usernames), the project and the link.
 //
 // Limits, since whoever makes accounts could otherwise have Feuillet mail
 // anyone, and the mail provider would close the sending account: at most
@@ -74,10 +74,10 @@ const ROLES = {
 
 const MESSAGES = {
 	fr: {
-		confirm: ({ username, link }) => ({
+		confirm: ({ name, link }) => ({
 			subject: 'Confirmez votre adresse courriel Feuillet',
 			text: [
-				`Bonjour ${username},`,
+				`Bonjour ${name},`,
 				'',
 				'Pour que cette adresse soit celle de votre compte Feuillet, et serve à le récupérer si vous oubliez votre mot de passe, ouvrez ce lien dans les 24 heures :',
 				'',
@@ -86,10 +86,10 @@ const MESSAGES = {
 				"Si vous n'avez rien demandé, ignorez ce message : l'adresse ne sera pas enregistrée.",
 			].join('\n'),
 		}),
-		reset: ({ username, link }) => ({
+		reset: ({ name, link }) => ({
 			subject: 'Choisir un nouveau mot de passe Feuillet',
 			text: [
-				`Bonjour ${username},`,
+				`Bonjour ${name},`,
 				'',
 				"Quelqu'un a demandé un nouveau mot de passe pour votre compte Feuillet. Pour le choisir, ouvrez ce lien dans l'heure :",
 				'',
@@ -126,13 +126,13 @@ const MESSAGES = {
 				'Si vous ne connaissez pas cette personne, ignorez ce message.',
 			].join('\n'),
 		}),
-		review: ({ username, inviter, project, why, passage, comment, written, link }) => ({
+		review: ({ name, inviter, project, why, passage, comment, written, link }) => ({
 			subject:
 				why === 'reply'
 					? `${inviter} a répondu dans « ${project} »`
 					: `${inviter} vous mentionne dans « ${project} »`,
 			text: [
-				`Bonjour ${username},`,
+				`Bonjour ${name},`,
 				'',
 				why === 'reply'
 					? `${inviter} a répondu à un commentaire auquel vous avez participé, dans le projet « ${project} » :`
@@ -151,7 +151,7 @@ const MESSAGES = {
 				'Vous recevez ce message parce que votre compte Feuillet participe à ce projet. Pour ne plus en recevoir, décochez « Courriels de relecture » dans votre profil.',
 			].join('\n'),
 		}),
-		security: ({ username, change, how, provider, label, link }) => {
+		security: ({ username, name, change, how, provider, label, link }) => {
 			const what = {
 				password: {
 					subject: 'Le mot de passe de votre compte Feuillet a changé',
@@ -193,7 +193,7 @@ const MESSAGES = {
 			return {
 				subject: what.subject,
 				text: [
-					`Bonjour ${username},`,
+					`Bonjour ${name},`,
 					'',
 					what.line,
 					'',
@@ -202,13 +202,13 @@ const MESSAGES = {
 				].join('\n'),
 			};
 		},
-		'access-request': ({ username, inviter, project, role, link }) => ({
+		'access-request': ({ name, inviter, project, role, link }) => ({
 			subject:
 				role === 'editor'
 					? `${inviter} demande à modifier « ${project} »`
 					: `${inviter} demande à relire « ${project} »`,
 			text: [
-				`Bonjour ${username},`,
+				`Bonjour ${name},`,
 				'',
 				role === 'editor'
 					? `${inviter} demande à pouvoir modifier votre projet « ${project} » sur Feuillet.`
@@ -220,7 +220,7 @@ const MESSAGES = {
 				`D'ici là, ${inviter} garde son accès actuel.`,
 			].join('\n'),
 		}),
-		'access-decision': ({ username, inviter, project, role, why, link }) =>
+		'access-decision': ({ name, inviter, project, role, why, link }) =>
 			why === 'granted'
 				? {
 						subject:
@@ -228,7 +228,7 @@ const MESSAGES = {
 								? `Vous pouvez maintenant modifier « ${project} »`
 								: `Vous pouvez maintenant relire « ${project} »`,
 						text: [
-							`Bonjour ${username},`,
+							`Bonjour ${name},`,
 							'',
 							role === 'editor'
 								? `${inviter} a accepté votre demande : vous pouvez maintenant modifier le projet « ${project} ».`
@@ -241,17 +241,17 @@ const MESSAGES = {
 				: {
 						subject: `Votre demande d'accès à « ${project} »`,
 						text: [
-							`Bonjour ${username},`,
+							`Bonjour ${name},`,
 							'',
 							`${inviter} n'a pas accepté votre demande de ${role === 'editor' ? 'modifier' : 'relire'} le projet « ${project} ». Vous gardez l'accès que vous aviez.`,
 						].join('\n'),
 					},
 	},
 	en: {
-		confirm: ({ username, link }) => ({
+		confirm: ({ name, link }) => ({
 			subject: 'Confirm your Feuillet email address',
 			text: [
-				`Hello ${username},`,
+				`Hello ${name},`,
 				'',
 				'For this address to be your Feuillet account\'s, and recover it if you forget your password, open this link within 24 hours:',
 				'',
@@ -260,10 +260,10 @@ const MESSAGES = {
 				'If you did not ask for this, ignore this message: the address will not be kept.',
 			].join('\n'),
 		}),
-		reset: ({ username, link }) => ({
+		reset: ({ name, link }) => ({
 			subject: 'Choose a new Feuillet password',
 			text: [
-				`Hello ${username},`,
+				`Hello ${name},`,
 				'',
 				'Someone asked for a new password for your Feuillet account. To choose it, open this link within the hour:',
 				'',
@@ -300,13 +300,13 @@ const MESSAGES = {
 				'If you do not know this person, ignore this message.',
 			].join('\n'),
 		}),
-		review: ({ username, inviter, project, why, passage, comment, written, link }) => ({
+		review: ({ name, inviter, project, why, passage, comment, written, link }) => ({
 			subject:
 				why === 'reply'
 					? `${inviter} replied in "${project}"`
 					: `${inviter} mentioned you in "${project}"`,
 			text: [
-				`Hello ${username},`,
+				`Hello ${name},`,
 				'',
 				why === 'reply'
 					? `${inviter} replied to a comment you took part in, in the project "${project}":`
@@ -325,7 +325,7 @@ const MESSAGES = {
 				'You get this message because your Feuillet account takes part in this project. To get no more, untick "Review emails" in your profile.',
 			].join('\n'),
 		}),
-		security: ({ username, change, how, provider, label, link }) => {
+		security: ({ username, name, change, how, provider, label, link }) => {
 			const what = {
 				password: {
 					subject: 'The password of your Feuillet account was changed',
@@ -367,7 +367,7 @@ const MESSAGES = {
 			return {
 				subject: what.subject,
 				text: [
-					`Hello ${username},`,
+					`Hello ${name},`,
 					'',
 					what.line,
 					'',
@@ -376,13 +376,13 @@ const MESSAGES = {
 				].join('\n'),
 			};
 		},
-		'access-request': ({ username, inviter, project, role, link }) => ({
+		'access-request': ({ name, inviter, project, role, link }) => ({
 			subject:
 				role === 'editor'
 					? `${inviter} asks to edit "${project}"`
 					: `${inviter} asks to review "${project}"`,
 			text: [
-				`Hello ${username},`,
+				`Hello ${name},`,
 				'',
 				role === 'editor'
 					? `${inviter} asks to be able to edit your project "${project}" on Feuillet.`
@@ -394,7 +394,7 @@ const MESSAGES = {
 				`Until then, ${inviter} keeps their current access.`,
 			].join('\n'),
 		}),
-		'access-decision': ({ username, inviter, project, role, why, link }) =>
+		'access-decision': ({ name, inviter, project, role, why, link }) =>
 			why === 'granted'
 				? {
 						subject:
@@ -402,7 +402,7 @@ const MESSAGES = {
 								? `You can now edit "${project}"`
 								: `You can now review "${project}"`,
 						text: [
-							`Hello ${username},`,
+							`Hello ${name},`,
 							'',
 							role === 'editor'
 								? `${inviter} granted your request: you can now edit the project "${project}".`
@@ -415,7 +415,7 @@ const MESSAGES = {
 				: {
 						subject: `Your request for access to "${project}"`,
 						text: [
-							`Hello ${username},`,
+							`Hello ${name},`,
 							'',
 							`${inviter} did not grant your request to ${role === 'editor' ? 'edit' : 'review'} the project "${project}". You keep the access you had.`,
 						].join('\n'),
@@ -518,6 +518,7 @@ const createMailer = ({
 			to,
 			language,
 			username,
+			name,
 			link,
 			inviter,
 			project,
@@ -537,6 +538,8 @@ const createMailer = ({
 		const messages = MESSAGES[french ? 'fr' : 'en'];
 		const { subject, text } = messages[kind]({
 			username,
+			// Whom it greets: the name of its profile, or else its username.
+			name: oneLine(name) || username,
 			link,
 			inviter,
 			project: oneLine(project) || (french ? 'sans titre' : 'untitled'),

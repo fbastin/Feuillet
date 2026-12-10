@@ -23,7 +23,9 @@ email address, and choose a role:
 An account invited by name sees the project appear in its list. For an
 email address, Feuillet sends a personal invitation itself, as Overleaf does,
 if your account email is confirmed (see [Account](account.md)); otherwise it
-opens your email program with the invitation. The link works once, for 30
+opens your email program with the invitation. The invitation names you by
+your profile's **Full name**, or else your username; **Share** says so while
+you have not given one. The link works once, for 30
 days, and you may take it back before; **Resend** sends it again.
 
 Only the project's owner invites. A project belongs to whoever created it;

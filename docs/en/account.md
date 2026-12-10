@@ -12,8 +12,8 @@ or from **Share** when inviting.
 
 As on Overleaf, your preferences follow your account too: the interface's
 language, the theme variant (light or dark), the colors of your project
-tags, the editor's settings (font, size, line height, cursor, keybindings, spelling…), those of compiling and of the PDF, your Git
-commit email and your color. A change made on one device reaches the others
+tags, the editor's settings (font, size, line height, cursor, keybindings, spelling…), those of compiling and of the PDF, your full
+name, your Git commit email and your color. A change made on one device reaches the others
 at their next sync, within a few minutes or on reloading the page. The
 servers' addresses and what belongs to the device (theme layout, storage,
 offline mode) stay with each browser.
@@ -59,6 +59,10 @@ Your account menu, at the top right, opens the profile:
   password (see below). Under the address, **Review emails** says whether
   Feuillet writes to you when someone replies in a comment thread you wrote
   in, or mentions you (see [Review](review.md));
+- **Full name**: the name Feuillet gives you to others, as Overleaf's first
+  and last names. The emails sent for you (invitations, access requests,
+  replies and mentions in the review) give it instead of your username, and
+  greet you by it. It cannot hold an address, a link or a domain name;
 - **Git commit email**: the author address of your commits, which anyone
   who sees the repository reads (on GitHub, for example, your noreply
   address); it is apart from the account email;

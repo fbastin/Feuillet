@@ -14,6 +14,7 @@ import {
 	type ProjectMember,
 	accountSyncService,
 } from '../../services/AccountSyncService';
+import { displayNameOf, profileNameOf } from '../../utils/profileName';
 import { inviteUrl } from '../../utils/urlUtils';
 import CopyField from '../common/CopyField';
 
@@ -23,6 +24,8 @@ interface ProjectMembersSectionProps {
 	projectType: string;
 	// Someone else now owns the project.
 	onOwnerChanged?: (owner: string) => void;
+	// Opens the profile, to give one's full name.
+	onOpenProfile?: () => void;
 }
 
 const errorMessage = (error: unknown): string => {
@@ -93,6 +96,7 @@ const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({
 	projectName,
 	projectType,
 	onOwnerChanged,
+	onOpenProfile,
 }) => {
 	const [members, setMembers] = useState<ProjectMember[] | null>(null);
 	const [username, setUsername] = useState('');
@@ -126,6 +130,9 @@ const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({
 		};
 	}, [projectId]);
 	const { user } = useAuth();
+	// How invitations name one: the full name of the profile, or the username.
+	const inviter = user ? displayNameOf(user) : '';
+	const named = Boolean(user && profileNameOf(user));
 
 	const change = useCallback(
 		async (update: MembersChange = {}) => {
@@ -226,7 +233,7 @@ const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({
 			email,
 			inviteUrl(invite),
 			projectName,
-			user?.username ?? '',
+			inviter,
 		);
 		link.click();
 	};
@@ -363,6 +370,30 @@ const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({
 				{t(
 					'Reviewers comment and suggest changes, which editors accept or reject.',
 				)}
+				{sends === 'yes' && user && !named && (
+					<>
+						{' '}
+						<span data-role='invite-name-hint'>
+							{t(
+								'The invitation names you {username}: for your full name, give it in your profile.',
+								{ username: user.username },
+							)}
+							{onOpenProfile && (
+								<>
+									{' '}
+									<button
+										type='button'
+										className='link-button'
+										data-action='open-profile-name'
+										onClick={onOpenProfile}
+									>
+										{t('Give my full name')}
+									</button>
+								</>
+							)}
+						</span>
+					</>
+				)}
 				{sends === 'unconfirmed' && (
 					<>
 						{' '}
@@ -387,7 +418,7 @@ const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({
 								mailing.email,
 								inviteUrl(mailing.invite),
 								projectName,
-								user?.username ?? '',
+								inviter,
 							)}
 						>
 							{t('Open it in my mail program')}
@@ -458,7 +489,7 @@ const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({
 												mailing.email,
 												inviteUrl(newInvite),
 												projectName,
-												user?.username ?? '',
+												inviter,
 											)}
 										>
 											{t('Open the email again')}

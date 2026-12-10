@@ -29,6 +29,7 @@ import {
 import { ShareIcon } from '../common/Icons';
 import CopyField from '../common/CopyField';
 import Modal from '../common/Modal';
+import { OPEN_PROFILE_EVENT } from '../profile/ProfileSettingsModal';
 import ServerAccountLinkForm from '../profile/ServerAccountLinkForm';
 import ProjectMembersSection from './ProjectMembersSection';
 
@@ -272,6 +273,14 @@ const ShareProjectModal: React.FC<ShareProjectModalProps> = ({
 							onOwnerChanged={(owner) => {
 								setHandedTo(owner);
 								void changeAccess({});
+							}}
+							onOpenProfile={() => {
+								onClose();
+								document.dispatchEvent(
+									new CustomEvent(OPEN_PROFILE_EVENT, {
+										detail: { tab: 'account' },
+									}),
+								);
 							}}
 						/>
 					) : (

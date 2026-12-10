@@ -24,7 +24,9 @@ Un compte invité par son nom voit le projet apparaître dans sa liste. Pour
 une adresse courriel, Feuillet envoie lui-même une invitation personnelle,
 comme Overleaf, si le courriel de votre compte est confirmé (voir
 [Compte](compte.md)); sinon, il ouvre votre logiciel de courriel avec
-l'invitation. Le lien sert une seule fois, pendant 30 jours, et vous pouvez
+l'invitation. L'invitation vous nomme par le **Nom complet** de votre
+profil, ou à défaut par votre nom d'utilisateur; **Partager** le rappelle
+tant que vous n'en avez pas donné. Le lien sert une seule fois, pendant 30 jours, et vous pouvez
 le reprendre avant; **Renvoyer** l'envoie de nouveau.
 
 Seul le propriétaire du projet invite. Le projet appartient à qui l'a créé;

@@ -900,7 +900,7 @@ class AuthService {
 		if (this.currentUser && this.currentUser.id === user.id) {
 			this.currentUser = user;
 		}
-		// The Git commit email and the color follow the account.
+		// The name, the Git commit email and the color follow the account.
 		if (before) accountPreferencesService.profileChanged(user.id, before, user);
 
 		return user;

@@ -178,6 +178,12 @@ const PROJECT_ID = /^[A-Za-z0-9_-]{1,100}$/;
 const WORD = /^[\p{L}\p{M}'’·-]{1,100}$/u;
 // A setting's id, or a field of the profile: "setting:editor-font-size".
 const PREFERENCE_KEY = /^(setting|profile):[A-Za-z0-9_.-]{1,100}$/;
+// The name an account gives itself (`profile:name`), as Overleaf's first and
+// last names: the emails that name the account say it. One line, and never
+// what reads as an address or a link, since whoever the account mails sees
+// it (src/utils/profileName.ts says the same to whoever types it).
+const MAX_NAME_CHARS = 100;
+const LINK_LIKE = /[@<>/\\:]|www\.|\.\p{L}{2,}(?=\s|$)/iu;
 
 class HttpError extends Error {
 	constructor(status, code) {
@@ -652,6 +658,7 @@ const createAccounts = ({
 				to,
 				language: typeof language === 'string' ? language : undefined,
 				username: account.username,
+				name: profileNameOf(account),
 				change: notice.change,
 				how: notice.how,
 				provider: notice.provider,
@@ -1306,6 +1313,7 @@ const createAccounts = ({
 					to: address,
 					language: body.language,
 					username: account.username,
+					name: profileNameOf(account),
 					link: `${appBase}/#confirm-email:${token}`,
 				});
 			} catch {
@@ -1378,6 +1386,7 @@ const createAccounts = ({
 					to: address,
 					language: body.language,
 					username: account.username,
+					name: profileNameOf(account),
 					link: `${appBase}/#reset-password:${token}`,
 				});
 				account.reset = { hash, expiresAt: Date.now() + RESET_MS };
@@ -1674,6 +1683,7 @@ const createAccounts = ({
 		return {
 			id,
 			username: account.username,
+			name: nameOfAccount(account),
 			stamp: stampOf(account),
 			projects: listProjects(account).filter((entry) => !entry.deleted),
 		};
@@ -1693,6 +1703,7 @@ const createAccounts = ({
 				?.value;
 		const language = preference('language');
 		return {
+			name: nameOfAccount(account),
 			email: account.email?.confirmedAt ? account.email.address : null,
 			language: typeof language === 'string' ? language : undefined,
 			enabled: preference('review-email-notifications') !== false,
@@ -1710,6 +1721,17 @@ const createAccounts = ({
 		const account = read(key);
 		return account && String(account.createdAt) === createdAt
 			? account.username
+			: null;
+	};
+
+	// The name of the account with this id, as its emails give it: the
+	// one of its profile, or else its username; null for no account.
+	const nameOf = (id) => {
+		const [key, createdAt] = String(id).split('.');
+		if (!/^[0-9a-f]{64}$/.test(key ?? '')) return null;
+		const account = read(key);
+		return account && String(account.createdAt) === createdAt
+			? nameOfAccount(account)
 			: null;
 	};
 
@@ -1823,6 +1845,23 @@ const createAccounts = ({
 		});
 
 	const listPreferences = (account) => Object.values(account.preferences ?? {});
+
+	// The name the account gives itself in its profile, if it is one to
+	// show (MAX_NAME_CHARS, LINK_LIKE), or null.
+	const profileNameOf = (account) => {
+		const value = listPreferences(account).find(
+			(entry) => entry.key === 'profile:name',
+		)?.value;
+		if (typeof value !== 'string') return null;
+		const name = value
+			.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+		return name && name.length <= MAX_NAME_CHARS && !LINK_LIKE.test(name)
+			? name
+			: null;
+	};
+	const nameOfAccount = (account) => profileNameOf(account) ?? account.username;
 
 	const getPreferences = (req) =>
 		authenticate(req, (account) => ({
@@ -1968,6 +2007,7 @@ const createAccounts = ({
 		clientAddress,
 		findAccount,
 		usernameOf,
+		nameOf,
 		hasConfirmedEmail,
 		reviewContactOf,
 		summaries,

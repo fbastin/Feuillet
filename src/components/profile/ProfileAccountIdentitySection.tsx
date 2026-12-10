@@ -8,6 +8,11 @@ import { generateRandomColor } from '../../utils/colorUtils';
 import { useAuth } from '../../hooks/useAuth';
 import { useChelys } from '../../hooks/useChelys';
 import type { User } from '../../types/auth';
+import {
+	cleanProfileName,
+	MAX_PROFILE_NAME_CHARS,
+	profileNameProblem,
+} from '../../utils/profileName';
 import ChelysConnectionSection from './ProfileChelysConnectionSection';
 
 interface ProfileAccountIdentitySectionProps {
@@ -33,6 +38,7 @@ const ProfileAccountIdentitySection: React.FC<
 	const { isEnrolled, reauthenticate, renameEnrollment } = useChelys();
 
 	const [username, setUsername] = useState('');
+	const [fullName, setFullName] = useState('');
 	const [gitEmail, setGitEmail] = useState('');
 	const [color, setColor] = useState('');
 	const [colorLight, setColorLight] = useState('');
@@ -48,6 +54,7 @@ const ProfileAccountIdentitySection: React.FC<
 	useEffect(() => {
 		if (user) {
 			setUsername(user.username);
+			setFullName(user.name || '');
 			setGitEmail(user.gitEmail || '');
 			setColor(user.color || generateRandomColor(false));
 			setColorLight(user.colorLight || generateRandomColor(true));
@@ -105,6 +112,23 @@ const ProfileAccountIdentitySection: React.FC<
 				}
 			}
 
+			const name = cleanProfileName(fullName);
+			const nameProblem = profileNameProblem(name);
+			if (nameProblem === 'too_long') {
+				throw new Error(
+					t('Your full name takes at most {max} characters', {
+						max: MAX_PROFILE_NAME_CHARS,
+					}),
+				);
+			}
+			if (nameProblem === 'link') {
+				throw new Error(
+					t(
+						'Your full name cannot hold an address, a link or a domain name: emails would not show it.',
+					),
+				);
+			}
+
 			const commitEmail = gitEmail.trim();
 			if (commitEmail && !/\S+@\S+\.\S+/.test(commitEmail)) {
 				throw new Error(t('Please enter a valid email address'));
@@ -113,6 +137,7 @@ const ProfileAccountIdentitySection: React.FC<
 			const updatedUser: User = {
 				...user,
 				username,
+				name: name || undefined,
 				gitEmail: commitEmail || undefined,
 				color,
 				colorLight,
@@ -151,6 +176,24 @@ const ProfileAccountIdentitySection: React.FC<
 					onChange={(e) => setUsername(e.target.value)}
 					disabled={isSubmitting}
 				/>
+			</div>
+
+			<div className='ui-field' data-spacing='section'>
+				<label htmlFor='full-name'>{t('Full name')}</label>
+				<input
+					type='text'
+					id='full-name'
+					autoComplete='name'
+					value={fullName}
+					onChange={(e) => setFullName(e.target.value)}
+					disabled={isSubmitting}
+					aria-describedby='full-name-help'
+				/>
+				<div id='full-name-help' className='ui-note ui-field-hint'>
+					{t(
+						'How Feuillet names you to others, in the invitations and other emails it sends for you; without it, your username.',
+					)}
+				</div>
 			</div>
 
 			<div className='ui-field' data-spacing='section'>

@@ -1,8 +1,8 @@
 // src/utils/accountPreferences.ts
 // What follows the Feuillet account from one device to another, as Overleaf
 // keeps its editor settings with the account: the preferences of the
-// editor, the interface and compiling, and the profile's Git commit email
-// and color. Never the servers' addresses, nor what belongs to a device
+// editor, the interface and compiling, and the profile's name, Git commit
+// email and color. Never the servers' addresses, nor what belongs to a device
 // (its theme layout, storage, offline mode, folders on its disk...).
 
 /** The settings that follow the account. */
@@ -56,6 +56,8 @@ export const SYNCED_SETTINGS: readonly string[] = [
 
 /** The profile's fields that follow the account. */
 export const SYNCED_PROFILE_FIELDS = [
+	// The name the emails give, which the server reads.
+	'name',
 	'gitEmail',
 	'color',
 	'colorLight',

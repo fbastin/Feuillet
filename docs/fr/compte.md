@@ -14,7 +14,8 @@ Comme sur Overleaf, vos préférences suivent aussi votre compte : la langue de
 l'interface, la variante du thème (clair ou sombre), les couleurs de vos
 étiquettes de projets, les réglages de l'éditeur (police, taille,
 interligne, curseur, raccourcis clavier, orthographe…), ceux de la
-compilation et du PDF, votre courriel des commits Git et votre couleur. Un
+compilation et du PDF, votre nom complet, votre courriel des commits Git et
+votre couleur. Un
 changement fait sur un appareil arrive sur les autres à leur prochaine
 synchronisation, en quelques minutes au plus ou en rechargeant la page. Les
 adresses des serveurs et ce qui tient à l'appareil (disposition du thème,
@@ -64,6 +65,11 @@ Le menu de votre compte, en haut à droite, ouvre le profil :
   relecture** dit si Feuillet vous écrit quand on répond dans un fil de
   commentaires où vous avez écrit, ou qu'on vous mentionne (voir
   [Relecture](relecture.md));
+- **Nom complet** : le nom sous lequel Feuillet vous présente aux autres,
+  comme Overleaf avec le prénom et le nom. Les courriels envoyés pour vous
+  (invitations, demandes d'accès, réponses et mentions en relecture) le
+  donnent à la place de votre nom d'utilisateur, et vous saluent par lui.
+  Il ne peut pas contenir d'adresse, de lien ni de nom de domaine;
 - **Courriel des commits Git** : l'adresse d'auteur de vos commits, que lit
   quiconque voit le dépôt (sur GitHub, par exemple votre adresse noreply);
   elle est distincte du courriel du compte;
