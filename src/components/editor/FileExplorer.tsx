@@ -38,6 +38,7 @@ import {
 } from '../../utils/urlUtils';
 import { notificationService } from '../../services/NotificationService';
 import { workspaceService } from '../../services/WorkspaceService';
+import { saveOpenDocuments } from '../../utils/autoCompile';
 import { stripAnnotations } from '../../utils/fileCommentUtils';
 import {
 	createArchiveFromFolder,
@@ -921,8 +922,11 @@ const FileExplorer: React.FC<FileExplorerProps> = ({
 		setActiveMenu(null);
 	};
 
+	// A download gives the text as the editors show it: theirs is saved
+	// first (an edit reaches the file store at the next autosave).
 	const handleExportFile = async (node: FileNode) => {
 		if (node.type === 'file') {
+			await saveOpenDocuments();
 			const content = await getFileContent(node.id);
 			if (content) {
 				const cleanedContent = stripAnnotations(content);
@@ -945,6 +949,7 @@ const FileExplorer: React.FC<FileExplorerProps> = ({
 	const handleExportFolder = async (node: FileNode) => {
 		if (node.type === 'directory') {
 			try {
+				await saveOpenDocuments();
 				const zipBlob = await createArchiveFromFolder(
 					node,
 					getFileContent,

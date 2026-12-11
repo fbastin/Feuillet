@@ -54,6 +54,11 @@ class AutoSaveService {
 		}
 	}
 
+	/** Saves now what one auto-saver was waiting to save, if anything. */
+	flushAutoSaver(fileId: string): void {
+		(this.saveCallbacks.get(fileId) as any)?.flush?.();
+	}
+
 	async flushPendingSaves(): Promise<undefined[]> {
 		const promises = Array.from(this.saveCallbacks.values()).map(
 			(callback) => (callback as any).flush?.() || Promise.resolve(),

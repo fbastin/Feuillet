@@ -43,6 +43,7 @@ import {
 	parseUrlFragments,
 	replaceHash,
 } from '../../utils/urlUtils';
+import { saveOpenDocuments } from '../../utils/autoCompile';
 import { copyCleanTextToClipboard } from '../../utils/clipboardUtils';
 import { processTextSelection } from '../../utils/fileCommentUtils';
 import { isBibFile } from '../../utils/fileUtils';
@@ -539,6 +540,8 @@ const EditorContent: React.FC<{
 	const handleDownloadLinkedFile = useCallback(async () => {
 		if (!linkedFileInfo?.fileId || !linkedFileInfo.fileName) return;
 		try {
+			// The text as shown, not as of the last autosave.
+			await saveOpenDocuments();
 			const file = await fileStoreService.getFile(linkedFileInfo.fileId);
 			if (file?.content) {
 				const content =

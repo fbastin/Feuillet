@@ -15,6 +15,7 @@ import { usePeerFileSync } from '../../hooks/usePeerFileSync';
 import type { Document } from '../../types/documents';
 import type { Project } from '../../types/projects';
 import type { YjsDocUrl } from '../../types/yjs';
+import { saveOpenDocuments } from '../../utils/autoCompile';
 import {
 	OPEN_SIDEBAR_VIEW,
 	type OpenSidebarViewDetail,
@@ -97,6 +98,8 @@ const FileDocumentControllerContent: React.FC<FileDocumentControllerProps> = ({
 
 	const handleExportCurrentProject = async (projectId: string) => {
 		try {
+			// The export reads the stores: the open documents first.
+			await saveOpenDocuments();
 			const project = await getProjectById(projectId);
 			if (project) {
 				setCurrentProjectForExport(project);

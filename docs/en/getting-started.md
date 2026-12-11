@@ -69,9 +69,17 @@ The `.bbl` and the index come with the sources.
   again. **Open Folder from Disk**, at the top of a project's files, links an
   existing project to a folder the same way.
 - Firefox and Safari do not let a page write into a folder: the project gets
-  a copy of the folder, as when a folder is dropped in any browser. To bring
-  the project back to the computer, `git pull` in its clone (see
-  [Git](git.md)) or the project's `.zip` archive.
+  a copy of the folder, as when a folder is dropped in any browser. To save
+  your changes in the folder, **Changes for** (followed by the folder's
+  name), at the bottom of the editor, downloads only the files changed since
+  the import or the last download: a single file as itself, to save in its
+  place, or several in a `.zip` archive, with their paths, to unpack in the
+  folder over its files (`unzip -o`). It also says which files the project
+  no longer has. This browser remembers it for that folder. A single file
+  also downloads from the file tree's ⋮ menu (**Download**); `git pull` in
+  the project's clone (see [Git](git.md)) or the project's `.zip` archive
+  give the whole project. In Firefox, "Always ask you where to save files"
+  (Settings, General) lets you choose the folder at each download.
 
 ### Import
 

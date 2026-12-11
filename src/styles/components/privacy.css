@@ -51,3 +51,8 @@
 	font-size: inherit;
 	line-height: inherit;
 }
+
+/* « Changes for <folder> »: the folder's name is the point. */
+.footer-status .ui-badge[data-role="folder-copy"] {
+	--ui-badge-max-width: 26rem;
+}

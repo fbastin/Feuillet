@@ -75,8 +75,18 @@ nouveau. Le `.bbl` et l'index suivent les sources.
   fichiers d'un projet, lie de même un projet existant à un dossier.
 - Firefox et Safari ne laissent pas une page écrire dans un dossier : le
   projet reçoit une copie du dossier, comme quand on dépose un dossier dans
-  tout navigateur. Pour ramener le projet sur l'ordinateur, `git pull` dans
-  son clone (voir [Git](git.md)) ou l'archive `.zip` du projet.
+  tout navigateur. Pour enregistrer vos modifications dans le dossier,
+  **Modifications pour** (suivi du nom du dossier), en bas de l'éditeur,
+  télécharge seulement les fichiers modifiés depuis l'importation ou le
+  dernier téléchargement : un seul fichier tel quel, à enregistrer à sa
+  place, ou plusieurs dans une archive `.zip`, avec leurs chemins, à
+  décompresser dans le dossier en remplaçant ses fichiers (`unzip -o`). Il
+  dit aussi quels fichiers ne sont plus dans le projet. Ce navigateur s'en
+  souvient pour ce dossier. Un fichier seul se télécharge aussi par le menu
+  ⋮ de l'arborescence (**Télécharger**); `git pull` dans le clone du projet
+  (voir [Git](git.md)) ou l'archive `.zip` du projet donnent tout le projet.
+  Dans Firefox, « Toujours demander où enregistrer les fichiers »
+  (Paramètres, Général) laisse choisir le dossier à chaque téléchargement.
 
 ### Importer
 

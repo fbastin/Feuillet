@@ -4748,5 +4748,14 @@
   "Start from a folder": "Partir d'un dossier",
   "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again.": "{{count}} fichiers écrits par une compilation sont restés sur l'ordinateur ({{files}}) : Feuillet compile de nouveau.",
   "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._one": "{{count}} fichier écrit par une compilation est resté sur l'ordinateur ({{files}}) : Feuillet compile de nouveau.",
-  "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._other": "{{count}} fichiers écrits par une compilation sont restés sur l'ordinateur ({{files}}) : Feuillet compile de nouveau."
+  "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._other": "{{count}} fichiers écrits par une compilation sont restés sur l'ordinateur ({{files}}) : Feuillet compile de nouveau.",
+  "Changes for {folder}": "Modifications pour {{folder}}",
+  "Download the files changed since the folder {folder} last got them, to save them over its own": "Télécharger les fichiers modifiés depuis que le dossier {{folder}} les a reçus, pour les enregistrer à la place des siens",
+  "No file changed since the import or the last download.": "Aucun fichier n'a changé depuis l'importation ou le dernier téléchargement.",
+  "{path} was downloaded: save it in its place in the folder {folder}.": "{{path}} a été téléchargé : enregistrez-le à sa place dans le dossier {{folder}}.",
+  "No longer in the project, to delete from the folder {folder} as well: {files}": "Plus dans le projet, à supprimer aussi du dossier {{folder}} : {{files}}",
+  "The changes could not be downloaded.": "Les modifications n'ont pas pu être téléchargées.",
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files.": "Les {{count}} fichiers modifiés sont dans {{archive}} : décompressez-la dans le dossier {{folder}}, en remplaçant ses fichiers.",
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._one": "Le fichier modifié est dans {{archive}} : décompressez-la dans le dossier {{folder}}, en remplaçant le sien.",
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._other": "Les {{count}} fichiers modifiés sont dans {{archive}} : décompressez-la dans le dossier {{folder}}, en remplaçant ses fichiers."
 }

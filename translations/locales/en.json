@@ -4748,5 +4748,14 @@
   "Start from a folder": "Start from a folder",
   "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again.": "{{count}} files a compile wrote stayed on the computer ({{files}}): Feuillet compiles again.",
   "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._one": "{{count}} file a compile wrote stayed on the computer ({{files}}): Feuillet compiles again.",
-  "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._other": "{{count}} files a compile wrote stayed on the computer ({{files}}): Feuillet compiles again."
+  "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._other": "{{count}} files a compile wrote stayed on the computer ({{files}}): Feuillet compiles again.",
+  "Changes for {folder}": "Changes for {{folder}}",
+  "Download the files changed since the folder {folder} last got them, to save them over its own": "Download the files changed since the folder {{folder}} last got them, to save them over its own",
+  "No file changed since the import or the last download.": "No file changed since the import or the last download.",
+  "{path} was downloaded: save it in its place in the folder {folder}.": "{{path}} was downloaded: save it in its place in the folder {{folder}}.",
+  "No longer in the project, to delete from the folder {folder} as well: {files}": "No longer in the project, to delete from the folder {{folder}} as well: {{files}}",
+  "The changes could not be downloaded.": "The changes could not be downloaded.",
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files.": "{{count}} changed files are in {{archive}}: unpack it in the folder {{folder}}, replacing its files.",
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._one": "{{count}} changed file is in {{archive}}: unpack it in the folder {{folder}}, replacing its file.",
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._other": "{{count}} changed files are in {{archive}}: unpack it in the folder {{folder}}, replacing its files."
 }

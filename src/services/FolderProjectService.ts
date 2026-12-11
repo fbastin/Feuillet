@@ -7,16 +7,22 @@
 // a chosen folder stays linked to its project, both ways, in that browser.
 // Firefox and Safari do not: the project gets a copy of the folder, its
 // subfolders included (utils/folderProject), and Git (git pull) or the zip
-// download bring the project back to the computer. A dropped folder is
-// copied in every browser: a drop gives no lasting access to it.
+// download bring the project back to the computer, or « Download the
+// changes » (FolderCopyService), which gives only the files changed since.
+// A dropped folder is copied in every browser: a drop gives no lasting
+// access to it.
 import { t } from '@/i18n';
+import { createNamedLogger } from '@/logging';
 import type { Project } from '../types/projects';
 import { folderProjectFiles } from '../utils/folderProject';
 import { type UploadTree, chosenFolderTree } from '../utils/folderUpload';
 import { authService } from './AuthService';
+import { folderCopyService } from './FolderCopyService';
 import { notificationService } from './NotificationService';
 import { projectSeedService } from './ProjectSeedService';
 import { workspaceService } from './WorkspaceService';
+
+const moduleLog = createNamedLogger('FolderProjectService');
 
 export interface CopiedFolderProject {
 	project: Project;
@@ -106,6 +112,12 @@ class FolderProjectService {
 			isFavorite: false,
 		});
 		await projectSeedService.storeFiles(project.id, made.files);
+		try {
+			await folderCopyService.remember(project.id, made.name);
+		} catch (error) {
+			// The project is there; only « Download the changes » is not.
+			moduleLog.error('Could not remember the folder:', error);
+		}
 		return {
 			project,
 			mainFile: projectSeedService.findMainFile(made.files, type) ?? undefined,

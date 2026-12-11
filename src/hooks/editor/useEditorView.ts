@@ -1121,6 +1121,15 @@ export const useEditorView = (
 			disposeActive = null;
 
 			if (viewRef.current) {
+				// An edit the auto-saver was still waiting to save is saved now,
+				// while this view still holds it: the auto-saver's own cleanup,
+				// which runs after this one, would only cancel it. Leaving a
+				// document within the auto-save delay kept its last edits from
+				// the file store (downloads, compiles) until it was saved again.
+				const autoSaveKey = isEditingFile ? currentFileId : documentId;
+				if (autoSaveKey && !isViewOnly) {
+					autoSaveService.flushAutoSaver(autoSaveKey);
+				}
 				if (isEditingFile && currentFileId) {
 					const snapshot = viewRef.current.state.toJSON({
 						history: historyField,

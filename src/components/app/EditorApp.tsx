@@ -53,6 +53,7 @@ import {
 import Modal from '../common/Modal';
 import OfflineBanner from '../common/OfflineBanner';
 import TypesetterInfo from '../common/TypesetterInfo';
+import FolderCopyIndicator from '../workspace/FolderCopyIndicator';
 import WorkspaceStatusIndicator from '../workspace/WorkspaceStatusIndicator';
 import CommandPalette from '../editor/CommandPalette';
 import { editorCommands, fileCommands } from '../editor/editorCommands';
@@ -1042,6 +1043,9 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 					</div>
 
 					<WorkspaceStatusIndicator />
+					<FolderCopyIndicator
+						projectId={docUrl.startsWith('yjs:') ? docUrl.slice(4) : docUrl}
+					/>
 				</div>
 
 				<FooterLinks
