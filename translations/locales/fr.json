@@ -3283,7 +3283,7 @@
   "To {action} this file, you must first unlink it from its document. After unlinking, you can try the {action} operation again.": "Pour effectuer l'opération « {{action}} » sur ce fichier, vous devez d'abord le délier de son document. Vous pourrez ensuite réessayer l'opération « {{action}} ».",
   "to choose the editor keybinding mode.": "pour choisir le mode de raccourcis clavier de l'éditeur.",
   "to confirm": "pour confirmer",
-  "To create a new project, click the '+' <strong>New Project</strong> button or <icon /> <strong>Import</strong> an existing one.": "Pour créer un nouveau projet, cliquez sur le bouton « + » <strong>Nouveau projet</strong> ou sur <icon /> <strong>Importer</strong> pour importer un projet existant.",
+  "To create a new project, click the '+' <strong>New Project</strong> button, <folder /> <strong>New Project from a Folder</strong>, or <icon /> <strong>Import</strong> an existing one. You can also drop a folder here.": "Pour créer un nouveau projet, cliquez sur le bouton « + » <strong>Nouveau projet</strong>, sur <folder /> <strong>Nouveau projet depuis un dossier</strong> ou sur <icon /> <strong>Importer</strong> pour importer un projet existant. Vous pouvez aussi déposer un dossier ici.",
   "To import entries, select a target .bib file by clicking the <icon /> button above.": "Pour importer des entrées, sélectionnez un fichier .bib cible en cliquant sur le bouton <icon /> ci-dessus.",
   "Today": "Aujourd'hui",
   "Toggle Options Panel": "Afficher ou masquer le panneau d'options",
@@ -4735,5 +4735,18 @@
   "Your full name takes at most {max} characters": "Votre nom complet compte au plus {{max}} caractères",
   "Your full name cannot hold an address, a link or a domain name: emails would not show it.": "Votre nom complet ne peut pas contenir d'adresse, de lien ni de nom de domaine : les courriels ne l'afficheraient pas.",
   "The invitation names you {username}: for your full name, give it in your profile.": "L'invitation vous nomme « {{username}} » : pour qu'elle donne votre nom complet, indiquez-le dans votre profil.",
-  "Give my full name": "Indiquer mon nom complet"
+  "Give my full name": "Indiquer mon nom complet",
+  "New Project from a Folder": "Nouveau projet depuis un dossier",
+  "Copy a folder and its subfolders into a new project": "Copier un dossier et ses sous-dossiers dans un nouveau projet",
+  "Choose or drop one folder: it becomes the project.": "Choisissez ou déposez un seul dossier : il devient le projet.",
+  "The folder does not contain any files.": "Le dossier ne contient aucun fichier.",
+  "Making a project of the folder...": "Création du projet à partir du dossier...",
+  "The folder could not become a project.": "Le dossier n'a pas pu devenir un projet.",
+  "Drop one folder here: it becomes a new project.": "Déposez ici un seul dossier : il devient un nouveau projet.",
+  "Drop the folder: it becomes a new project": "Déposez le dossier : il devient un nouveau projet",
+  "Are your files already in a folder on this computer?": "Vos fichiers sont déjà dans un dossier de cet ordinateur?",
+  "Start from a folder": "Partir d'un dossier",
+  "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again.": "{{count}} fichiers écrits par une compilation sont restés sur l'ordinateur ({{files}}) : Feuillet compile de nouveau.",
+  "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._one": "{{count}} fichier écrit par une compilation est resté sur l'ordinateur ({{files}}) : Feuillet compile de nouveau.",
+  "{count} files a compile wrote stayed on the computer ({files}): Feuillet compiles again._other": "{{count}} fichiers écrits par une compilation sont restés sur l'ordinateur ({{files}}) : Feuillet compile de nouveau."
 }

@@ -51,10 +51,33 @@ other devices.
 homework, poster, presentation, report, thesis, CV. The project compiles
 with TeX Live from the start.
 
+### From a folder of the computer
+
+**New Project from a Folder** (the folder icon beside **New Project**, or
+**Start from a folder** in the **New Project** window) makes a project of a
+folder of your computer in one step, with its subfolders, as TeXstudio opens
+a folder. The project takes the folder's name. You can also drop the folder
+on the project list. What a compile wrote beside a `.tex` file (`main.aux`,
+`main.log`, `main.pdf`...) stays on the computer: Feuillet compiles again.
+The `.bbl` and the index come with the sources.
+
+- In Chrome and Edge, the project stays linked to the folder, both ways:
+  what you change in Feuillet is saved in the folder, and what you change in
+  the folder with another editor comes back into Feuillet when you return to
+  the tab. The link holds for that browser; the folder's name, at the bottom
+  of the editor, shows it, and turns red when the browser asks for access
+  again. **Open Folder from Disk**, at the top of a project's files, links an
+  existing project to a folder the same way.
+- Firefox and Safari do not let a page write into a folder: the project gets
+  a copy of the folder, as when a folder is dropped in any browser. To bring
+  the project back to the computer, `git pull` in its clone (see
+  [Git](git.md)) or the project's `.zip` archive.
+
 ### Import
 
 **Import** creates a project from:
 
+- a folder of the computer (see above);
 - a `.zip` archive, such as a project downloaded from Overleaf;
 - a GitHub, GitLab, Gitea or Forgejo repository (see also
   [GitHub](github.md));

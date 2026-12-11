@@ -13,6 +13,7 @@ import {
 	inProjectView,
 } from '../../utils/projectViewUtils';
 import {
+	FolderOpenIcon,
 	ImportIcon,
 	NewProjectIcon,
 	StarIcon,
@@ -22,6 +23,8 @@ import TagColorsModal from './TagColorsModal';
 
 interface ProjectPanelProps {
 	onCreateProject: () => void;
+	/** « New Project from a Folder » (FolderProjectService). */
+	onCreateFromFolder: () => void;
 	onImportProject: () => void;
 	onSearch: (query: string) => void;
 	onFilterByTag: (tag: string) => void;
@@ -38,6 +41,7 @@ interface ProjectPanelProps {
 
 const ProjectPanel: React.FC<ProjectPanelProps> = ({
 	onCreateProject,
+	onCreateFromFolder,
 	onImportProject,
 	onSearch,
 	onFilterByTag,
@@ -92,6 +96,17 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
 						onClick={onCreateProject}
 					>
 						<NewProjectIcon />
+					</button>
+					<button
+						type='button'
+						className='ui-icon-button'
+						data-variant='subtle'
+						data-action='new-project-from-folder'
+						title={t('New Project from a Folder')}
+						aria-label={t('New Project from a Folder')}
+						onClick={onCreateFromFolder}
+					>
+						<FolderOpenIcon />
 					</button>
 					<button
 						type='button'

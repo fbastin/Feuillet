@@ -10,6 +10,7 @@ import {
 	FileImportError,
 	fileImportService,
 } from '../../services/FileImportService';
+import { folderProjectService } from '../../services/FolderProjectService';
 import { notificationService } from '../../services/NotificationService';
 import { downloadFile } from '../../utils/archiveUtils';
 import { outputFileName } from '../../utils/fileImportUtils';
@@ -32,6 +33,11 @@ import {
 	createStarterFile,
 } from '../../utils/projectStarterUtils';
 import { type ProjectView, inProjectView } from '../../utils/projectViewUtils';
+import {
+	type UploadTree,
+	droppedEntries,
+	readDroppedTree,
+} from '../../utils/folderUpload';
 import { listedBeforeTexlive } from '../../utils/browserCompilerMigration';
 import { TEXLIVE_TYPESETTER_ID } from '../../utils/texliveTypesetter';
 import {
@@ -61,7 +67,7 @@ import PrivacyModal from '../common/PrivacyModal';
 import DeleteAccountModal from '../profile/DeleteAccountModal';
 import GuestUpgradeBanner from '../auth/GuestUpgradeBanner';
 import GuestUpgradeModal from '../auth/GuestUpgradeModal';
-import { NewProjectIcon } from '../common/Icons';
+import { FolderOpenIcon, NewProjectIcon } from '../common/Icons';
 import FooterLinks from '../common/FooterLinks';
 import ServiceStatusBanner from '../common/ServiceStatusBanner';
 import QuotaBanner from '../common/QuotaBanner';
@@ -148,6 +154,9 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 		Project[]
 	>([]);
 	const [showPrivacy, setShowPrivacy] = useState(false);
+	// A folder dragged over the list, and one becoming a project.
+	const [folderDropActive, setFolderDropActive] = useState(false);
+	const [isMakingFolderProject, setIsMakingFolderProject] = useState(false);
 
 	const loadProjects = useCallback(async () => {
 		try {
@@ -697,6 +706,95 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 		setSidebarWidth(width);
 	};
 
+	// « New Project from a Folder » (FolderProjectService): a copy of the
+	// folder, chosen in Firefox and Safari or dropped on the list anywhere,
+	// becomes a project, which opens.
+	const openFolderCopy = async (tree: UploadTree) => {
+		const operationId = 'new-project-from-folder';
+		setIsMakingFolderProject(true);
+		notificationService.showLoading(
+			t('Making a project of the folder...'),
+			operationId,
+		);
+		try {
+			const made = await folderProjectService.createCopy(tree);
+			notificationService.dismiss(operationId);
+			setShowCreateModal(false);
+			await loadProjects();
+			folderProjectService.reportLeftOut(made.leftOut);
+			await openProject(made.project, made.mainFile);
+		} catch (error) {
+			notificationService.dismiss(operationId);
+			setError(
+				error instanceof Error
+					? error.message
+					: t('The folder could not become a project.'),
+			);
+		} finally {
+			setIsMakingFolderProject(false);
+		}
+	};
+
+	// In Chrome and Edge the folder stays linked to the project instead.
+	const handleCreateFromFolder = async () => {
+		setError(null);
+		try {
+			if (folderProjectService.canLink()) {
+				await folderProjectService.createLinked();
+				return;
+			}
+			const tree = await folderProjectService.chooseFolder();
+			if (tree) await openFolderCopy(tree);
+		} catch (error) {
+			setError(
+				error instanceof Error
+					? error.message
+					: t('The folder could not become a project.'),
+			);
+		}
+	};
+
+	const isFileDrag = (event: React.DragEvent) =>
+		!event.defaultPrevented &&
+		Array.from(event.dataTransfer?.types ?? []).includes('Files');
+
+	const handleFolderDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+		if (!isFileDrag(event) || isMakingFolderProject) return;
+		event.preventDefault();
+		event.dataTransfer.dropEffect = 'copy';
+		setFolderDropActive(true);
+	};
+
+	const handleFolderDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+		if (event.currentTarget.contains(event.relatedTarget as Node | null)) {
+			return;
+		}
+		setFolderDropActive(false);
+	};
+
+	const handleFolderDrop = async (event: React.DragEvent<HTMLDivElement>) => {
+		if (!isFileDrag(event)) return;
+		event.preventDefault();
+		setFolderDropActive(false);
+		if (isMakingFolderProject) return;
+		// Taken while the drop lasts: the list empties after it.
+		const entries = droppedEntries(event.dataTransfer);
+		if (entries?.length !== 1 || !entries[0].isDirectory) {
+			setError(t('Drop one folder here: it becomes a new project.'));
+			return;
+		}
+		setError(null);
+		try {
+			await openFolderCopy(await readDroppedTree(entries));
+		} catch (error) {
+			setError(
+				error instanceof Error
+					? error.message
+					: t('The folder could not become a project.'),
+			);
+		}
+	};
+
 	return (
 		<div className={`app-container ${currentThemePlugin?.id || 'default'}`}>
 			{isGuestUser(user) && (
@@ -753,6 +851,7 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 				>
 					<ProjectPanel
 						onCreateProject={openCreateModal}
+						onCreateFromFolder={handleCreateFromFolder}
 						onImportProject={openImportModal}
 						onSearch={handleSearch}
 						onFilterByTag={handleFilterByTag}
@@ -768,7 +867,15 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 					/>
 				</ResizablePanel>
 
-				<div className='editor-container'>
+				<div
+					className='editor-container'
+					data-role='project-drop-zone'
+					data-drop-active={folderDropActive ? 'true' : undefined}
+					data-drop-label={t('Drop the folder: it becomes a new project')}
+					onDragOver={handleFolderDragOver}
+					onDragLeave={handleFolderDragLeave}
+					onDrop={handleFolderDrop}
+				>
 					{error && (
 						<div
 							className='ui-message'
@@ -862,6 +969,21 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 						{error}
 					</div>
 				)}
+				<div className='ui-note' data-role='folder-project-offer'>
+					<span>
+						{t('Are your files already in a folder on this computer?')}
+					</span>
+					<button
+						type='button'
+						className='button secondary'
+						data-action='create-from-folder'
+						onClick={handleCreateFromFolder}
+						disabled={isSubmitting || isMakingFolderProject}
+					>
+						<FolderOpenIcon />
+						<span>{t('Start from a folder')}</span>
+					</button>
+				</div>
 				<ProjectForm
 					onSubmit={handleCreateProject}
 					onCancel={() => setShowCreateModal(false)}

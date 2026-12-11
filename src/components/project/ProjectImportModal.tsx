@@ -10,12 +10,12 @@ import {
 	projectImportService,
 } from '../../services/ProjectImportService';
 import { authService } from '../../services/AuthService';
+import { folderProjectService } from '../../services/FolderProjectService';
 import {
 	MARKDOWN_IMPORT_ACCEPT,
 	markdownImportService,
 } from '../../services/MarkdownImportService';
 import { projectSeedService } from '../../services/ProjectSeedService';
-import { workspaceService } from '../../services/WorkspaceService';
 import type { Project, TemplateProject } from '../../types/projects';
 import { ARCHIVE_ACCEPT, isArchiveFile } from '../../utils/archiveUtils';
 import { formatDate } from '../../utils/dateUtils';
@@ -79,31 +79,30 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 	const [showYjsLinkModal, setShowYjsLinkModal] = useState(false);
 	const [showGitHubModal, setShowGitHubModal] = useState(false);
 
+	// A folder of the computer (FolderProjectService): linked to the project
+	// in Chrome and Edge, copied into it in Firefox and Safari.
+	const canLinkFolder = folderProjectService.canLink();
 	const handleFolderImport = async () => {
 		setError(null);
 		try {
-			const handle = await workspaceService.pickFolder();
-			if (!handle) return;
-
-			const project = await authService.createProject({
-				name: handle.name,
-				description: t('Mirrored from a folder on this device'),
-				type: 'latex',
-				docUrl: '',
-				tags: [],
-				isFavorite: false,
-			});
-
-			await workspaceService.link(project.id, handle);
-			// onProjectsImported();
-			// onClose();
-			window.location.hash = project.docUrl;
-			window.location.reload();
+			if (canLinkFolder) {
+				await folderProjectService.createLinked();
+				return;
+			}
+			const tree = await folderProjectService.chooseFolder();
+			if (!tree) return;
+			setIsImporting(true);
+			const made = await folderProjectService.createCopy(tree);
+			folderProjectService.reportLeftOut(made.leftOut);
+			onProjectsImported();
+			handleClose();
+			onOpenProject?.(made.project, made.mainFile);
 		} catch (error) {
-			if ((error as Error)?.name === 'AbortError') return;
 			setError(
 				error instanceof Error ? error.message : t('Failed to link folder'),
 			);
+		} finally {
+			setIsImporting(false);
 		}
 	};
 
@@ -387,27 +386,29 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 							<h3 className='ui-section-title'>{t('Choose Import Source')}</h3>
 
 							<div className='import-options'>
-								{workspaceService.isSupported() && (
-									<label
-										className='ui-choice-card'
-										onClick={handleFolderImport}
-										style={{
-											pointerEvents:
-												isScanning || isImporting ? 'none' : 'auto',
-											opacity: isScanning || isImporting ? 0.5 : 1,
-										}}
-									>
-										<FolderOpenIcon />
-										<div>
-											<strong>{t('From a Folder on This Device')}</strong>
-											<p>
-												{t(
-													'Mirror a folder both ways, so edits on either side stay in sync',
-												)}
-											</p>
-										</div>
-									</label>
-								)}
+								<label
+									className='ui-choice-card'
+									data-role='import-folder'
+									onClick={handleFolderImport}
+									style={{
+										pointerEvents: isScanning || isImporting ? 'none' : 'auto',
+										opacity: isScanning || isImporting ? 0.5 : 1,
+									}}
+								>
+									<FolderOpenIcon />
+									<div>
+										<strong>{t('From a Folder on This Device')}</strong>
+										<p>
+											{canLinkFolder
+												? t(
+														'Mirror a folder both ways, so edits on either side stay in sync',
+													)
+												: t(
+														'Copy a folder and its subfolders into a new project',
+													)}
+										</p>
+									</div>
+								</label>
 
 								<label
 									className='ui-choice-card'

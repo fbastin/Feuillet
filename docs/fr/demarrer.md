@@ -55,10 +55,34 @@ appareils.
 lettre, devoir, affiche, présentation, rapport, thèse, CV. Le projet compile
 avec TeX Live dès sa création.
 
+### Depuis un dossier de l'ordinateur
+
+**Nouveau projet depuis un dossier** (l'icône de dossier à côté de
+**Nouveau projet**, ou **Partir d'un dossier** dans la fenêtre **Nouveau
+projet**) fait un projet d'un dossier de votre ordinateur en une étape,
+avec ses sous-dossiers, comme TeXstudio ouvre un dossier. Le projet prend le
+nom du dossier. On peut aussi déposer le dossier sur la liste des projets.
+Ce qu'une compilation a écrit à côté d'un fichier `.tex` (`main.aux`,
+`main.log`, `main.pdf`...) reste sur l'ordinateur : Feuillet compile de
+nouveau. Le `.bbl` et l'index suivent les sources.
+
+- Dans Chrome et Edge, le projet reste lié au dossier, dans les deux sens :
+  ce que vous modifiez dans Feuillet s'enregistre dans le dossier, et ce que
+  vous modifiez dans le dossier avec un autre éditeur revient dans Feuillet
+  quand vous revenez à l'onglet. Le lien vaut pour ce navigateur; le nom du
+  dossier, en bas de l'éditeur, le montre, et devient rouge quand le
+  navigateur redemande l'accès. **Ouvrir un dossier du disque**, en haut des
+  fichiers d'un projet, lie de même un projet existant à un dossier.
+- Firefox et Safari ne laissent pas une page écrire dans un dossier : le
+  projet reçoit une copie du dossier, comme quand on dépose un dossier dans
+  tout navigateur. Pour ramener le projet sur l'ordinateur, `git pull` dans
+  son clone (voir [Git](git.md)) ou l'archive `.zip` du projet.
+
 ### Importer
 
 **Importer** crée un projet à partir :
 
+- d'un dossier de l'ordinateur (voir plus haut);
 - d'une archive `.zip`, par exemple un projet téléchargé d'Overleaf;
 - d'un dépôt GitHub, GitLab, Gitea ou Forgejo (voir aussi [GitHub](github.md));
 - d'une adresse web (dépôt ou archive);

@@ -568,3 +568,45 @@
 .tag-swatches > .button[data-action="clear-tag-color"] {
 	margin: 0 0 0 var(--space-xs);
 }
+
+/* A folder dragged over the project list becomes a project when dropped
+   (ProjectApp, FolderProjectService). */
+[data-role="project-drop-zone"] {
+	position: relative;
+}
+
+[data-role="project-drop-zone"][data-drop-active="true"]::after {
+	content: attr(data-drop-label);
+	position: absolute;
+	inset: var(--space-sm, 0.5em);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1em;
+	border: 2px dashed var(--pico-primary);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--pico-background-color) 85%, transparent);
+	color: var(--pico-primary);
+	font-weight: 600;
+	text-align: center;
+	pointer-events: none;
+	z-index: 5;
+}
+
+/* « Start from a folder », above the new project form. */
+[data-role="folder-project-offer"] {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5em 1em;
+	margin-bottom: 1em;
+}
+
+[data-role="folder-project-offer"] > .button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	width: auto;
+	margin: 0;
+}

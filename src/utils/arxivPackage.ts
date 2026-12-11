@@ -33,8 +33,9 @@ export interface ArxivPackage {
 }
 
 // Files a compile writes for the main file, which arXiv asks not to send
-// (all but the .bbl, the index and the glossaries, which it needs).
-const WRITTEN = [
+// (all but the .bbl, the index and the glossaries, which it needs). A
+// folder that becomes a project leaves them behind too (folderProject).
+export const WRITTEN_BY_COMPILE = [
 	'aux',
 	'log',
 	'toc',
@@ -127,7 +128,7 @@ export const buildArxivPackage = (input: {
 	const main = withoutSlash(input.mainFile);
 	const { folder, job } = mainFileParts(main);
 	const written = new Set(
-		WRITTEN.map((extension) => `${folder}${job}.${extension}`),
+		WRITTEN_BY_COMPILE.map((extension) => `${folder}${job}.${extension}`),
 	);
 	const generated = new Map(
 		input.generated.map((file) => [withoutSlash(file.path), file.content]),

@@ -10,6 +10,7 @@ import type { ProjectView } from '../../utils/projectViewUtils';
 import {
 	ArchiveIcon,
 	ExportIcon,
+	FolderOpenIcon,
 	GridIcon,
 	ImportIcon,
 	ListIcon,
@@ -407,9 +408,15 @@ const ProjectList: React.FC<ProjectListProps> = ({
 						{!isSelectionMode && (
 							<p>
 								<Trans
-									i18nKey="To create a new project, click the '+' <strong>New Project</strong> button or <icon /> <strong>Import</strong> an existing one."
+									i18nKey="To create a new project, click the '+' <strong>New Project</strong> button, <folder /> <strong>New Project from a Folder</strong>, or <icon /> <strong>Import</strong> an existing one. You can also drop a folder here."
 									components={{
 										strong: <strong />,
+										folder: (
+											<>
+												{' '}
+												<FolderOpenIcon />{' '}
+											</>
+										),
 										icon: (
 											<>
 												{' '}
