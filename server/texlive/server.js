@@ -62,7 +62,10 @@
 //
 // When the server runs as root (the Docker image), every connection compiles
 // under its own unprivileged uid, in a directory only that uid can open, so a
-// document cannot reach the files of other connections. Running as another
+// document cannot reach the files of other connections. What that uid leaves
+// in the directories every uid may write to (/tmp, /dev/shm…) goes when the
+// connection closes, before another connection gets the uid
+// (sharedDirs.js). Running as another
 // user (local development, or someone's own machine compiling for Feuillet
 // with their own TeX Live), all compiles share that user, and TeX opens no
 // file by an absolute path or above the main file's folder (openin_any and
@@ -107,6 +110,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { WebSocket, WebSocketServer } = require('ws');
+const { SHARED_DIRS, removeLeftovers } = require('./sharedDirs');
 
 const readInt = (name, fallback) =>
 	Number.parseInt(process.env[name] || String(fallback), 10);
@@ -1287,7 +1291,11 @@ class Session {
 		this.kill();
 		if (this.uid !== null) await killUid(this.uid);
 		await fs.rm(this.root, { recursive: true, force: true });
-		if (this.uid !== null) freeUids.push(this.uid);
+		if (this.uid !== null) {
+			// The next connection with this uid would own them.
+			await removeLeftovers(SHARED_DIRS, (stats) => stats.uid === this.uid);
+			freeUids.push(this.uid);
+		}
 	}
 }
 
@@ -1649,6 +1657,17 @@ const start = async () => {
 	}
 	// Session uids may cross WORK_DIR but not list it.
 	if (isolated) await fs.chmod(workDir, 0o711);
+	// What session uids of a previous run left in the shared directories,
+	// which outlive the server outside Docker (in Docker, they are emptied
+	// with the container).
+	if (isolated) {
+		await removeLeftovers(
+			SHARED_DIRS,
+			(stats) =>
+				stats.uid >= sessionUidBase &&
+				stats.uid < sessionUidBase + maxConnections,
+		);
+	}
 	const listening = () =>
 		log(
 			`listening on ${socketPath || `${host}:${port}`};`,

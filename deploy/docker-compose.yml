@@ -36,6 +36,9 @@ x-texlive: &texlive
   restart: unless-stopped
   logging: *logging
   network_mode: none
+  # The image's files are read-only: compiles write only in the areas below,
+  # in memory and bounded, not on this machine's disk.
+  read_only: true
   volumes:
     - /var/lib/feuillet/texlive-socket:/socket
     - texlive-file-cache:/file-cache

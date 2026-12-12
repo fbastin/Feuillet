@@ -674,6 +674,12 @@ so the container is bounded (`docker-compose.yml`; yours in
   makeindex, epstopdf, minted's latexminted…).
 - Each connection runs at most 64 processes (`SESSION_MAX_PROCESSES`), and
   whatever a compile started is stopped when it ends.
+- The image's files are read-only (`read_only: true`): a compile writes only
+  in its working tree and the temporary directories, in memory and bounded
+  (`/work`, `/tmp`, `/dev/shm`), not on the machine's disk. When a connection
+  closes, what its uid left in these temporary directories goes with its
+  working tree, before another connection, perhaps of another account, gets
+  the uid.
 - Pandoc, which converts projects to Markdown and Markdown files to LaTeX
   (the export menu, the import dialog), runs as a compile does: under the
   connection's uid, without network, within the same time limit, always on
