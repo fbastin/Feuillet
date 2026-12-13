@@ -10,9 +10,11 @@ FROM ${TEXLIVE_IMAGE}
 # latexminted and PythonTeX (with Pygments); as on Overleaf, documents may run
 # Inkscape (the svg package) and gnuplot (gnuplottex), the server having no
 # network (server.js, docker-compose.yml). Pandoc converts projects to
-# Markdown and Markdown files to LaTeX, as Overleaf's export and import, and
+# Markdown and Markdown files to LaTeX, as Overleaf's export and import,
 # projects to Word (docx.lua, which draws PDF and EPS figures with
-# Ghostscript and SVG ones with Inkscape).
+# Ghostscript and SVG ones with Inkscape), and Word documents to LaTeX
+# (word-import.lua, which makes PDF of their EMF and WMF drawings with
+# Inkscape).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ghostscript python3 \
         python3-pygments inkscape gnuplot-nox pandoc \
@@ -58,7 +60,7 @@ RUN sh /tmp/check-biber.sh && rm /tmp/check-biber.sh
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
-COPY server.js sharedDirs.js docx.lua docx-biblatex.lua docx-macros.tex ./
+COPY server.js sharedDirs.js docx.lua docx-biblatex.lua docx-macros.tex word-import.lua ./
 
 # The server stays root, with the few capabilities docker-compose.yml grants,
 # to give each connection its own uid; compiles run without any capability.

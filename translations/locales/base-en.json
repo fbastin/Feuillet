@@ -5082,5 +5082,11 @@
   "Its citations follow {style}.": "Its citations follow {{style}}.",
   "The compile had errors: some numbers or references may be missing.": "The compile had errors: some numbers or references may be missing.",
   "This TeX Live server cannot make Word documents yet: it needs to be updated.": "This TeX Live server cannot make Word documents yet: it needs to be updated.",
-  "Check it: what Word cannot hold was left out (LaTeX commands of your own, drawings LaTeX could not redo).": "Check it: what Word cannot hold was left out (LaTeX commands of your own, drawings LaTeX could not redo)."
+  "Check it: what Word cannot hold was left out (LaTeX commands of your own, drawings LaTeX could not redo).": "Check it: what Word cannot hold was left out (LaTeX commands of your own, drawings LaTeX could not redo).",
+  "Choose a Word document (.docx).": "Choose a Word document (.docx).",
+  "Converting a Word document needs the TeX Live compile server.": "Converting a Word document needs the TeX Live compile server.",
+  "The document could not be converted.": "The document could not be converted.",
+  "From a Word Document": "From a Word Document",
+  "A Word document (.docx), converted to LaTeX by Pandoc: its pictures and captions, its Zotero citations, its comments and tracked changes": "A Word document (.docx), converted to LaTeX by Pandoc: its pictures and captions, its Zotero citations, its comments and tracked changes",
+  "Converting the document to LaTeX...": "Converting the document to LaTeX..."
 }

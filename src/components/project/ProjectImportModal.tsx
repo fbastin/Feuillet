@@ -16,6 +16,10 @@ import {
 	markdownImportService,
 } from '../../services/MarkdownImportService';
 import { projectSeedService } from '../../services/ProjectSeedService';
+import {
+	WORD_IMPORT_ACCEPT,
+	wordImportService,
+} from '../../services/WordImportService';
 import type { Project, TemplateProject } from '../../types/projects';
 import { ARCHIVE_ACCEPT, isArchiveFile } from '../../utils/archiveUtils';
 import { formatDate } from '../../utils/dateUtils';
@@ -23,6 +27,7 @@ import {
 	UrlIcon,
 	ShareIcon,
 	ImportIcon,
+	FileIcon,
 	FileTextIcon,
 	FolderOpenIcon,
 	TemplatesIcon,
@@ -63,7 +68,10 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 		new Set(),
 	);
 	const [isScanning, setIsScanning] = useState(false);
-	const [isConverting, setIsConverting] = useState(false);
+	// What is being converted: a Markdown file, a Word document.
+	const [isConverting, setIsConverting] = useState<'markdown' | 'word' | false>(
+		false,
+	);
 	// Converting needs the TeX Live server, which compiles for accounts.
 	const canImportMarkdown = !isGuestUser(user);
 	const [isImporting, setIsImporting] = useState(false);
@@ -235,17 +243,22 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 	};
 
 	// A Markdown file, or an archive with one, as Overleaf's « Import
-	// Markdown »: a new project with the LaTeX Pandoc makes of it.
-	const handleMarkdownSelect = async (
+	// Markdown », or a Word document, as its import of Word documents: a
+	// new project with the LaTeX Pandoc makes of it.
+	const handleConvertedSelect = async (
 		event: React.ChangeEvent<HTMLInputElement>,
+		kind: 'markdown' | 'word',
 	) => {
 		const file = event.target.files?.[0];
 		event.target.value = '';
 		if (!file) return;
-		setIsConverting(true);
+		setIsConverting(kind);
 		setError(null);
 		try {
-			const made = await markdownImportService.projectFrom(file);
+			const made =
+				kind === 'word'
+					? await wordImportService.projectFrom(file)
+					: await markdownImportService.projectFrom(file);
 			const project = await authService.createProject({
 				name: made.name,
 				description: '',
@@ -261,7 +274,9 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 			setError(
 				error instanceof Error
 					? error.message
-					: t('The Markdown file could not be converted.'),
+					: kind === 'word'
+						? t('The document could not be converted.')
+						: t('The Markdown file could not be converted.'),
 			);
 		} finally {
 			setIsConverting(false);
@@ -523,9 +538,38 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 										<input
 											type='file'
 											accept={MARKDOWN_IMPORT_ACCEPT}
-											onChange={(event) => void handleMarkdownSelect(event)}
+											onChange={(event) =>
+												void handleConvertedSelect(event, 'markdown')
+											}
 											style={{ display: 'none' }}
-											disabled={isScanning || isImporting || isConverting}
+											disabled={
+												isScanning || isImporting || Boolean(isConverting)
+											}
+										/>
+									</label>
+								)}
+
+								{canImportMarkdown && (
+									<label className='ui-choice-card' data-role='import-word'>
+										<FileIcon />
+										<div>
+											<strong>{t('From a Word Document')}</strong>
+											<p>
+												{t(
+													'A Word document (.docx), converted to LaTeX by Pandoc: its pictures and captions, its Zotero citations, its comments and tracked changes',
+												)}
+											</p>
+										</div>
+										<input
+											type='file'
+											accept={WORD_IMPORT_ACCEPT}
+											onChange={(event) =>
+												void handleConvertedSelect(event, 'word')
+											}
+											style={{ display: 'none' }}
+											disabled={
+												isScanning || isImporting || Boolean(isConverting)
+											}
 										/>
 									</label>
 								)}
@@ -543,7 +587,11 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 									data-role='markdown-converting'
 								>
 									<div className='loading-spinner' />
-									<p>{t('Converting the Markdown to LaTeX...')}</p>
+									<p>
+										{isConverting === 'word'
+											? t('Converting the document to LaTeX...')
+											: t('Converting the Markdown to LaTeX...')}
+									</p>
 								</div>
 							)}
 						</div>

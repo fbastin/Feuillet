@@ -95,7 +95,39 @@ The `.bbl` and the index come with the sources.
   Overleaf's "Import Markdown": Pandoc, on Feuillet's server, makes a LaTeX
   document of it (`main.tex`, beside the Markdown), in its language, with its
   title, sections, emphasis, lists, links, tables, math and images. For
-  accounts.
+  accounts;
+- a Word document (`.docx`), as Overleaf's import of Word documents: see
+  below.
+
+### From a Word document
+
+**From a Word Document** makes a LaTeX project of a Word document (`.docx`).
+Pandoc, on Feuillet's server, converts it to `main.tex`, beside the
+document, which stays in the project: the Word export takes its styles. A
+LibreOffice text (`.odt`) is imported once saved in Word's format. The LaTeX
+document keeps:
+
+- the title, the sections (numbered if Word numbered them, by hand too:
+  "1.2 Background" becomes `\subsection{Background}`), lists, footnotes,
+  tables, Word's equations, in LaTeX, and the document's language;
+- the pictures, in the `images` folder, at their width on the page; Word's
+  drawings (EMF, WMF) become PDF. A picture followed or preceded by its
+  caption ("Figure 1: …", or the Caption style) becomes a figure, and a table
+  gets its caption, without the number, which LaTeX gives;
+- the table of contents, as `\tableofcontents`, and that of figures or
+  tables;
+- Zotero's and Mendeley's citations, as biblatex citations (`\autocite`),
+  their references in `references.bib`, in the biblatex style closest to the
+  document's (APA, author-year, numeric, notes…); the bibliography goes
+  where Word had it;
+- comments, with their replies, and whether they were resolved, as
+  Feuillet's comments; tracked changes as suggestions, to accept or reject
+  like any other (see [Collaborating](collaborating.md)).
+
+What LaTeX cannot take over (Word's charts and SmartArt graphics, a picture
+in another format) is said in a comment at the top of `main.tex`. Word's
+layout (fonts, margins, colours) is not kept: LaTeX's is used. For
+accounts.
 
 ### Open in Feuillet
 

@@ -4789,5 +4789,11 @@
   "Its citations follow {style}.": "Ses citations suivent {{style}}.",
   "The compile had errors: some numbers or references may be missing.": "La compilation a eu des erreurs : des numéros ou des références peuvent manquer.",
   "This TeX Live server cannot make Word documents yet: it needs to be updated.": "Ce serveur TeX Live ne sait pas encore faire de documents Word : il doit être mis à jour.",
-  "Check it: what Word cannot hold was left out (LaTeX commands of your own, drawings LaTeX could not redo).": "Vérifiez-le : ce que Word ne peut pas contenir a été laissé de côté (vos propres commandes LaTeX, les dessins que LaTeX n'a pas pu refaire)."
+  "Check it: what Word cannot hold was left out (LaTeX commands of your own, drawings LaTeX could not redo).": "Vérifiez-le : ce que Word ne peut pas contenir a été laissé de côté (vos propres commandes LaTeX, les dessins que LaTeX n'a pas pu refaire).",
+  "Choose a Word document (.docx).": "Choisissez un document Word (.docx).",
+  "Converting a Word document needs the TeX Live compile server.": "Convertir un document Word demande le serveur de compilation TeX Live.",
+  "The document could not be converted.": "Le document n'a pas pu être converti.",
+  "From a Word Document": "Depuis un document Word",
+  "A Word document (.docx), converted to LaTeX by Pandoc: its pictures and captions, its Zotero citations, its comments and tracked changes": "Un document Word (.docx), converti en LaTeX par Pandoc : ses images et leurs légendes, ses citations Zotero, ses commentaires et ses modifications suivies",
+  "Converting the document to LaTeX...": "Conversion du document en LaTeX..."
 }

@@ -582,6 +582,132 @@ et \parencite{bernard,cliche,dupont}. \enquote{Il dit \enquote{oui}}.
 		expect(text).toContain('Knuth');
 	}, 60_000);
 
+	// A Word document as Word writes one: its parts, by path.
+	const wordDocument = async (parts: Record<string, string | Buffer>) => {
+		const JSZip = require('jszip');
+		const zip = new JSZip();
+		for (const [name, content] of Object.entries(parts)) zip.file(name, content);
+		return (await zip.generateAsync({ type: 'nodebuffer' })) as Buffer;
+	};
+	const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+	const run = (text: string) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`;
+	const styled = (style: string, inner: string) =>
+		`<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr>${inner}</w:p>`;
+	const field = (instruction: string, result: string) =>
+		`<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve">${instruction}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${result}<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+	const picture = (id: string, name: string) =>
+		`<w:p><w:r><w:drawing><wp:inline><wp:extent cx="1800000" cy="1200000"/><wp:docPr id="${id.slice(3)}" name="${name}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1800000" cy="1200000"/></a:xfrm><a:prstGeom prst="rect"/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+	const zotero = (citation: object) =>
+		` ADDIN ZOTERO_ITEM CSL_CITATION ${JSON.stringify(citation).replace(/&/g, '&amp;').replace(/</g, '&lt;')} `;
+	const AUBIN = {
+		id: 7,
+		type: 'book',
+		title: 'Les drapeaux',
+		author: [{ family: 'Aubin', given: 'Paul' }],
+		issued: { 'date-parts': [['1997']] },
+		publisher: 'Boréal',
+		'publisher-place': 'Montréal',
+	};
+	// A red rectangle, as Word keeps drawings (EMF).
+	const EMF =
+		'AQAAAFgAAAAAAAAAAAAAAMgAAABkAAAAAAAAAAAAAACsFAAAVgoAACBFTUYAAAEAqAAAAAUAAAACAAAAAAAAAAAAAAAAAAAAAAQAAAADAAAOAQAAywAAACcAAAAYAAAAAQAAAAAAAAD/AAAAAAAAACUAAAAMAAAAAQAAACsAAAAYAAAACgAAAAoAAAC+AAAAWgAAAA4AAAAUAAAAAAAAABAAAAAUAAAA';
+	const PNG =
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+	it('imports a Word document: pictures, captions, citations, comments and changes', async () => {
+		const body = [
+			styled('Title', run('Les drapeaux')),
+			styled('Heading1', run('Introduction')),
+			`<w:p>${run('Selon ')}${field(
+				zotero({
+					citationID: 'a',
+					properties: { formattedCitation: '(Aubin, 1997, p. 112)' },
+					citationItems: [{ id: 7, itemData: AUBIN, locator: '112', label: 'page' }],
+				}),
+				run('(Aubin, 1997, p. 112)'),
+			)}${run(', il date de 1832. ')}<w:commentRangeStart w:id="0"/><w:commentRangeStart w:id="1"/>${run('Texte commenté.')}<w:commentRangeEnd w:id="0"/><w:commentRangeEnd w:id="1"/><w:r><w:commentReference w:id="0"/></w:r><w:r><w:commentReference w:id="1"/></w:r>${run(' ')}<w:ins w:id="5" w:author="Jean Roy" w:date="2024-05-02T10:00:00Z">${run('Phrase ajoutée.')}</w:ins><w:del w:id="6" w:author="Jean Roy" w:date="2024-05-02T10:01:00Z"><w:r><w:delText>Phrase retirée.</w:delText></w:r></w:del></w:p>`,
+			picture('rId10', 'image1.png'),
+			styled(
+				'Caption',
+				`${run('Figure ')}${field(' SEQ Figure \\* ARABIC ', run('1'))}${run(' : Le drapeau tricolore')}`,
+			),
+			picture('rId11', 'image2.emf'),
+			styled('Heading1', run('Références')),
+			styled(
+				'Bibliography',
+				field(
+					' ADDIN ZOTERO_BIBL {"uncited":[],"omitted":[],"custom":[]} CSL_BIBLIOGRAPHY ',
+					run('Aubin, P. (1997). Les drapeaux. Boréal.'),
+				),
+			),
+			'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417"/></w:sectPr>',
+		].join('');
+		const docx = await wordDocument({
+			'[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="emf" ContentType="image/x-emf"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/><Override PartName="/word/commentsExtended.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml"/><Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/></Types>`,
+			'_rels/.rels': `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/></Relationships>`,
+			'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/><Relationship Id="rId3" Type="http://schemas.microsoft.com/office/2011/relationships/commentsExtended" Target="commentsExtended.xml"/><Relationship Id="rId10" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/><Relationship Id="rId11" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image2.emf"/></Relationships>`,
+			'word/document.xml': `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="${W}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}</w:body></w:document>`,
+			'word/styles.xml': `<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:lang w:val="fr-CA"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/></w:style><w:style w:type="paragraph" w:styleId="Bibliography"><w:name w:val="Bibliography"/></w:style></w:styles>`,
+			'word/comments.xml': `<?xml version="1.0" encoding="UTF-8"?><w:comments xmlns:w="${W}" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"><w:comment w:id="0" w:author="Jean Roy" w:date="2024-05-02T09:00:00Z"><w:p w14:paraId="1A2B3C4D">${run('Vérifier cette date.')}</w:p></w:comment><w:comment w:id="1" w:author="Anne Martin" w:date="2024-05-03T09:00:00Z"><w:p w14:paraId="5E6F7A8B">${run('C’est vérifié.')}</w:p></w:comment></w:comments>`,
+			'word/commentsExtended.xml': `<?xml version="1.0" encoding="UTF-8"?><w15:commentsEx xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"><w15:commentEx w15:paraId="1A2B3C4D" w15:done="1"/><w15:commentEx w15:paraId="5E6F7A8B" w15:paraIdParent="1A2B3C4D" w15:done="0"/></w15:commentsEx>`,
+			'docProps/custom.xml': `<?xml version="1.0" encoding="UTF-8"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="ZOTERO_PREF_1"><vt:lpwstr>&lt;data&gt;&lt;style id="http://www.zotero.org/styles/apa" locale="fr-CA"/&gt;&lt;/data&gt;</vt:lpwstr></property></Properties>`,
+			'word/media/image1.png': Buffer.from(PNG, 'base64'),
+			'word/media/image2.emf': Buffer.from(EMF, 'base64'),
+		});
+		const reply = await ask({
+			mainFile: 'Article.docx',
+			format: 'latex',
+			files: [{ path: 'Article.docx', content: docx.toString('base64') }],
+			options: { action: 'pandoc', to: 'latex' },
+		});
+		expect(reply.status).toBe(0);
+		const latex = text(reply);
+		const files = Object.fromEntries(
+			(reply.artifacts ?? []).map((artifact: Record<string, string>) => [
+				artifact.name,
+				Buffer.from(artifact.data, 'base64'),
+			]),
+		);
+		// Word's language (fr-CA, as babel has French), its title.
+		expect(latex).toMatch(/\{french\}/);
+		expect(latex).toContain('\\title{Les drapeaux}');
+		expect(latex).toMatch(/\\section\{Introduction\}/);
+		// The picture beside the document, at its width in the text (5 cm
+		// of 16), as a figure with its caption, which LaTeX numbers.
+		expect(latex).toMatch(
+			/\\begin\{figure\}[\s\S]*\\includegraphics\[width=0\.31\\(text|line)width[^\]]*\]\{images\/image1\.png\}[\s\S]*\\caption\{Le drapeau tricolore\}/,
+		);
+		expect(files['images/image1.png']?.subarray(1, 4).toString()).toBe('PNG');
+		// Word's drawing, made PDF.
+		expect(latex).toContain('{images/image2.pdf}');
+		expect(files['images/image2.pdf']?.subarray(0, 5).toString()).toBe('%PDF-');
+		// Zotero's citation and references, in biblatex's APA style, the
+		// list where Word had it.
+		expect(latex).toContain('\\usepackage[style=apa]{biblatex}');
+		expect(latex).toContain('\\addbibresource{references.bib}');
+		expect(latex).toContain('Selon \\autocite[112]{Aubin1997}, il date de 1832.');
+		expect(latex).toContain('\\printbibliography[title={Références}]');
+		expect(latex).not.toContain('Aubin, P. (1997)');
+		const bib = files['references.bib']?.toString('utf8') ?? '';
+		expect(bib).toMatch(/@book\{Aubin1997,/);
+		expect(bib).toContain('title = {Les drapeaux}');
+		// The comment, done, its reply as a response; the changes as
+		// suggestions.
+		const encode = (value: string) => Buffer.from(value, 'utf8').toString('base64');
+		expect(latex).toMatch(
+			new RegExp(
+				`\`<### comment id: [\\w-]+, user: Jean Roy, time: 1714640400000, content64: '${encode('Vérifier cette date.').replace(/[+/=]/g, '\\$&')}', responses: \\[<#### response id: '[\\w-]+', user: Anne Martin, time: 1714726800000, content64: '${encode('C’est vérifié.').replace(/[+/=]/g, '\\$&')}' ####/>\\], resolved: true ###>\`Texte\\s+commenté\\.\`</### comment id: [\\w-]+ ###>\``,
+			),
+		);
+		expect(latex).toMatch(
+			/`<### review id: ([\w-]+), user: Jean Roy, time: 1714644000000, original: '', responses: \[\], resolved: false ###>`Phrase\s+ajoutée\.`<\/### review id: \1 ###>`/,
+		);
+		expect(latex).toContain(
+			`original: '${encode('Phrase retirée.')}', responses: [], resolved: false ###>\``,
+		);
+		expect(latex).not.toContain('Phrase retirée');
+	}, 120_000);
+
 	it('says why it cannot convert', async () => {
 		const missing = await ask({
 			mainFile: 'absent.tex',

@@ -102,7 +102,40 @@ nouveau. Le `.bbl` et l'index suivent les sources.
   serveur de Feuillet, en fait un document LaTeX (`main.tex`, à côté du
   Markdown), dans sa langue, avec son titre, ses sections, l'emphase, les
   listes, les liens, les tableaux, les mathématiques et les images. Pour les
-  comptes.
+  comptes;
+- d'un document Word (`.docx`), comme l'import de documents Word
+  d'Overleaf : voir ci-dessous.
+
+### Depuis un document Word
+
+**Depuis un document Word** fait un projet LaTeX d'un document Word
+(`.docx`). Pandoc, sur le serveur de Feuillet, le convertit en `main.tex`, à
+côté du document, qui reste dans le projet : l'exportation en Word en reprend
+les styles. Un texte LibreOffice (`.odt`) s'importe une fois enregistré au
+format Word. Le document LaTeX garde :
+
+- le titre, les sections (numérotées si Word les numérotait, y compris à la
+  main : « 1.2 Contexte » devient `\subsection{Contexte}`), les listes, les
+  notes de bas de page, les tableaux, les équations de Word, en LaTeX, et la
+  langue du document;
+- les images, dans le dossier `images`, à leur largeur dans la page; les
+  dessins de Word (EMF, WMF) deviennent des PDF. Une image suivie ou précédée
+  de sa légende (« Figure 1 : … », ou le style Légende) devient une figure,
+  et un tableau sa légende, sans le numéro, que LaTeX donne;
+- la table des matières, en `\tableofcontents`, et celle des figures ou des
+  tableaux;
+- les citations Zotero et Mendeley, en citations biblatex (`\autocite`),
+  leurs références dans `references.bib`, avec le style biblatex le plus
+  proche de celui du document (APA, auteur-année, numérique, en notes…);
+  la bibliographie se place là où Word l'avait;
+- les commentaires, avec leurs réponses, et s'ils étaient résolus, en
+  commentaires de Feuillet; les modifications suivies en suggestions, à
+  accepter ou refuser comme les autres (voir [Collaborer](collaborer.md)).
+
+Ce que LaTeX ne peut pas reprendre (les graphiques et les SmartArt de Word,
+une image dans un autre format) est signalé dans un commentaire en tête de
+`main.tex`. La mise en page de Word (polices, marges, couleurs) n'est pas
+reprise : c'est celle de LaTeX. Pour les comptes.
 
 ### Ouvrir dans Feuillet
 

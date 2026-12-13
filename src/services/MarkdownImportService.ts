@@ -29,7 +29,7 @@ export class MarkdownImportError extends Error {}
 /** What to pick: a Markdown file, or an archive with one and its images. */
 export const MARKDOWN_IMPORT_ACCEPT = '.md,.markdown,.zip';
 
-const fileNode = (path: string, content: ArrayBuffer): FileNode => {
+export const fileNode = (path: string, content: ArrayBuffer): FileNode => {
 	const name = path.split('/').pop() ?? path;
 	return {
 		id: nanoid(),
@@ -55,6 +55,7 @@ const toArrayBuffer = (bytes: Uint8Array): ArrayBuffer =>
 		bytes.byteOffset + bytes.byteLength,
 	) as ArrayBuffer;
 
+/** A project made by converting a document (Markdown, Word). */
 export interface MarkdownProject {
 	name: string;
 	files: FileNode[];

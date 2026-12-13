@@ -32,6 +32,11 @@
 // compile, and always on this server, whatever year the project compiles
 // with.
 //
+// As Overleaf's import of Word documents, "to": "latex" with a .docx main
+// file makes a LaTeX document of it (word-import.lua), whose
+// pictures and references.bib come back as the reply's artifacts, named by
+// their path in the new project.
+//
 // As ColTex's, "to": "docx" makes a Word document of the project's LaTeX,
 // through docx.lua, which reads what the last compile wrote beside the main
 // file (the .aux for the numbers, the .bbl for the bibliography as the
@@ -240,6 +245,19 @@ const DOCX_FILTER = path.join(__dirname, 'docx.lua');
 const DOCX_MACROS = path.join(__dirname, 'docx-macros.tex');
 const DOCX_MIME =
 	'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+// The Word import: a document Pandoc reads, the filter that writes its
+// pictures and references beside the LaTeX (word-import.lua), and what it
+// may write.
+const WORD_SOURCE = /\.docx$/i;
+const WORD_FILTER = path.join(__dirname, 'word-import.lua');
+const MAX_IMPORTED_FILES = 500;
+const IMPORTED_TYPES = {
+	'.png': 'image/png',
+	'.jpg': 'image/jpeg',
+	'.jpeg': 'image/jpeg',
+	'.pdf': 'application/pdf',
+	'.bib': 'text/x-bibtex',
+};
 // The title of the references Pandoc writes out, in the document's language.
 const REFERENCES_TITLES = {
 	fr: 'Références',
@@ -953,6 +971,7 @@ class Session {
 	async convert(mainFile, options) {
 		const toLatex = options.to === 'latex';
 		const toDocx = options.to === 'docx';
+		const fromWord = toLatex && WORD_SOURCE.test(mainFile);
 		const format = toLatex ? 'latex' : toDocx ? 'docx' : 'markdown';
 		const { absolute: source } = this.resolve(mainFile);
 		if (!(await exists(source))) {
@@ -971,6 +990,12 @@ class Session {
 			? await this.projectFile(options.referenceDoc, '.docx')
 			: null;
 		const csl = toDocx ? await this.projectFile(options.csl, '.csl') : null;
+		// What the Word import's filter writes (pictures, references.bib),
+		// in a folder of its own.
+		const folder = fromWord
+			? path.join(this.tmp, `word-${crypto.randomUUID()}`)
+			: null;
+		if (folder) await this.makeDir(folder);
 		const common = [
 			`--output=${target}`,
 			...(lang ? [`--metadata=lang:${lang}`] : []),
@@ -978,7 +1003,20 @@ class Session {
 			path.basename(source),
 		];
 		const argsFor = (citations) =>
-			toLatex
+			fromWord
+				? [
+						// Zotero's and Mendeley's citations, Word's styles
+						// (captions, contents) and its comments and changes.
+						'--from=docx+citations+styles',
+						'--to=latex',
+						'--standalone',
+						'--track-changes=all',
+						`--lua-filter=${WORD_FILTER}`,
+						`--output=${target}`,
+						...(lang ? [`--metadata=lang:${lang}`] : []),
+						source,
+					]
+				: toLatex
 				? ['--from=markdown+autolink_bare_uris', '--to=latex', '--standalone', ...common]
 				: toDocx
 					? [
@@ -1022,7 +1060,7 @@ class Session {
 		const started = Date.now();
 		let result = await this.run(
 			argsFor(true),
-			path.dirname(source),
+			folder ?? path.dirname(source),
 			'pandoc',
 			filterEnv,
 		);
@@ -1066,6 +1104,10 @@ class Session {
 					'utf8',
 				);
 			}
+			const imported = folder ? await this.importedFiles(folder) : [];
+			if (imported === null) {
+				return { status: 1, log: 'The converted files are too large.', format };
+			}
 			return {
 				status: 0,
 				// Pandoc's warnings: what it left out.
@@ -1077,10 +1119,43 @@ class Session {
 						? DOCX_MIME
 						: 'text/markdown',
 				output: output.toString('base64'),
+				...(imported.length ? { artifacts: imported } : {}),
 			};
 		} finally {
 			await fs.rm(target, { force: true });
+			if (folder) await fs.rm(folder, { recursive: true, force: true });
 		}
+	}
+
+	// The files the Word import's filter wrote, as artifacts named by their
+	// path in the new project; null when there are too many or too large.
+	async importedFiles(folder) {
+		const found = [];
+		let total = 0;
+		const walk = async (directory, depth) => {
+			for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+				const absolute = path.join(directory, entry.name);
+				if (entry.isDirectory() && depth < MAX_OUTPUT_DEPTH) {
+					if (!(await walk(absolute, depth + 1))) return false;
+					continue;
+				}
+				const type = IMPORTED_TYPES[path.extname(entry.name).toLowerCase()];
+				if (!entry.isFile() || !type) continue;
+				const stats = await fs.lstat(absolute);
+				total += stats.size;
+				if (found.length >= MAX_IMPORTED_FILES || total > MAX_OUTPUT_FILE_BYTES) {
+					return false;
+				}
+				found.push({
+					id: `imported-${found.length}`,
+					name: path.relative(folder, absolute).split(path.sep).join('/'),
+					mimeType: type,
+					data: (await fs.readFile(absolute)).toString('base64'),
+				});
+			}
+			return true;
+		};
+		return (await walk(folder, 0)) ? found : null;
 	}
 
 	/**
