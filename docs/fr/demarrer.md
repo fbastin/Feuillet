@@ -523,9 +523,10 @@ quand même de se compiler hors ligne; si cela échoue, le journal dit
 pourquoi.
 
 Si TeX Live est installé sur votre ordinateur, Feuillet peut s'en servir au
-lieu de BusyTeX : lancez-y le serveur de compilation de Feuillet (section
-suivante). Il répond aussi hors ligne : les projets s'y compilent, et
-préparer la compilation hors ligne n'installe alors que Feuillet lui-même.
+lieu de BusyTeX, par son serveur de compilation installé sur l'ordinateur
+(section suivante). Hors ligne, et quand le serveur de Feuillet ne répond
+pas, les projets s'y compilent; préparer la compilation hors ligne n'installe
+alors que Feuillet lui-même.
 
 Tout se retire au même endroit : **Paramètres**, **Connectivité**, **Mode
 hors ligne**, **Désinstaller** pour Feuillet, **Retirer** pour BusyTeX et
@@ -537,10 +538,48 @@ nouvelle version.
 
 ### Compiler avec votre propre TeX Live
 
-Compiler sur le serveur de Feuillet demande un compte. Sans compte, une
-session invitée compile dans le navigateur (ci-dessus), ou avec votre propre
-TeX Live, par le serveur de compilation de Feuillet lancé sur votre machine.
-Il faut Node.js 22 et TeX Live, avec `latexmk` :
+Le serveur de compilation de Feuillet peut aussi tourner sur votre
+ordinateur, avec le TeX Live qui y est installé : hors ligne, et quand le
+serveur de Feuillet ne répond pas, les projets s'y compilent. Il faut Linux
+ou macOS, TeX Live avec `latexmk`, et Node.js 20 ou plus récent; Pandoc
+aussi, pour Word.
+
+**Paramètres**, **Connectivité**, **Mode hors ligne**, **TeX Live de cet
+ordinateur** donne la commande qui l'installe, à copier dans un terminal :
+
+```
+curl -fsSL https://feuillet.exemple.org/local-texlive/feuillet-texlive.sh | sh -s -- https://feuillet.exemple.org
+```
+
+Le script (**Lire le script**) dit ce qu'il installera et attend votre
+accord. Il ne demande pas de droits d'administrateur et n'installe que :
+
+- le serveur et la bibliothèque `ws`, dans `~/.local/share/feuillet-texlive`;
+- un service qui le lance à l'ouverture de votre session (systemd sous
+  Linux, `~/.config/systemd/user/feuillet-texlive.service`; launchd sous
+  macOS, `~/Library/LaunchAgents/org.feuillet.texlive.plist`).
+
+Le serveur écoute sur `127.0.0.1:7045`, pour les pages de Feuillet
+seulement. Relancer la commande le met à jour. Ensuite, dans le même
+panneau, **Utiliser le TeX Live de cet ordinateur** vérifie qu'il répond et
+s'en sert : le panneau dit alors quelle année de TeX Live il a. Votre
+navigateur peut vous demander de laisser Feuillet joindre votre ordinateur.
+
+**Ne plus l'utiliser** revient à BusyTeX hors ligne. La commande que donne
+alors le panneau retire le serveur et son service, après avoir dit ce
+qu'elle retire :
+
+```
+curl -fsSL https://feuillet.exemple.org/local-texlive/feuillet-texlive.sh | sh -s -- --uninstall
+```
+
+Node.js et TeX Live restent. Le port 7045 pris, `FEUILLET_TEXLIVE_PORT=7046`
+avant `sh` en choisit un autre : donnez alors `ws://127.0.0.1:7046/` comme
+**Serveur TeX Live de cet ordinateur** (**Paramètres**, **Compilation**).
+
+Ce serveur ne demande pas de compte : une session invitée compile aussi avec
+lui. Feuillet lui envoie `feuillet.sty`, si le projet n'en a pas sa propre
+copie. Ailleurs que sous Linux et macOS, lancez-le vous-même :
 
 ```
 git clone https://github.com/fbastin/Feuillet.git
@@ -549,11 +588,8 @@ npm ci --omit=dev
 HOST=127.0.0.1 ALLOWED_ORIGINS=https://feuillet.exemple.org node server.js
 ```
 
-Puis, dans Feuillet, **Paramètres**, **Compilation**, donnez
-`ws://127.0.0.1:7045/` comme **Serveur de compilation TeX Live**. Ce serveur
-ne demande pas de compte, et Feuillet ne lui présente rien; votre navigateur
-peut vous demander d'autoriser l'accès au réseau local. Feuillet lui envoie
-aussi `feuillet.sty`, si le projet n'en a pas sa propre copie.
+puis donnez `ws://127.0.0.1:7045/` comme **Serveur TeX Live de cet
+ordinateur**.
 
 `ALLOWED_ORIGINS` ne laisse que Feuillet s'y connecter. Les documents n'y
 lisent que leurs propres fichiers et ceux de TeX Live (ni chemin absolu, ni

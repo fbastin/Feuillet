@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 import wasm from 'vite-plugin-wasm';
 
 import { writeOfflineBuild } from './scripts/offlineBuild';
+import { writeLocalTexlive } from './scripts/localTexliveBuild';
 
 const useHttps = process.env.VITE_USE_HTTPS === 'true';
 
@@ -108,6 +109,17 @@ export default defineConfig({
 				const bytes = build.precache.reduce((sum, [, size]) => sum + size, 0);
 				console.log(
 					`Offline: build ${build.id}, ${build.precache.length} files, ${(bytes / 1e6).toFixed(1)} MB`,
+				);
+			},
+		},
+		{
+			// The compile server feuillet-texlive.sh installs on a computer.
+			name: 'feuillet-local-texlive',
+			apply: 'build',
+			closeBundle() {
+				writeLocalTexlive(
+					path.resolve(import.meta.dirname, 'server/texlive'),
+					path.resolve(import.meta.dirname, 'dist'),
 				);
 			},
 		},

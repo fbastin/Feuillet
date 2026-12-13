@@ -14,6 +14,10 @@ export const COMPILE_TICKET_AUTH = 'feuillet-compile-ticket';
 
 export const TEXLIVE_TYPESETTER_ID = 'texlive';
 export const TEXLIVE_SERVER_SETTING = 'texlive-server';
+// The TeX Live server of this computer, which feuillet-texlive.sh installs
+// (server/texlive/local): offline, or when the other does not answer.
+export const TEXLIVE_LOCAL_SERVER_SETTING = 'texlive-local-server';
+export const TEXLIVE_LOCAL_DEFAULT = 'ws://127.0.0.1:7045/';
 
 // The project's compiler, as on Overleaf: the same for every collaborator.
 const ENGINE_FIELD: TypesetterUIField = {
@@ -148,6 +152,7 @@ const ERROR_HANDLING_FIELD: TypesetterUIField = {
 export function createTexliveTypesetterConfig(
 	url: string,
 	years: TexliveYears | null = null,
+	localUrl = '',
 ): TypesetterServerConfig {
 	const version = versionField(years);
 	return {
@@ -184,6 +189,10 @@ export function createTexliveTypesetterConfig(
 			years?.tickets === false
 				? { type: 'websocket', url }
 				: { type: 'websocket', url, auth: COMPILE_TICKET_AUTH },
+		// Without a ticket: it compiles for this computer's person only.
+		...(localUrl && localUrl !== url
+			? { offlineTransport: { type: 'websocket', url: localUrl } }
+			: {}),
 		capabilities: { outline: false, stop: true },
 		ui: {
 			compile: {

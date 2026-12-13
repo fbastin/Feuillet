@@ -126,6 +126,8 @@ export interface TypesetterProvider {
 	inputFiles?: TypesetterInputFile[];
 	outputFormats: TypesetterOutputFormat[];
 	transport?: TypesetterTransportConfig;
+	/** This computer's server, offline (GenericTypesetterService). */
+	offlineTransport?: TypesetterTransportConfig;
 	capabilities: TypesetterCapabilities;
 	ui?: TypesetterUISchema;
 	/** Default compiler for its project type, ahead of the built-in ones. */

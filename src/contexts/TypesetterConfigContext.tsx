@@ -19,6 +19,7 @@ import {
 	type TypesetterServerConfig,
 } from '../services/GenericTypesetterService';
 import {
+	TEXLIVE_LOCAL_SERVER_SETTING,
 	TEXLIVE_SERVER_SETTING,
 	TEXLIVE_TYPESETTER_ID,
 	type TexliveYears,
@@ -86,9 +87,13 @@ export const TypesetterConfigProvider: React.FC<
 		[settingValue, disabledConfigs],
 	);
 
-	const texliveServer = String(
-		getSetting(TEXLIVE_SERVER_SETTING)?.value ?? '',
+	const texliveLocalServer = String(
+		getSetting(TEXLIVE_LOCAL_SERVER_SETTING)?.value ?? '',
 	).trim();
+	// Without a server of the site's, this computer's is the TeX Live server.
+	const texliveServer =
+		String(getSetting(TEXLIVE_SERVER_SETTING)?.value ?? '').trim() ||
+		texliveLocalServer;
 
 	// The years of TeX Live the server offers, for the projects to choose.
 	const [texliveYears, setTexliveYears] = useState<TexliveYears | null>(null);
@@ -118,8 +123,20 @@ export const TypesetterConfigProvider: React.FC<
 		);
 		return overridden
 			? []
-			: [createTexliveTypesetterConfig(texliveServer, texliveYears)];
-	}, [texliveServer, texliveYears, storedConfigs, disabledConfigs]);
+			: [
+					createTexliveTypesetterConfig(
+						texliveServer,
+						texliveYears,
+						texliveLocalServer,
+					),
+				];
+	}, [
+		texliveServer,
+		texliveYears,
+		texliveLocalServer,
+		storedConfigs,
+		disabledConfigs,
+	]);
 
 	useEffect(() => {
 		setConfigs(storedConfigs);
@@ -160,6 +177,9 @@ export const TypesetterConfigProvider: React.FC<
 					inputFiles: config.inputFiles,
 					outputFormats: config.outputFormats,
 					transport: config.transportConfig,
+					...(config.offlineTransport
+						? { offlineTransport: config.offlineTransport }
+						: {}),
 					capabilities: config.capabilities,
 					ui: config.ui,
 					...(preferred ? { preferred } : {}),

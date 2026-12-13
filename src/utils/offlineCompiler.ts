@@ -8,8 +8,9 @@
 // browser downloads into the project's cache: while online, the TeX Live
 // compile menu prepares both (OfflineCompileItem).
 //
-// A TeX Live server run on this computer (docs: « Compiling with your own
-// TeX Live ») still answers offline: its projects compile with it.
+// A TeX Live server run on this computer still answers offline: given as
+// the TeX Live server, or as this computer's (feuillet-texlive.sh, which
+// GenericTypesetterService connects to offline), projects compile with it.
 import { typesetterRegistryService } from '../services/TypesetterRegistryService';
 import type { TypesetterProvider } from '../types/compilation';
 import type { ProjectMetadata } from '../types/documents';
@@ -20,11 +21,8 @@ import { TEXLIVE_TYPESETTER_ID } from './texliveTypesetter';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
-/** Whether a compile server runs on this computer, so answers offline. */
-export function isLocalCompileServer(
-	provider: TypesetterProvider | undefined,
-): boolean {
-	const url = provider?.transport?.url;
+/** Whether an address is this computer's. */
+export function isLocalAddress(url: string | undefined): boolean {
 	if (!url) return false;
 	try {
 		const { hostname } = new URL(url);
@@ -32,6 +30,16 @@ export function isLocalCompileServer(
 	} catch {
 		return false;
 	}
+}
+
+/** Whether a compiler has a server on this computer, so answers offline. */
+export function isLocalCompileServer(
+	provider: TypesetterProvider | undefined,
+): boolean {
+	return (
+		isLocalAddress(provider?.transport?.url) ||
+		isLocalAddress(provider?.offlineTransport?.url)
+	);
 }
 
 /** The TeX Live server compiles on this computer: it is the one offline. */

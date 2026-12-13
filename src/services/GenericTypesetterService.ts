@@ -40,6 +40,15 @@ const checkConnection = (): void => {
 		.catch(() => {});
 };
 
+const isOffline = async (): Promise<boolean> => {
+	try {
+		const { offlineService } = await import('./OfflineService');
+		return !offlineService.getStatus().isOnline;
+	} catch {
+		return false;
+	}
+};
+
 export interface TypesetterServerConfig extends ExternalServiceConfig {
 	incrementalSync?: boolean;
 	compileTimeoutMs?: number;
@@ -49,6 +58,11 @@ export interface TypesetterServerConfig extends ExternalServiceConfig {
 	inputFiles?: TypesetterInputFile[];
 	outputFormats: TypesetterOutputFormat[];
 	transportConfig: TransportConfig;
+	/**
+	 * A server of this computer's (server/texlive/local), for when the
+	 * configured one is out of reach: offline, or not answering.
+	 */
+	offlineTransport?: TransportConfig;
 	capabilities: { outline?: boolean; formatter?: string; stop?: boolean };
 	ui?: TypesetterUISchema;
 }
@@ -101,6 +115,8 @@ interface PendingRequest {
 interface Connection {
 	transport: ClientTransport;
 	pending: Map<string, PendingRequest>;
+	/** To the offline transport, this computer's server. */
+	local?: boolean;
 }
 
 interface WireArtifact {
@@ -151,8 +167,16 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 		const previous = this.configs.get(configId);
 		if (
 			previous &&
-			JSON.stringify([previous.transportConfig, previous.incrementalSync]) ===
-				JSON.stringify([config.transportConfig, config.incrementalSync])
+			JSON.stringify([
+				previous.transportConfig,
+				previous.offlineTransport,
+				previous.incrementalSync,
+			]) ===
+				JSON.stringify([
+					config.transportConfig,
+					config.offlineTransport,
+					config.incrementalSync,
+				])
 		) {
 			this.configs.set(configId, config);
 			return;
@@ -389,7 +413,13 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 		config: TypesetterServerConfig,
 	): Promise<Connection> {
 		const existing = this.connections.get(config.id);
-		if (existing?.transport.isOpen && !this.isEnding(existing)) return existing;
+		if (
+			existing?.transport.isOpen &&
+			!this.isEnding(existing) &&
+			!(await this.backOnline(config, existing))
+		) {
+			return existing;
+		}
 		if (existing) {
 			this.sentHashes.delete(config.id);
 			this.connections.delete(config.id);
@@ -423,8 +453,42 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 		);
 	}
 
+	// Back online, a connection to this computer's server gives way to the
+	// configured one, once it compiles nothing.
+	private async backOnline(
+		config: TypesetterServerConfig,
+		connection: Connection,
+	): Promise<boolean> {
+		return (
+			!!connection.local &&
+			connection.pending.size === 0 &&
+			!(await isOffline()) &&
+			!!config.offlineTransport
+		);
+	}
+
+	// The configured server, or, offline or out of its reach, this computer's.
 	private async createConnection(
 		config: TypesetterServerConfig,
+	): Promise<Connection> {
+		const local = config.offlineTransport;
+		if (!local) return this.connectTo(config, false);
+		if (!(await isOffline())) {
+			try {
+				return await this.connectTo(config, false);
+			} catch (error) {
+				moduleLog.info(
+					`${config.name} out of reach, this computer's server instead:`,
+					error,
+				);
+			}
+		}
+		return this.connectTo({ ...config, transportConfig: local }, true);
+	}
+
+	private async connectTo(
+		config: TypesetterServerConfig,
+		local: boolean,
 	): Promise<Connection> {
 		let transport: Awaited<ReturnType<typeof this.openTransport>>;
 		try {
@@ -441,7 +505,7 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 			throw new Error(unreachableMessage(config.name));
 		}
 
-		const connection: Connection = { transport, pending: new Map() };
+		const connection: Connection = { transport, pending: new Map(), local };
 		this.connections.set(config.id, connection);
 		transport.onMessage((payload) => {
 			void this.handleMessage(

@@ -485,9 +485,10 @@ project that was not prepared still tries to compile offline; when that
 fails, the log says why.
 
 If TeX Live is installed on your computer, Feuillet can use it instead of
-BusyTeX: run Feuillet's compile server on it (next section). It answers
-offline too: the projects compile with it, and preparing offline compiling
-then installs only Feuillet itself.
+BusyTeX, through its compile server installed on the computer (next
+section). Offline, and when Feuillet's server does not answer, the projects
+compile with it; preparing offline compiling then installs only Feuillet
+itself.
 
 Everything is removed in the same place: **Settings**, **Connectivity**,
 **Offline Mode**, **Uninstall** for Feuillet, **Remove** for BusyTeX and its
@@ -498,10 +499,46 @@ When a new version of Feuillet is published, the open tabs say so:
 
 ### Compiling with your own TeX Live
 
-Compiling on Feuillet's server takes an account. Without one, a guest
-session compiles in the browser (above), or with your own TeX Live, through
-Feuillet's compile server run on your machine. It takes Node.js 22 and TeX
-Live, with `latexmk`:
+Feuillet's compile server can also run on your computer, with the TeX Live
+installed on it: offline, and when Feuillet's server does not answer, the
+projects compile with it. It takes Linux or macOS, TeX Live with `latexmk`,
+and Node.js 20 or newer; Pandoc too, for Word.
+
+**Settings**, **Connectivity**, **Offline Mode**, **TeX Live of this
+computer** gives the command that installs it, to copy into a terminal:
+
+```
+curl -fsSL https://feuillet.example.org/local-texlive/feuillet-texlive.sh | sh -s -- https://feuillet.example.org
+```
+
+The script (**Read the script**) says what it will install and waits for
+your consent. It asks for no administrator rights and installs only:
+
+- the server and the `ws` library, in `~/.local/share/feuillet-texlive`;
+- a service that starts it when your session opens (systemd on Linux,
+  `~/.config/systemd/user/feuillet-texlive.service`; launchd on macOS,
+  `~/Library/LaunchAgents/org.feuillet.texlive.plist`).
+
+The server listens on `127.0.0.1:7045`, for Feuillet's pages only. Running
+the command again updates it. Then, in the same panel, **Use the TeX Live of
+this computer** checks that it answers and uses it: the panel then says
+which year of TeX Live it has. Your browser may ask you to let Feuillet
+reach your computer.
+
+**Stop using it** goes back to BusyTeX offline. The command the panel then
+gives removes the server and its service, after saying what it removes:
+
+```
+curl -fsSL https://feuillet.example.org/local-texlive/feuillet-texlive.sh | sh -s -- --uninstall
+```
+
+Node.js and TeX Live stay. With port 7045 taken, `FEUILLET_TEXLIVE_PORT=7046`
+before `sh` chooses another: then give `ws://127.0.0.1:7046/` as the **TeX
+Live server of this computer** (**Settings**, **Compilation**).
+
+That server asks for no account: a guest session compiles with it too.
+Feuillet sends it `feuillet.sty`, unless the project has its own copy.
+Elsewhere than on Linux and macOS, run it yourself:
 
 ```
 git clone https://github.com/fbastin/Feuillet.git
@@ -510,11 +547,8 @@ npm ci --omit=dev
 HOST=127.0.0.1 ALLOWED_ORIGINS=https://feuillet.example.org node server.js
 ```
 
-Then, in Feuillet, **Settings**, **Compilation**, give `ws://127.0.0.1:7045/`
-as the **TeX Live compile server**. That server asks for no account, and
-Feuillet shows it nothing; your browser may ask you to allow access to the
-local network. Feuillet also sends it `feuillet.sty`, unless the project has
-its own copy.
+then give `ws://127.0.0.1:7045/` as the **TeX Live server of this
+computer**.
 
 `ALLOWED_ORIGINS` lets only Feuillet connect to it. Documents read there
 only their own files and TeX Live's (no absolute path, nothing above the

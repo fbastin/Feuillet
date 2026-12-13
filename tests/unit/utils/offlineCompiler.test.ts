@@ -100,6 +100,16 @@ describe('compiling offline in the browser', () => {
 		);
 	});
 
+	it("keeps the site's TeX Live offline when this computer has one too", () => {
+		const withLocal = {
+			...texlive,
+			transport: { type: 'websocket', url: 'wss://feuillet.example.org/texlive/' },
+			offlineTransport: { type: 'websocket', url: 'ws://127.0.0.1:7045/' },
+		} as unknown as TypesetterProvider;
+		expect(isLocalCompileServer(withLocal)).toBe(true);
+		expect(compilerWhileOffline(withLocal, true)).toEqual(withLocal);
+	});
+
 	it('remembers the projects this browser prepared', () => {
 		localStorage.removeItem('feuillet-offline-prepared');
 		expect(isPreparedOffline('p1')).toBe(false);

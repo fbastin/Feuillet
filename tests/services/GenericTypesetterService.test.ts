@@ -39,6 +39,14 @@ jest.mock('@chelys/peer/TransportFactory', () => ({
 	openTransport: jest.fn(async () => transport),
 }));
 
+let mockOnline = true;
+jest.mock('../../src/services/OfflineService', () => ({
+	offlineService: {
+		getStatus: () => ({ isOnline: mockOnline }),
+		refreshStatus: jest.fn(),
+	},
+}));
+
 import { openTransport } from '@chelys/peer/TransportFactory';
 import { TransportAuthError } from '@chelys/peer/TransportResolution';
 import { genericTypesetterService } from '../../src/services/GenericTypesetterService';
@@ -222,5 +230,77 @@ describe('a connection with a ticket', () => {
 		await expect(compileOnce(configId)).rejects.toThrow(
 			'Compiling on the server needs an account.',
 		);
+	});
+});
+
+// This computer's server (feuillet-texlive.sh): offline, or when the site's
+// does not answer, a compile goes there.
+describe("this computer's server", () => {
+	const LOCAL = 'ws://127.0.0.1:7045/';
+	const urls = () =>
+		(openTransport as jest.Mock).mock.calls.map(
+			([config]: [{ url: string }]) => config.url,
+		);
+	const registerWithLocal = () => {
+		const configId = `texlive-local-${++id}`;
+		genericTypesetterService.registerConfig({
+			id: configId,
+			name: 'TeX Live',
+			projectType: 'latex',
+			transportConfig: { type: 'websocket', url: 'ws://test/' },
+			offlineTransport: { type: 'websocket', url: LOCAL },
+		} as never);
+		return configId;
+	};
+	const compileOnce = (configId: string) =>
+		genericTypesetterService.compile(configId, {
+			mainFile: 'main.tex',
+			format: 'pdf',
+			files: [],
+		});
+
+	beforeEach(() => {
+		sent.length = 0;
+		transport.handlers = [];
+		mockOnline = true;
+		(openTransport as jest.Mock).mockReset();
+		(openTransport as jest.Mock).mockImplementation(
+			async (config: { url: string }) => {
+				if (config.url === 'ws://test/') throw new Error('unreachable');
+				return Object.create(transport);
+			},
+		);
+	});
+
+	it("compiles there when the site's server does not answer", async () => {
+		const configId = registerWithLocal();
+		const result = await compileOnce(configId);
+		expect(result.status).toBe(0);
+		expect(urls()).toEqual(['ws://test/', LOCAL]);
+	});
+
+	it("goes there at once offline, without trying the site's", async () => {
+		mockOnline = false;
+		const configId = registerWithLocal();
+		await compileOnce(configId);
+		expect(urls()).toEqual([LOCAL]);
+	});
+
+	it("goes back to the site's server once online", async () => {
+		mockOnline = false;
+		const configId = registerWithLocal();
+		await compileOnce(configId);
+		mockOnline = true;
+		(openTransport as jest.Mock).mockImplementation(async () =>
+			Object.create(transport),
+		);
+		await compileOnce(configId);
+		expect(urls()).toEqual([LOCAL, 'ws://test/']);
+	});
+
+	it('without one, says the server is out of reach', async () => {
+		const configId = register();
+		await expect(compileOnce(configId)).rejects.toThrow(/could not be reached/);
+		expect(urls()).toEqual(['ws://test/']);
 	});
 });
