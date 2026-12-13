@@ -3,6 +3,7 @@ import { typst_lezer } from 'codemirror-lang-typst/lezer';
 import {
 	declaredLanguage,
 	declaredTypstLanguage,
+	documentLanguage,
 	guessLanguage,
 	grammarLanguageOf,
 	interfaceSpellingLanguage,
@@ -168,6 +169,55 @@ describe('declaredLanguage', () => {
 		expect(declaredLanguage('\\usepackage[greek]{babel}')).toBeNull();
 		expect(declaredLanguage('\\documentclass{article}\n\\usepackage[T1]{fontenc}')).toBeUndefined();
 		expect(declaredLanguage('% \\usepackage[french]{babel}\n\\begin{document}')).toBeUndefined();
+	});
+});
+
+describe('documentLanguage', () => {
+	const project = (files: Record<string, string>) => (path: string) => files[path];
+
+	it('reads the files the preamble reads, as the Word export needs', () => {
+		// Babel in a preamble of its own, as projects often have it.
+		const main =
+			'\\documentclass[11pt]{article}\n\\input{preambule}\n\\begin{document}\n\\input{sections/intro}\n\\end{document}';
+		expect(
+			documentLanguage(
+				main,
+				'/main.tex',
+				project({
+					'/preambule.tex': '\\usepackage[T1]{fontenc}\n\\usepackage[english,french]{babel}',
+					'/sections/intro.tex': '\\selectlanguage{english}',
+				}),
+			),
+		).toBe('fr');
+		// A main file in a folder, its preamble beside it.
+		expect(
+			documentLanguage(
+				'\\documentclass{article}\n\\input{setup}\n\\begin{document}\\end{document}',
+				'/paper/main.tex',
+				project({ '/paper/setup.tex': '\\usepackage[ngerman]{babel}' }),
+			),
+		).toBe('de');
+		// The project's own package, polyglossia or babel loaded there.
+		expect(
+			documentLanguage(
+				'\\documentclass{article}\n\\usepackage{monstyle}\n\\begin{document}\\end{document}',
+				'/main.tex',
+				project({ '/monstyle.sty': '\\RequirePackage[spanish]{babel}' }),
+			),
+		).toBe('es');
+	});
+
+	it('leaves out what comes after \\begin{document}, and commented lines', () => {
+		expect(
+			documentLanguage(
+				'\\documentclass{article}\n% \\input{preambule}\n\\begin{document}\n\\input{body}\n\\end{document}',
+				'/main.tex',
+				project({
+					'/preambule.tex': '\\usepackage[french]{babel}',
+					'/body.tex': '\\usepackage[italian]{babel}',
+				}),
+			),
+		).toBeUndefined();
 	});
 });
 

@@ -36,8 +36,10 @@
 // through docx.lua, which reads what the last compile wrote beside the main
 // file (the .aux for the numbers, the .bbl for the bibliography as the
 // document's style writes it) and makes pictures of PDF, EPS and SVG
-// figures. "referenceDoc" names a .docx of the project whose styles the
-// document takes (a journal's template), "csl" a CSL style for citeproc.
+// figures, and of drawings (TikZ), which LaTeX draws again with the
+// compile's engine ("engine" when another year's server compiled).
+// "referenceDoc" names a .docx of the project whose styles the document
+// takes (a journal's template), "csl" a CSL style for citeproc.
 //
 // A Markdown main file (.md, .markdown) compiles too: Pandoc makes a LaTeX
 // document of it (<name>.pandoc.tex, beside it so that its images and
@@ -774,9 +776,10 @@ class Session {
 		return missing;
 	}
 
-	run(args, cwd, program = 'latexmk') {
+	run(args, cwd, program = 'latexmk', extraEnv = {}) {
 		// Unwrapped transcripts, which the log viewer reads more reliably.
 		const env = {
+			...extraEnv,
 			PATH: process.env.PATH,
 			LANG: 'C.UTF-8',
 			max_print_line: '10000',
@@ -1002,8 +1005,27 @@ class Session {
 							: []),
 						...common,
 					];
+		// The Word export's filter draws figures (TikZ) as the compile
+		// did: with its engine, running programs if compiles may.
+		const compiledWith = (this.settings.get(mainFile) ?? '').split(' ')[0];
+		const engine = Object.hasOwn(ENGINE_ARGS, compiledWith)
+			? compiledWith
+			: Object.hasOwn(ENGINE_ARGS, options.engine)
+				? options.engine
+				: 'pdflatex';
+		const filterEnv = toDocx
+			? {
+					FEUILLET_ENGINE: engine,
+					...(shellEscape === 'full' ? { FEUILLET_SHELL_ESCAPE: '1' } : {}),
+				}
+			: {};
 		const started = Date.now();
-		let result = await this.run(argsFor(true), path.dirname(source), 'pandoc');
+		let result = await this.run(
+			argsFor(true),
+			path.dirname(source),
+			'pandoc',
+			filterEnv,
+		);
 		// A bibliography it cannot read: the citations stay as keys (the
 		// Word export's filter sees to that itself).
 		if (

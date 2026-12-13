@@ -12,9 +12,12 @@
 --   with biblatex, or a CSL style the project holds, citeproc writes them;
 -- - figures in PDF, EPS or SVG as PNG pictures (Ghostscript, Inkscape), as
 --   Word shows none of these, found as graphicx finds them: without their
---   extension, or in a \graphicspath folder.
+--   extension, or in a \graphicspath folder;
+-- - drawings (TikZ), which Pandoc leaves out, drawn again by LaTeX with the
+--   document's preamble, side by side as the PDF has them.
 --
--- A figure Pandoc could not read (a TikZ drawing) says so in its place.
+-- A figure still without a picture says so in its place, as a drawing
+-- LaTeX could not draw again.
 -- Warnings go to stderr as [WARNING] lines, which the editor counts. The
 -- filter runs as the compiles do, under the connection's uid.
 
@@ -112,6 +115,79 @@ readAux(job .. '.aux', 0)
 local compiled = next(labels) ~= nil or next(cites) ~= nil
 local main = read(input) or ''
 
+-- A line's code, before its comment (a % that no backslash escapes).
+local function codeOf(line)
+	local at = 1
+	while true do
+		local found = line:find('%', at, true)
+		if not found then return line end
+		local before = found - 1
+		while before >= 1 and line:sub(before, before) == '\\' do
+			before = before - 1
+		end
+		if (found - 1 - before) % 2 == 0 then return line:sub(1, found - 1) end
+		at = found + 1
+	end
+end
+
+local function uncommented(tex)
+	local lines = {}
+	for line in (tex .. '\n'):gmatch('([^\n]*)\n') do
+		lines[#lines + 1] = codeOf(line)
+	end
+	return table.concat(lines, '\n')
+end
+
+-- The main file's preamble as written, comments included: what comes
+-- before \begin{document}; nil without one.
+local function preambleOf(tex)
+	local start = 1
+	for line in (tex .. '\n'):gmatch('([^\n]*)\n') do
+		local at = codeOf(line):find('\\begin%s*{document}')
+		if at then return tex:sub(1, start + at - 2) end
+		start = start + #line + 1
+	end
+	return nil
+end
+
+-- The preamble's code, with the files it reads (\input, the project's own
+-- packages): where \graphicspath and natbib's options often are.
+local preamble = (function()
+	local parts, seen = {}, {}
+	local function visit(code, depth)
+		parts[#parts + 1] = code
+		if depth >= 4 then return end
+		local function open(name, extensions)
+			for _, extension in ipairs(extensions) do
+				local file = name .. extension
+				if not seen[file] and isFile(file) then
+					seen[file] = true
+					visit(uncommented(read(file) or ''), depth + 1)
+					return
+				end
+			end
+		end
+		for braced in code:gmatch('\\input%s*(%b{})') do
+			open(braced:sub(2, -2), { '', '.tex' })
+		end
+		for name in code:gmatch('\\input%s+([^%s{}\\]+)') do
+			open(name, { '', '.tex' })
+		end
+		for command, list in code:gmatch('\\(%a+)%s*%b[]%s*(%b{})') do
+			if command == 'usepackage' or command == 'RequirePackage' then
+				for name in list:sub(2, -2):gmatch('[^,%s]+') do open(name, { '.sty' }) end
+			end
+		end
+		for command, list in code:gmatch('\\(%a+)%s*(%b{})') do
+			if command == 'usepackage' or command == 'RequirePackage' then
+				for name in list:sub(2, -2):gmatch('[^,%s]+') do open(name, { '.sty' }) end
+			end
+		end
+	end
+	visit(uncommented(preambleOf(main) or main), 0)
+	return table.concat(parts, '\n')
+end)()
+
 -- Names as hyperref writes them, by language.
 local NAMES = {
 	en = {
@@ -125,6 +201,7 @@ local NAMES = {
 		listing = 'Listing',
 		caption = ':',
 		drawing = 'This figure could not be converted (a drawing, such as TikZ): see it in the PDF.',
+		sketch = 'This drawing could not be converted: see it in the PDF.',
 	},
 	fr = {
 		figure = 'figure', table = 'tableau', equation = 'équation',
@@ -137,6 +214,7 @@ local NAMES = {
 		listing = 'listing',
 		caption = '–',
 		drawing = 'Cette figure n’a pas pu être convertie (un dessin, par exemple TikZ) : voyez-la dans le PDF.',
+		sketch = 'Ce dessin n’a pas pu être converti : voyez-le dans le PDF.',
 	},
 	de = {
 		figure = 'Abbildung', table = 'Tabelle', equation = 'Gleichung',
@@ -145,6 +223,7 @@ local NAMES = {
 		theorem = 'Satz', lemma = 'Lemma', definition = 'Definition',
 		caption = ':',
 		drawing = 'Diese Abbildung konnte nicht umgewandelt werden (eine Zeichnung, etwa TikZ): siehe PDF.',
+		sketch = 'Diese Zeichnung konnte nicht umgewandelt werden: siehe PDF.',
 	},
 	es = {
 		figure = 'Figura', table = 'Cuadro', equation = 'Ecuación',
@@ -153,6 +232,7 @@ local NAMES = {
 		lemma = 'Lema', definition = 'Definición',
 		caption = ':',
 		drawing = 'Esta figura no se pudo convertir (un dibujo, como TikZ): véala en el PDF.',
+		sketch = 'Este dibujo no se pudo convertir: véalo en el PDF.',
 	},
 	it = {
 		figure = 'Figura', table = 'Tabella', equation = 'Equazione',
@@ -161,6 +241,7 @@ local NAMES = {
 		lemma = 'Lemma', definition = 'Definizione',
 		caption = ':',
 		drawing = 'Questa figura non è stata convertita (un disegno, come TikZ): vedila nel PDF.',
+		sketch = 'Questo disegno non è stato convertito: vedilo nel PDF.',
 	},
 	pt = {
 		figure = 'Figura', table = 'Tabela', equation = 'Equação',
@@ -169,6 +250,7 @@ local NAMES = {
 		lemma = 'Lema', definition = 'Definição',
 		caption = ':',
 		drawing = 'Esta figura não pôde ser convertida (um desenho, como TikZ): veja-a no PDF.',
+		sketch = 'Este desenho não pôde ser convertido: veja-o no PDF.',
 	},
 }
 local names = NAMES.en
@@ -240,6 +322,319 @@ local function hasPicture(blocks)
 	return found
 end
 
+-- Drawings (TikZ, PGF as matplotlib writes it, circuitikz, forest, LaTeX's
+-- picture), which Pandoc leaves out of figures: LaTeX draws them again,
+-- each on a page of its own (the preview package), in a document with the
+-- main file's preamble, with the compile's engine (FEUILLET_ENGINE, which
+-- server.js sets, as FEUILLET_SHELL_ESCAPE when compiles may run
+-- programs); Ghostscript makes PNG pictures of the pages. Pandoc reads the
+-- project again keeping what it does not convert (raw_tex), only to find
+-- where they were: Word's text is the first reading's, in which commands
+-- Pandoc does not know keep their text. That reading keeps \input as it
+-- is: the filter puts the files in their places itself.
+local DRAWINGS = {
+	'\\begin{tikzpicture}', '\\begin{pgfpicture}', '\\begin{circuitikz}',
+	'\\begin{tikzcd}', '\\begin{forest}', '\\begin{picture}',
+	'\\includestandalone',
+}
+local PNG = '\137PNG\r\n\26\n'
+local ENGINES = { pdflatex = 'pdflatex', latex = 'pdflatex', xelatex = 'xelatex', lualatex = 'lualatex' }
+local MACROS = path.join({ path.directory(PANDOC_SCRIPT_FILE or ''), 'docx-macros.tex' })
+
+local function drawingCode(block)
+	if block.t ~= 'RawBlock' or (block.format ~= 'latex' and block.format ~= 'tex') then
+		return nil
+	end
+	for _, opening in ipairs(DRAWINGS) do
+		if block.text:find(opening, 1, true) then return block.text end
+	end
+	return nil
+end
+
+-- A figure's blocks, out of their Divs (minipages, centering), as Word
+-- shows them one after the other.
+local function flat(blocks, out)
+	out = out or pandoc.List()
+	for _, block in ipairs(blocks) do
+		if block.t == 'Div' then flat(block.content, out) else out:insert(block) end
+	end
+	return out
+end
+
+-- Whether Word shows something of a block.
+local function shown(block)
+	if block.t == 'RawBlock' then return false end
+	if utils.stringify(block):find('%S') then return true end
+	local found = false
+	pandoc.Div({ block }):walk({
+		Image = function() found = true end,
+		Math = function() found = true end,
+	})
+	return found
+end
+
+local function figuresOf(document)
+	local found = pandoc.List()
+	document:walk({ Figure = function(figure) found:insert(figure) end })
+	return found
+end
+
+-- A file with the ones it reads (\input, \include) in their places, as
+-- Pandoc reads them, which keeps them as they are with raw_tex.
+local function expanded(tex, depth)
+	if depth > 8 then return tex end
+	local function file(name)
+		for _, candidate in ipairs({ name, name .. '.tex' }) do
+			if isFile(candidate) then return expanded(read(candidate) or '', depth + 1) end
+		end
+		return nil
+	end
+	local lines = {}
+	for line in (tex .. '\n'):gmatch('([^\n]*)\n') do
+		local code = codeOf(line)
+		local comment = line:sub(#code + 1)
+		code = code
+			:gsub('\\input%s*(%b{})', function(name) return file(name:sub(2, -2)) end)
+			:gsub('\\include%s*(%b{})', function(name) return file(name:sub(2, -2)) end)
+			:gsub('\\input%s+([%w%./_-]+)', file)
+		lines[#lines + 1] = code .. comment
+	end
+	return table.concat(lines, '\n')
+end
+
+-- The project read again, raw LaTeX kept; nil if Pandoc cannot.
+local function rawReading()
+	local source = (read(MACROS) or '') .. '\n' .. expanded(main, 0)
+	local ok, document = pcall(pandoc.read, source, 'latex+raw_tex')
+	return ok and document or nil
+end
+
+-- The drawings made into pictures: by their place in `codes`, {name = the
+-- name of their PNG in the mediabag} or {error = LaTeX's error}.
+local function draw(codes)
+	local made = {}
+	for index = 1, #codes do made[index] = { error = 'LaTeX did not draw it' } end
+	local head = preambleOf(main)
+	if not head then return made end
+	local engine = ENGINES[os.getenv('FEUILLET_ENGINE') or ''] or 'pdflatex'
+	pcall(pandoc.system.with_temporary_directory, 'feuillet-drawings', function(dir)
+		local lines = {
+			head,
+			'\\makeatletter\\@ifpackageloaded{preview}{}{\\usepackage[active,tightpage]{preview}}\\makeatother',
+			'\\setlength\\PreviewBorder{1pt}',
+			'\\begin{document}',
+		}
+		for index, code in ipairs(codes) do
+			lines[#lines + 1] = '\\typeout{feuillet-drawing-' .. index .. '}'
+			lines[#lines + 1] = '\\begin{preview}%\n' .. code .. '%\n\\end{preview}'
+		end
+		lines[#lines + 1] = '\\typeout{feuillet-drawing-end}'
+		lines[#lines + 1] = '\\end{document}'
+		local source = path.join({ dir, 'drawings.tex' })
+		local handle = io.open(source, 'wb')
+		if not handle then return end
+		handle:write(table.concat(lines, '\n'), '\n')
+		handle:close()
+		local args = { '-interaction=nonstopmode', '-output-directory=' .. dir }
+		if os.getenv('FEUILLET_SHELL_ESCAPE') == '1' then args[#args + 1] = '-shell-escape' end
+		args[#args + 1] = source
+		-- The folder TeX may read and write, besides the project's, where
+		-- the server lets it read only those (openin_any = p).
+		local environment = pandoc.system.environment()
+		environment.TEXMFOUTPUT = dir
+		-- Errors make LaTeX end in failure: the log says which drawing.
+		pcall(pandoc.system.with_environment, environment, function()
+			pcall(pandoc.pipe, engine, args, '')
+		end)
+		local log = read(path.join({ dir, 'drawings.log' })) or ''
+		local pdf = path.join({ dir, 'drawings.pdf' })
+		if not isFile(pdf) then return end
+		local pages = path.join({ dir, 'page-%d.png' })
+		if not pcall(pandoc.pipe, 'gs', {
+			'-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pngalpha', '-r200',
+			'-sOutputFile=' .. pages, pdf,
+		}, '') then
+			return
+		end
+		-- One page each, or the pages cannot be told apart.
+		local function page(number) return (pages:gsub('%%d', tostring(number))) end
+		if not isFile(page(#codes)) or isFile(page(#codes + 1)) then return end
+		for index = 1, #codes do
+			local from = log:find('feuillet-drawing-' .. index .. '\n', 1, true)
+			local to = log:find('feuillet-drawing-'
+				.. (index < #codes and tostring(index + 1) or 'end') .. '\n', 1, true)
+			local failure = from and to and log:sub(from, to):match('\n(! [^\n]*)')
+			local bytes = read(page(index))
+			if failure then
+				made[index] = { error = failure }
+			elseif from and to and bytes and bytes:sub(1, 8) == PNG then
+				local name = 'drawing-' .. index .. '.png'
+				pandoc.mediabag.insert(name, 'image/png', bytes)
+				-- Its width at 200 dpi, in centimetres.
+				made[index] = { name = name, width = string.unpack('>I4', bytes, 17) / 200 * 2.54 }
+			end
+		end
+	end)
+	return made
+end
+
+-- A figure's blocks, its drawings (Divs of the class drawing) in their
+-- places among them: the first reading's blocks, aligned with the
+-- second's. When they do not align, the drawings, then the text.
+local function withDrawings(own, raw, pictureOf)
+	local text = flat(own):filter(shown)
+	local merged, pictures = pandoc.List(), pandoc.List()
+	local next, aligned = 1, true
+	for _, block in ipairs(flat(raw)) do
+		if drawingCode(block) then
+			local picture = pictureOf()
+			merged:insert(picture)
+			pictures:insert(picture)
+		elseif shown(block) then
+			if text[next] then
+				merged:insert(text[next])
+				next = next + 1
+			else
+				aligned = false
+			end
+		end
+	end
+	if aligned and next > #text then return merged, pandoc.List() end
+	return pictures, text
+end
+
+-- The width Word's page leaves text, in centimetres, about: A4's and
+-- Letter's with their usual margins.
+local TEXT_WIDTH = 15
+
+-- A figure's drawings laid out as minipages and subfigures lay them out:
+-- each with the text after it (its subcaption) in the cell of a table,
+-- side by side as many as fit, in rows of the same length. Word makes a
+-- column of each block of a figure: the figure becomes one block.
+local function arranged(blocks)
+	local before, cells = pandoc.List(), pandoc.List()
+	for _, block in ipairs(blocks) do
+		if block.t == 'Div' and block.classes:includes('drawing') then
+			cells:insert({
+				blocks = pandoc.List(block.content),
+				-- A drawing that failed is a line of text.
+				width = tonumber(block.attributes.width) or 0,
+			})
+		elseif #cells > 0 then
+			cells[#cells].blocks:insert(block)
+		else
+			before:insert(block)
+		end
+	end
+	local widest = 0
+	for _, cell in ipairs(cells) do widest = math.max(widest, cell.width) end
+	local fit = math.max(1, math.floor(TEXT_WIDTH / math.max(widest, 0.5)))
+	local columns = math.ceil(#cells / math.ceil(#cells / fit))
+	if columns <= 1 then
+		for _, cell in ipairs(cells) do before:extend(cell.blocks) end
+		return before
+	end
+	local rows = pandoc.List()
+	for first = 1, #cells, columns do
+		local row = pandoc.List()
+		for at = first, first + columns - 1 do
+			row:insert(pandoc.Cell(cells[at] and cells[at].blocks or {}, pandoc.AlignCenter))
+		end
+		rows:insert(pandoc.Row(row))
+	end
+	local specs = pandoc.List()
+	for _ = 1, columns do specs:insert({ pandoc.AlignCenter, 1 / columns }) end
+	before:insert(pandoc.Table(
+		{ long = {} },
+		specs,
+		pandoc.TableHead(),
+		{ { attr = pandoc.Attr(), row_head_columns = 0, head = {}, body = rows } },
+		pandoc.TableFoot()
+	))
+	return before
+end
+
+-- Before captions are numbered: the figures Pandoc made without a picture,
+-- with their drawings.
+local function drawings(document)
+	local figures = figuresOf(document)
+	local bare = false
+	for _, figure in ipairs(figures) do
+		if not hasPicture(figure.content) then bare = true end
+	end
+	if not bare then return nil end
+	local reading = rawReading()
+	if not reading then return nil end
+	-- The same figure in both readings: by its label, else by its place.
+	local raws = figuresOf(reading)
+	local labelled = {}
+	for _, figure in ipairs(raws) do
+		if figure.identifier ~= '' then
+			labelled[figure.identifier] = labelled[figure.identifier] == nil and figure or false
+		end
+	end
+	local plans, codes = {}, pandoc.List()
+	for index, figure in ipairs(figures) do
+		if not hasPicture(figure.content) then
+			local raw = (figure.identifier ~= '' and labelled[figure.identifier]) or nil
+			if not raw and #raws == #figures then raw = raws[index] end
+			if raw then
+				local first = #codes + 1
+				for _, block in ipairs(flat(raw.content)) do
+					local code = drawingCode(block)
+					if code then codes:insert(code) end
+				end
+				if #codes >= first then
+					plans[index] = { raw = raw.content, first = first, last = #codes }
+				end
+			end
+		end
+	end
+	if #codes == 0 then return nil end
+	local made = draw(codes)
+	local index = 0
+	return document:walk({
+		Figure = function(figure)
+			index = index + 1
+			local plan = plans[index]
+			if not plan then return nil end
+			local any = false
+			for at = plan.first, plan.last do
+				if made[at].name then any = true end
+			end
+			local caption = utils.stringify(figure.caption.long)
+			-- None drawn: the figure says so (captions).
+			if not any then
+				warn('The drawings of a figure could not be converted: ' .. caption
+					.. ' (' .. made[plan.first].error .. ')')
+				return nil
+			end
+			local at = plan.first - 1
+			local blocks, text = withDrawings(figure.content, plan.raw, function()
+				at = at + 1
+				local result = made[at]
+				if result.name then
+					return pandoc.Div(
+						{ pandoc.Plain({ pandoc.Image({}, result.name, '', pandoc.Attr('', { 'drawing' })) }) },
+						pandoc.Attr('', { 'drawing' }, { width = string.format('%.2f', result.width) })
+					)
+				end
+				warn('A drawing could not be converted: ' .. caption .. ' (' .. result.error .. ')')
+				return pandoc.Div(
+					{ pandoc.Para({ pandoc.Emph({ pandoc.Str(names.sketch) }) }) },
+					pandoc.Attr('', { 'drawing' })
+				)
+			end)
+			blocks = arranged(blocks) .. text
+			-- A lone picture: Word's own figure.
+			local lone = #blocks == 1 and blocks[1].t == 'Plain' and #blocks[1].content == 1
+				and blocks[1].content[1].t == 'Image'
+			figure.content = lone and blocks or { pandoc.Div(blocks) }
+			return figure
+		end,
+	})
+end
+
 -- Top down, so that a figure is numbered before the ones inside it, which
 -- keep their captions (subfigures).
 local captions = {
@@ -267,14 +662,14 @@ local captions = {
 
 -- Pictures Word shows, found as graphicx finds them.
 local folders = { '' }
-local graphicspath = main:match('\\graphicspath%s*(%b{})')
+local graphicspath = preamble:match('\\graphicspath%s*(%b{})')
+	or main:match('\\graphicspath%s*(%b{})')
 if graphicspath then
 	for _, folder in ipairs(groups(graphicspath:sub(2, -2))) do
 		folders[#folders + 1] = folder
 	end
 end
 local EXTENSIONS = { '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg' }
-local PNG = '\137PNG\r\n\26\n'
 
 local function find(source)
 	local _, extension = path.split_extension(source)
@@ -333,6 +728,8 @@ end
 
 local references = {
 	Image = function(image)
+		-- A drawing, already a picture.
+		if image.classes:includes('drawing') then return nil end
 		local file = find(image.src)
 		if not file then return nil end
 		image.src = picture(file)
@@ -391,8 +788,12 @@ local references = {
 -- Citations as the document's style labels them.
 local natbibNumbers = false
 do
-	local options = main:match('\\usepackage%s*%[([^%]]*)%]%s*{natbib}') or ''
-	local style = main:match('\\setcitestyle%s*(%b{})') or ''
+	local options = preamble:match('\\usepackage%s*%[([^%]]*)%]%s*{natbib}')
+		or preamble:match('\\RequirePackage%s*%[([^%]]*)%]%s*{natbib}')
+		or ''
+	local style = preamble:match('\\setcitestyle%s*(%b{})')
+		or main:match('\\setcitestyle%s*(%b{})')
+		or ''
 	natbibNumbers = options:find('numbers') ~= nil
 		or options:find('super') ~= nil
 		or style:find('numbers') ~= nil
@@ -582,6 +983,7 @@ end
 
 return {
 	{ Meta = readMeta },
+	{ Pandoc = drawings },
 	captions,
 	references,
 	citations,

@@ -235,6 +235,60 @@ export function engineNeeded(
 	return either ? { engine: 'xelatex', because: either.because } : undefined;
 }
 
+/**
+ * The preamble of the document at `mainPath` and the project files it
+ * reads, without their comments: the main file up to \begin{document}, its
+ * \input files, and the project's own classes and packages (four levels
+ * deep). `read` gives a project file's text by its path (from /), or
+ * undefined.
+ */
+export function preambleSources(
+	mainText: string,
+	mainPath: string,
+	read: (path: string) => string | undefined,
+): string[] {
+	const sources: string[] = [];
+	const base = dirOf(normalize(mainPath));
+	const seen = new Set<string>([normalize(mainPath)]);
+	const visit = (text: string, depth: number) => {
+		sources.push(text);
+		if (depth >= 4) return;
+		const open = (name: string, extensions: string[]) => {
+			for (const extension of extensions) {
+				const path = normalize(`${base}${name}${extension}`);
+				if (seen.has(path)) return;
+				const found = read(path);
+				if (found !== undefined) {
+					seen.add(path);
+					visit(uncommented(found), depth + 1);
+					return;
+				}
+			}
+		};
+		for (const match of text.matchAll(
+			/\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g,
+		)) {
+			open(match[1].trim(), ['.cls']);
+		}
+		for (const match of text.matchAll(
+			/\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g,
+		)) {
+			for (const name of namesIn(match[1])) open(name, ['.sty']);
+		}
+		for (const match of text.matchAll(
+			/\\(?:input|include)(?![A-Za-z@])\s*(?:\{([^}]*)\}|([^\s{}\\]+))/g,
+		)) {
+			const name = (match[1] ?? match[2] ?? '').trim();
+			if (name) open(name, ['', '.tex']);
+		}
+	};
+	let main = uncommented(mainText);
+	const begin = main.indexOf('\\begin{document}');
+	if (begin !== -1) main = main.slice(0, begin);
+	visit(main, 0);
+	return sources;
+}
+
 // What pdfLaTeX says when a package needs LuaTeX, then XeTeX (or either).
 const LOG_NEEDS_LUA = [
 	/LuaTeX is required (?:for this package|to compile this document)/,

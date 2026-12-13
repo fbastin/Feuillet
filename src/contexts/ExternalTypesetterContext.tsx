@@ -52,7 +52,7 @@ import {
 	collectMarkdownMedia,
 	tidyPandocMarkdown,
 } from '../utils/markdownConversion';
-import { declaredLanguage } from '../utils/spellingUtils';
+import { documentLanguage } from '../utils/spellingUtils';
 import {
 	DOCX_MIME,
 	compilesElsewhere,
@@ -166,6 +166,24 @@ interface ExternalTypesetterProviderProps {
 	/** The open project, whose last output shows again when it opens. */
 	docUrl?: string;
 }
+
+// The main document's language, declared in its preamble or in a file the
+// preamble reads (\input{preamble}).
+const languageOf = (files: TypesetterFile[], mainFileName: string) => {
+	const decoder = new TextDecoder();
+	const byPath = new Map(
+		files.map((file) => [`/${file.path.replace(/^\/+/, '')}`, file.content]),
+	);
+	const mainPath = `/${mainFileName.replace(/^\/+/, '')}`;
+	const main = byPath.get(mainPath);
+	if (!main) return undefined;
+	return documentLanguage(decoder.decode(main), mainPath, (path) => {
+		const content = byPath.get(path);
+		return content && /\.(?:tex|ltx|sty|cls)$/i.test(path)
+			? decoder.decode(content)
+			: undefined;
+	});
+};
 
 const getBaseName = (filePath: string): string => {
 	const name = filePath.split('/').pop() || filePath;
@@ -673,14 +691,8 @@ export const ExternalTypesetterProvider: React.FC<
 			setIsExporting(true);
 			try {
 				const files = await loadFiles();
-				const main = files.find(
-					(file) =>
-						file.path.replace(/^\/+/, '') === mainFileName.replace(/^\/+/, ''),
-				);
 				// The document's language, for the citations and their title.
-				const language = main
-					? declaredLanguage(new TextDecoder().decode(main.content))
-					: undefined;
+				const language = languageOf(files, mainFileName);
 				const result = await genericTypesetterService.compile(providerId, {
 					mainFile: mainFileName,
 					format: 'markdown',
@@ -759,13 +771,7 @@ export const ExternalTypesetterProvider: React.FC<
 			setIsExporting(true);
 			try {
 				const files = await loadFiles();
-				const main = files.find(
-					(file) =>
-						file.path.replace(/^\/+/, '') === mainFileName.replace(/^\/+/, ''),
-				);
-				const language = main
-					? declaredLanguage(new TextDecoder().decode(main.content))
-					: undefined;
+				const language = languageOf(files, mainFileName);
 				const compiled = await genericTypesetterService.compile(providerId, {
 					mainFile: mainFileName,
 					format: 'pdf',
@@ -800,6 +806,10 @@ export const ExternalTypesetterProvider: React.FC<
 						action: 'pandoc',
 						to: 'docx',
 						...(language ? { lang: language } : {}),
+						// For the drawings, when another year's server compiled.
+						...(typeof options.engine === 'string'
+							? { engine: options.engine }
+							: {}),
 						...(template ? { referenceDoc: template } : {}),
 						...(style ? { csl: style } : {}),
 					},

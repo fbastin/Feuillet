@@ -532,15 +532,18 @@ document Word avec Pandoc, comme l'exportation de ColTex, et le télécharge :
   biblatex, ou si le projet contient un style `.csl`, les citations et les
   références sont mises en forme par Pandoc, dans ce style;
 - les figures en images, y compris celles en PDF, EPS ou SVG, que Word ne
-  montre pas, converties en PNG.
+  montre pas, converties en PNG;
+- les dessins (TikZ, PGF, circuitikz), que Pandoc laisse de côté : LaTeX
+  les redessine avec le préambule du document, et des dessins côte à côte
+  (minipages, sous-figures) le restent, chacun au-dessus de sa sous-légende.
 
 Si le projet contient un document Word (`.docx`), le seul ou celui dont le
 nom dit que c'est un modèle (`modele-revue.docx`, `template.docx`), le
 document en prend les styles : c'est ainsi qu'on suit le modèle Word d'une
-revue. Ce que Word ne peut pas contenir est laissé de côté, en particulier
-les dessins TikZ, dont la figure dit qu'elle n'a pas été convertie : le
-menu le signale, comme les erreurs de compilation, qui peuvent priver le
-document de numéros. La palette de commandes (**Ctrl+P**) offre aussi
+revue. Ce que Word ne peut pas contenir est laissé de côté (vos propres
+commandes LaTeX, par exemple), et un dessin que LaTeX n'a pas pu refaire le
+dit à sa place : le menu le signale, comme les erreurs de compilation, qui
+peuvent priver le document de numéros. La palette de commandes (**Ctrl+P**) offre aussi
 **Exporter en Word**.
 
 ### Markdown

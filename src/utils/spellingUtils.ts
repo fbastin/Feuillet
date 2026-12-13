@@ -1,5 +1,6 @@
 // src/utils/spellingUtils.ts
 import type { SpellingLanguage } from '../types/spelling';
+import { preambleSources } from './latexEngine';
 
 export interface SpellingWord {
 	from: number;
@@ -329,7 +330,9 @@ export function declaredLanguage(
 
 	const classOptions = /\\documentclass\s*\[([^\]]*)\]/.exec(text)?.[1];
 	const babelOptions =
-		/\\usepackage\s*\[([^\]]*)\]\s*\{[^}]*\bbabel\b[^}]*\}/.exec(text)?.[1];
+		/\\(?:usepackage|RequirePackage)\s*\[([^\]]*)\]\s*\{[^}]*\bbabel\b[^}]*\}/.exec(
+			text,
+		)?.[1];
 	const options = [classOptions, babelOptions]
 		.filter((list): list is string => list !== undefined)
 		.flatMap((list) => list.split(','))
@@ -343,6 +346,20 @@ export function declaredLanguage(
 		if (language !== undefined) return language;
 	}
 	return undefined;
+}
+
+/**
+ * The main language of the LaTeX document at `mainPath` (declaredLanguage),
+ * declared in its preamble or in a file the preamble reads (\input, the
+ * project's own packages). `read` gives a project file's text by its path
+ * (from /).
+ */
+export function documentLanguage(
+	mainText: string,
+	mainPath: string,
+	read: (path: string) => string | undefined,
+): SpellingLanguage | null | undefined {
+	return declaredLanguage(preambleSources(mainText, mainPath, read).join('\n'));
 }
 
 // Typst's language codes (ISO 639-1) with a dictionary here, besides

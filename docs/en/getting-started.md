@@ -494,14 +494,18 @@ to a Word document with Pandoc, as ColTex's export does, and downloads it:
   when the project holds a `.csl` style, Pandoc writes the citations and
   references, in that style;
 - figures as pictures, those in PDF, EPS or SVG too, which Word does not
-  show, converted to PNG.
+  show, converted to PNG;
+- drawings (TikZ, PGF, circuitikz), which Pandoc leaves out: LaTeX draws
+  them again with the document's preamble, and drawings side by side
+  (minipages, subfigures) stay so, each above its subcaption.
 
 When the project holds a Word document (`.docx`), the only one or the one
 whose name says it is a template (`journal-template.docx`), the document
 takes its styles: this is how to follow a journal's Word template. What
-Word cannot hold is left out, TikZ drawings in particular, whose figure
-says it was not converted: the menu says so, as it says when the compile
-had errors, which may leave numbers out. The command palette (**Ctrl+P**)
+Word cannot hold is left out (LaTeX commands of your own, for instance),
+and a drawing LaTeX could not draw again says so in its place: the menu
+says so, as it says when the compile had errors, which may leave numbers
+out. The command palette (**Ctrl+P**)
 has **Export to Word** too.
 
 ### Markdown

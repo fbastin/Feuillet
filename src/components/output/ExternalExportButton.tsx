@@ -579,7 +579,7 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 										),
 									wordMade.warnings > 0 &&
 										t(
-											'Check it: what Word cannot hold was left out (drawings such as TikZ, LaTeX commands of your own).',
+											'Check it: what Word cannot hold was left out (LaTeX commands of your own, drawings LaTeX could not redo).',
 										),
 								]
 									.filter(Boolean)

@@ -435,6 +435,78 @@ et \Cref{tab:res}. Selon \citet{knuth}, et d'autres \citep[voir][p.~3]{lamport}.
 		expect(xml).toContain('<m:oMath');
 	}, 180_000);
 
+	it('draws TikZ figures as pictures, each above its subcaption', async () => {
+		// The preamble and the figure in files of their own, as in projects.
+		const files = [
+			file(
+				'main.tex',
+				String.raw`\documentclass{article}
+\input{preamble}
+\begin{document}
+Voir la figure~\ref{fig:drapeaux}.
+\input{figures/drapeaux}
+\end{document}
+`,
+			),
+			file(
+				'preamble.tex',
+				String.raw`\usepackage[french]{babel}
+\usepackage{tikz}
+\definecolor{sapin}{RGB}{0,122,61}
+\tikzset{cadre/.style={draw=black!70}}
+`,
+			),
+			file(
+				'figures/drapeaux.tex',
+				String.raw`\begin{figure}
+\centering
+\begin{minipage}{0.48\textwidth}\centering
+\begin{tikzpicture}\fill[sapin] (0,0) rectangle (5.4,3);\draw[cadre] (0,0) rectangle (5.4,3);\end{tikzpicture}
+\par (a) Le vert.
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}\centering
+\begin{tikzpicture}[scale=2]\fill[red] (0,0) rectangle (2.7,1.5); % rouge
+\end{tikzpicture}
+\par (b) Le rouge.
+\end{minipage}
+\begin{minipage}{0.48\textwidth}\centering
+\begin{tikzpicture}\draw (0,0) circle (1); \inconnue\end{tikzpicture}
+\par (c) En erreur.
+\end{minipage}
+\caption{Des drapeaux.}\label{fig:drapeaux}
+\end{figure}
+`,
+			),
+		];
+		const [, word] = await askInTurn([
+			{ mainFile: 'main.tex', format: 'pdf', files },
+			{
+				mainFile: 'main.tex',
+				format: 'docx',
+				files: [],
+				manifest: files.map((entry) => ({ path: entry.path })),
+				options: { action: 'pandoc', to: 'docx', lang: 'fr' },
+			},
+		]);
+		expect(word.status).toBe(0);
+		const { text, xml, pictures } = await wordOf(word);
+		// Two drawn, in the PDF's order, each above its subcaption; the
+		// third, which LaTeX could not draw, said so in its place.
+		expect(pictures.filter((name) => name.endsWith('.png'))).toHaveLength(2);
+		expect(text).toMatch(
+			/\(a\) Le vert\.\n[\s\S]*\(b\) Le rouge\.\n[\s\S]*Ce dessin n’a pas pu être converti[\s\S]*\(c\) En erreur\./,
+		);
+		expect(text).not.toContain('Cette figure n’a pas pu');
+		expect(text).toContain('Figure 1 – Des drapeaux.');
+		expect(word.log).toMatch(
+			/\[WARNING\] A drawing could not be converted: .*Des drapeaux\. \(! Undefined control sequence\.\)/,
+		);
+		// Two by row, as the minipages: a table of two columns in the
+		// figure's own (Pandoc's, of one column).
+		expect(xml.match(/<w:tbl>/g)).toHaveLength(2);
+		expect(xml.match(/<w:gridCol /g)).toHaveLength(3);
+	}, 180_000);
+
 	it('makes a Word document even before any compile, citations as keys', async () => {
 		const reply = await ask({
 			mainFile: 'paper.tex',
