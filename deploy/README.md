@@ -680,10 +680,12 @@ so the container is bounded (`docker-compose.yml`; yours in
   closes, what its uid left in these temporary directories goes with its
   working tree, before another connection, perhaps of another account, gets
   the uid.
-- Pandoc, which converts projects to Markdown and Markdown files to LaTeX
-  (the export menu, the import dialog), runs as a compile does: under the
-  connection's uid, without network, within the same time limit, always on
-  the latest TeX Live's server.
+- Pandoc, which converts projects to Markdown or Word and Markdown files to
+  LaTeX (the export menu, the import dialog), runs as a compile does: under
+  the connection's uid, without network, within the same time limit, always
+  on the latest TeX Live's server. So do the Word export's filter
+  (server/texlive/docx.lua) and the Ghostscript and Inkscape it runs to draw
+  PDF, EPS and SVG figures.
 - latexmk never reads `latexmkrc` files from projects (they are Perl); its
   own rules make glossaries and nomenclatures. LuaLaTeX runs without its
   socket library.

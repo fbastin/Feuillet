@@ -479,6 +479,31 @@ biblatex `.bbl` in another format than arXiv's; compile errors. For the
 `.bbl` to be the one arXiv expects, choose **TeX Live 2025 (arXiv)** as the
 TeX Live version before exporting.
 
+### Word
+
+In the same menu, **Word (.docx)** compiles the project, then converts it
+to a Word document with Pandoc, as ColTex's export does, and downloads it:
+
+- the title, authors, date and abstract at the top, numbered sections,
+  editable tables, footnotes, and math as Word equations;
+- the numbers LaTeX gave in the PDF: figures, tables, equations and
+  references (`\ref`, `\eqref`, `\autoref`, `\cref`), in the document's
+  language ("Figure 1", "Table 2: …");
+- the bibliography as the document's BibTeX style writes it, and citations
+  as in the PDF (`[1]`, or "Knuth (1984)" with natbib). With biblatex, or
+  when the project holds a `.csl` style, Pandoc writes the citations and
+  references, in that style;
+- figures as pictures, those in PDF, EPS or SVG too, which Word does not
+  show, converted to PNG.
+
+When the project holds a Word document (`.docx`), the only one or the one
+whose name says it is a template (`journal-template.docx`), the document
+takes its styles: this is how to follow a journal's Word template. What
+Word cannot hold is left out, TikZ drawings in particular, whose figure
+says it was not converted: the menu says so, as it says when the compile
+had errors, which may leave numbers out. The command palette (**Ctrl+P**)
+has **Export to Word** too.
+
 ### Markdown
 
 In the same menu, **Markdown (.md)** converts the project to GitHub

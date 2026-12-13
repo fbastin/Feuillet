@@ -516,6 +516,33 @@ un `.bbl` de biblatex d'un autre format que celui d'arXiv; des erreurs de
 compilation. Pour que le `.bbl` soit celui qu'attend arXiv, choisissez
 **TeX Live 2025 (arXiv)** comme version de TeX Live avant l'exportation.
 
+### Word
+
+Dans le même menu, **Word (.docx)** compile le projet, puis le convertit en
+document Word avec Pandoc, comme l'exportation de ColTex, et le télécharge :
+
+- le titre, les auteurs, la date et le résumé en tête, les sections
+  numérotées, les tableaux modifiables, les notes, et les mathématiques en
+  équations Word;
+- les numéros que LaTeX a donnés dans le PDF : figures, tableaux, équations
+  et renvois (`\ref`, `\eqref`, `\autoref`, `\cref`), dans la langue du
+  document (« figure 1 », « Tableau 2 – … »);
+- la bibliographie telle que le style BibTeX du document l'écrit, et les
+  citations comme dans le PDF (`[1]`, ou « Knuth (1984) » avec natbib). Avec
+  biblatex, ou si le projet contient un style `.csl`, les citations et les
+  références sont mises en forme par Pandoc, dans ce style;
+- les figures en images, y compris celles en PDF, EPS ou SVG, que Word ne
+  montre pas, converties en PNG.
+
+Si le projet contient un document Word (`.docx`), le seul ou celui dont le
+nom dit que c'est un modèle (`modele-revue.docx`, `template.docx`), le
+document en prend les styles : c'est ainsi qu'on suit le modèle Word d'une
+revue. Ce que Word ne peut pas contenir est laissé de côté, en particulier
+les dessins TikZ, dont la figure dit qu'elle n'a pas été convertie : le
+menu le signale, comme les erreurs de compilation, qui peuvent priver le
+document de numéros. La palette de commandes (**Ctrl+P**) offre aussi
+**Exporter en Word**.
+
 ### Markdown
 
 Dans le même menu, **Markdown (.md)** convertit le projet en Markdown

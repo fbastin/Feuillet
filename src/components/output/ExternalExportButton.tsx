@@ -24,8 +24,11 @@ import type { ArxivPackage, ArxivWarning } from '../../utils/arxivPackage';
 import { getFilenameFromPath } from '../../utils/fileUtils';
 import { optionsWith } from '../../utils/projectCompileSettings';
 import { TEXLIVE_TYPESETTER_ID } from '../../utils/texliveTypesetter';
-import { EXPORT_MARKDOWN } from '../../utils/workspaceEvents';
-import type { MarkdownExportResult } from '../../contexts/ExternalTypesetterContext';
+import { EXPORT_MARKDOWN, EXPORT_WORD } from '../../utils/workspaceEvents';
+import type {
+	MarkdownExportResult,
+	WordExportResult,
+} from '../../contexts/ExternalTypesetterContext';
 import {
 	chooseLatexMainFile,
 	collectValues,
@@ -83,6 +86,7 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 		exportDocument,
 		exportArxivPackage,
 		exportMarkdown,
+		exportWord,
 	} = useExternalTypesetter();
 	const [arxivMade, setArxivMade] = useState<
 		(ArxivPackage & { fileName: string }) | null
@@ -92,6 +96,8 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 		null,
 	);
 	const [markdownBusy, setMarkdownBusy] = useState(false);
+	const [wordMade, setWordMade] = useState<WordExportResult | null>(null);
+	const [wordBusy, setWordBusy] = useState(false);
 	// arXiv needs the files TeX Live writes, which this server gives.
 	const offersArxiv = provider.id === TEXLIVE_TYPESETTER_ID;
 	const { selectedFileId, getFile, fileTree } = useFileTree();
@@ -235,6 +241,7 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 	const handleMarkdown = useCallback(async () => {
 		if (!effectiveMainFile) return;
 		setArxivMade(null);
+		setWordMade(null);
 		setMarkdownMade(null);
 		setMarkdownBusy(true);
 		try {
@@ -243,6 +250,21 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 			setMarkdownBusy(false);
 		}
 	}, [effectiveMainFile, provider.id, exportMarkdown]);
+
+	const handleWord = useCallback(async () => {
+		if (!effectiveMainFile) return;
+		setArxivMade(null);
+		setMarkdownMade(null);
+		setWordMade(null);
+		setWordBusy(true);
+		const { options } = collectValues(fields, readValue);
+		delete options[LOG_FIELD_KEY];
+		try {
+			setWordMade(await exportWord(provider.id, effectiveMainFile, options));
+		} finally {
+			setWordBusy(false);
+		}
+	}, [effectiveMainFile, fields, readValue, provider.id, exportWord]);
 
 	// Asked from elsewhere (the command palette): the menu shows how it went.
 	useEffect(() => {
@@ -255,10 +277,21 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 		return () => document.removeEventListener(EXPORT_MARKDOWN, run);
 	}, [offersArxiv, handleMarkdown]);
 
+	useEffect(() => {
+		if (!offersArxiv) return;
+		const run = () => {
+			setIsDropdownOpen(true);
+			void handleWord();
+		};
+		document.addEventListener(EXPORT_WORD, run);
+		return () => document.removeEventListener(EXPORT_WORD, run);
+	}, [offersArxiv, handleWord]);
+
 	const toggleDropdown = (e: React.MouseEvent) => {
 		e.stopPropagation();
 		setArxivMade(null);
 		setMarkdownMade(null);
+		setWordMade(null);
 		setIsDropdownOpen(!isDropdownOpen);
 	};
 
@@ -498,7 +531,63 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 							{markdownBusy ? t('Exporting...') : t('Markdown (.md)')}
 						</button>
 					)}
+					{offersArxiv && (
+						<button
+							type='button'
+							className='button secondary'
+							data-action='export-word'
+							onClick={() => void handleWord()}
+							disabled={isDisabled}
+							title={t(
+								'The project as a Word document, converted by Pandoc after a compile: numbered and cited as in the PDF, its figures as pictures, its maths as Word equations. A .docx template or a .csl style of the project is used.',
+							)}
+						>
+							<ExportIcon />
+							{wordBusy ? t('Exporting...') : t('Word (.docx)')}
+						</button>
+					)}
 				</div>
+
+				{wordMade && (
+					<div
+						className='ui-menu-section arxiv-made'
+						data-variant='control'
+						data-role={'error' in wordMade ? 'word-error' : 'word-made'}
+						role='status'
+					>
+						{'error' in wordMade ? (
+							<div>
+								{t('The project could not be converted to Word: {reason}', {
+									reason: wordMade.error,
+								})}
+							</div>
+						) : (
+							<div>
+								{[
+									t('{name} downloaded.', { name: wordMade.fileName }),
+									wordMade.template &&
+										t('Its styles are those of {template}.', {
+											template: wordMade.template,
+										}),
+									wordMade.style &&
+										t('Its citations follow {style}.', {
+											style: wordMade.style,
+										}),
+									!wordMade.compiled &&
+										t(
+											'The compile had errors: some numbers or references may be missing.',
+										),
+									wordMade.warnings > 0 &&
+										t(
+											'Check it: what Word cannot hold was left out (drawings such as TikZ, LaTeX commands of your own).',
+										),
+								]
+									.filter(Boolean)
+									.join(' ')}
+							</div>
+						)}
+					</div>
+				)}
 
 				{markdownMade && (
 					<div

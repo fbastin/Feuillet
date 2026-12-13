@@ -23,6 +23,7 @@ import { fileStoreService } from '../../services/FileStoreService';
 import type { EditorSidebarView } from '../../types/editor';
 import {
 	EXPORT_MARKDOWN,
+	EXPORT_WORD,
 	OPEN_SETTINGS,
 	OPEN_SIDEBAR_VIEW,
 	type OpenSidebarViewDetail,
@@ -349,6 +350,15 @@ export function editorCommands(
 			label: t('Export to Markdown'),
 			keywords: 'pandoc md download github',
 			run: () => announce(EXPORT_MARKDOWN),
+		},
+	);
+	add(
+		context.markdownExport && {
+			id: 'export-word',
+			group: groups.project,
+			label: t('Export to Word'),
+			keywords: 'pandoc docx download microsoft',
+			run: () => announce(EXPORT_WORD),
 		},
 	);
 	add({

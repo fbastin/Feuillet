@@ -32,6 +32,13 @@
 // compile, and always on this server, whatever year the project compiles
 // with.
 //
+// As ColTex's, "to": "docx" makes a Word document of the project's LaTeX,
+// through docx.lua, which reads what the last compile wrote beside the main
+// file (the .aux for the numbers, the .bbl for the bibliography as the
+// document's style writes it) and makes pictures of PDF, EPS and SVG
+// figures. "referenceDoc" names a .docx of the project whose styles the
+// document takes (a journal's template), "csl" a CSL style for citeproc.
+//
 // A Markdown main file (.md, .markdown) compiles too: Pandoc makes a LaTeX
 // document of it (<name>.pandoc.tex, beside it so that its images and
 // bibliography are found), its citations formatted by citeproc from the
@@ -226,6 +233,11 @@ const MAX_OUTPUT_DEPTH = 8;
 const MAX_OUTPUT_FILE_BYTES = 64 * 1024 * 1024;
 // A language as Pandoc takes it (BCP 47): fr, en-US, pt-BR.
 const PANDOC_LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+// The Word export's filter and the macros Pandoc reads first (docx.lua).
+const DOCX_FILTER = path.join(__dirname, 'docx.lua');
+const DOCX_MACROS = path.join(__dirname, 'docx-macros.tex');
+const DOCX_MIME =
+	'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 // The title of the references Pandoc writes out, in the document's language.
 const REFERENCES_TITLES = {
 	fr: 'Références',
@@ -915,14 +927,30 @@ class Session {
 		}
 	}
 
+	// A file of the project the Word export reads (a .docx template, a CSL
+	// style), as a path Pandoc opens; null when there is none such.
+	async projectFile(filePath, extension) {
+		if (typeof filePath !== 'string' || !filePath.toLowerCase().endsWith(extension)) {
+			return null;
+		}
+		try {
+			const { absolute } = this.resolve(filePath);
+			const stats = await fs.lstat(absolute);
+			return stats.isFile() ? absolute : null;
+		} catch {
+			return null;
+		}
+	}
+
 	// Markdown, as Overleaf's export and import: Pandoc converts the main
 	// file, LaTeX to GitHub Markdown (the citations written out from the
 	// project's bibliography, in the document's language) or Markdown to a
-	// LaTeX document. The result comes back as the reply's output; it is not
-	// left in the working tree.
+	// LaTeX document; or LaTeX to Word (docx.lua). The result comes back as
+	// the reply's output; it is not left in the working tree.
 	async convert(mainFile, options) {
 		const toLatex = options.to === 'latex';
-		const format = toLatex ? 'latex' : 'markdown';
+		const toDocx = options.to === 'docx';
+		const format = toLatex ? 'latex' : toDocx ? 'docx' : 'markdown';
 		const { absolute: source } = this.resolve(mainFile);
 		if (!(await exists(source))) {
 			return { status: 1, log: `Main file not found: ${mainFile}`, format };
@@ -934,17 +962,33 @@ class Session {
 		await this.makeDir(this.tmp);
 		const target = path.join(
 			this.tmp,
-			`pandoc-${crypto.randomUUID()}.${toLatex ? 'tex' : 'md'}`,
+			`pandoc-${crypto.randomUUID()}.${toLatex ? 'tex' : toDocx ? 'docx' : 'md'}`,
 		);
+		const referenceDoc = toDocx
+			? await this.projectFile(options.referenceDoc, '.docx')
+			: null;
+		const csl = toDocx ? await this.projectFile(options.csl, '.csl') : null;
 		const common = [
 			`--output=${target}`,
 			...(lang ? [`--metadata=lang:${lang}`] : []),
+			...(toDocx ? [DOCX_MACROS] : []),
 			path.basename(source),
 		];
 		const argsFor = (citations) =>
 			toLatex
 				? ['--from=markdown+autolink_bare_uris', '--to=latex', '--standalone', ...common]
-				: [
+				: toDocx
+					? [
+							'--from=latex',
+							'--to=docx',
+							'--number-sections',
+							`--lua-filter=${DOCX_FILTER}`,
+							`--metadata=reference-section-title:${referencesTitle(lang)}`,
+							...(referenceDoc ? [`--reference-doc=${referenceDoc}`] : []),
+							...(csl ? [`--metadata=csl:${csl}`] : []),
+							...common,
+						]
+					: [
 						'--from=latex',
 						// Markdown that reads as such: no HTML kept for what it
 						// cannot say (title pages, labels, figure layouts).
@@ -960,9 +1004,11 @@ class Session {
 					];
 		const started = Date.now();
 		let result = await this.run(argsFor(true), path.dirname(source), 'pandoc');
-		// A bibliography it cannot read: the citations stay as keys.
+		// A bibliography it cannot read: the citations stay as keys (the
+		// Word export's filter sees to that itself).
 		if (
 			!toLatex &&
+			!toDocx &&
 			result.status !== 0 &&
 			!result.timedOut &&
 			!result.stopped &&
@@ -1003,7 +1049,11 @@ class Session {
 				// Pandoc's warnings: what it left out.
 				log: result.output.trim(),
 				format,
-				mimeType: toLatex ? 'application/x-tex' : 'text/markdown',
+				mimeType: toLatex
+					? 'application/x-tex'
+					: toDocx
+						? DOCX_MIME
+						: 'text/markdown',
 				output: output.toString('base64'),
 			};
 		} finally {

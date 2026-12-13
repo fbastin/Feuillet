@@ -4779,5 +4779,14 @@
   "This is the oldest version kept: there is no version before it to go back to.": "C'est la plus ancienne version gardée : il n'y a pas de version avant elle à laquelle revenir.",
   "Changed since at the same places, these files were left as they are: {paths}.": "Modifiés depuis aux mêmes endroits, ces fichiers sont restés tels quels : {{paths}}.",
   "The changes of this version were undone; those made since are kept.": "Les modifications de cette version ont été annulées ; celles faites depuis sont conservées.",
-  "The files this version added are kept: {paths}. Delete them if they should go.": "Les fichiers ajoutés par cette version sont conservés : {{paths}}. Supprimez-les s'ils doivent disparaître."
+  "The files this version added are kept: {paths}. Delete them if they should go.": "Les fichiers ajoutés par cette version sont conservés : {{paths}}. Supprimez-les s'ils doivent disparaître.",
+  "Export to Word": "Exporter en Word",
+  "Word (.docx)": "Word (.docx)",
+  "Pandoc could not convert the project to Word.": "Pandoc n'a pas pu convertir le projet en Word.",
+  "The project as a Word document, converted by Pandoc after a compile: numbered and cited as in the PDF, its figures as pictures, its maths as Word equations. A .docx template or a .csl style of the project is used.": "Le projet en document Word, converti par Pandoc après une compilation : numéroté et cité comme dans le PDF, ses figures en images, ses maths en équations Word. Un modèle .docx ou un style .csl du projet est utilisé.",
+  "The project could not be converted to Word: {reason}": "Le projet n'a pas pu être converti en Word : {{reason}}",
+  "Its styles are those of {template}.": "Ses styles sont ceux de {{template}}.",
+  "Its citations follow {style}.": "Ses citations suivent {{style}}.",
+  "The compile had errors: some numbers or references may be missing.": "La compilation a eu des erreurs : des numéros ou des références peuvent manquer.",
+  "Check it: what Word cannot hold was left out (drawings such as TikZ, LaTeX commands of your own).": "Vérifiez-le : ce que Word ne peut pas contenir a été laissé de côté (dessins comme TikZ, vos propres commandes LaTeX)."
 }

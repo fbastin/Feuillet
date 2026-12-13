@@ -1,0 +1,9 @@
+% server/texlive/docx-macros.tex
+% Read by Pandoc before the main file for the Word export (server.js,
+% docx.lua): cleveref's references, which Pandoc reads as \ref or drops,
+% become \autoref, which docx.lua writes as « section 2 »; \Cref is marked,
+% to start with a capital.
+\newcommand{\cref}[1]{\autoref{#1}}
+\newcommand{\Cref}[1]{\autoref{Cref:#1}}
+\newcommand{\cpageref}[1]{}
+\newcommand{\Cpageref}[1]{}

@@ -4,6 +4,7 @@
 // Markdown with Pandoc on the TeX Live server (server/texlive/server.js), as
 // Overleaf's export and import: a project's LaTeX, its included files and
 // its citations, to GitHub Markdown; a Markdown file to a LaTeX document.
+// And Word, as ColTex's export (server/texlive/docx.lua).
 // And what assistants are told of a compile (server/collab/compile.js):
 // the warnings of LaTeX's last pass, not those latexmk's earlier passes
 // printed. The real server, run here, with this machine's Pandoc; skipped without,
@@ -323,6 +324,130 @@ As \textcite{knuth} shows in section~\ref{sec:intro}, and \ref{sec:none}.
 		expect(reply.output).toBeUndefined();
 		expect(reply.log).toContain('Pandoc could not make LaTeX of paper.md');
 	}, 120_000);
+
+	// As ColTex's Word export: numbers from the compile's .aux, the
+	// bibliography as the document's style writes it, PDF figures drawn.
+	const WORD = [
+		file(
+			'paper.tex',
+			String.raw`\documentclass{article}
+\usepackage[french]{babel}
+\usepackage{graphicx,amsmath,hyperref,cleveref}
+\usepackage{natbib}
+\graphicspath{{figures/}}
+\title{Méthodes de combinaison}
+\author{Marie Curie}
+\begin{document}
+\maketitle
+\begin{abstract}Un résumé.\end{abstract}
+\section{Introduction}\label{sec:intro}
+Voir la figure~\ref{fig:courbe}, l'équation~\eqref{eq:somme}, \cref{sec:res}
+et \Cref{tab:res}. Selon \citet{knuth}, et d'autres \citep[voir][p.~3]{lamport}.
+\begin{equation}\label{eq:somme}
+  x = \sum_{i=1}^n a_i
+\end{equation}
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.5\textwidth]{courbe}
+  \caption{Une courbe.}\label{fig:courbe}
+\end{figure}
+\section{Résultats}\label{sec:res}
+\begin{table}[ht]
+  \centering
+  \caption{Des résultats.}\label{tab:res}
+  \begin{tabular}{lr} A & 1 \\ B & 2 \end{tabular}
+\end{table}
+\begin{figure}[ht]
+  \centering
+  \rule{1cm}{1cm}
+  \caption{Un dessin.}
+\end{figure}
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
+`,
+		),
+		file(
+			'refs.bib',
+			'@book{knuth, author = {Donald E. Knuth}, title = {The TeXbook}, publisher = {Addison-Wesley}, year = {1984}}\n@book{lamport, author = {Leslie Lamport}, title = {LaTeX}, publisher = {Addison-Wesley}, year = {1994}}\n',
+		),
+		file(
+			'figures/courbe.tex',
+			String.raw`\documentclass{standalone}\begin{document}\rule{2cm}{1cm}\end{document}`,
+		),
+	];
+
+	// The text of a Word document's paragraphs, and its pictures.
+	const wordOf = async (reply: Record<string, any>) => {
+		const JSZip = require('jszip');
+		const zip = await JSZip.loadAsync(Buffer.from(reply.output, 'base64'));
+		const xml: string = await zip.file('word/document.xml').async('string');
+		const paragraphs = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)].map((match) =>
+			[...match[0].matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(''),
+		);
+		const pictures = Object.keys(zip.files).filter((name) => name.startsWith('word/media/'));
+		return { text: paragraphs.join('\n'), xml, pictures };
+	};
+
+	it('makes a Word document of a project, numbered and cited as its PDF', async () => {
+		// The figure as a PDF, as projects hold them.
+		const [figure] = await askInTurn([
+			{ mainFile: 'figures/courbe.tex', format: 'pdf', files: [WORD[2]] },
+		]);
+		expect(figure.status).toBe(0);
+		const files = [
+			...WORD.slice(0, 2),
+			{ path: 'figures/courbe.pdf', content: figure.output },
+		];
+		const [compiled, word] = await askInTurn([
+			{ mainFile: 'paper.tex', format: 'pdf', files },
+			// As the editor asks: the files it holds listed, so that the
+			// working tree keeps what the compile wrote.
+			{
+				mainFile: 'paper.tex',
+				format: 'docx',
+				files: [],
+				manifest: files.map((entry) => ({ path: entry.path })),
+				options: { action: 'pandoc', to: 'docx', lang: 'fr' },
+			},
+		]);
+		expect(compiled.mimeType).toBe('application/pdf');
+		expect(word.status).toBe(0);
+		expect(word.mimeType).toBe(
+			'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+		);
+		const { text, xml, pictures } = await wordOf(word);
+		expect(text).toContain('Méthodes de combinaison');
+		expect(text).toContain('Un résumé.');
+		// Numbers as LaTeX gave them, cleveref's names in French.
+		expect(text).toContain('Voir la figure\u00a01, l’équation\u00a0(1), section\u00a02');
+		expect(text).toContain('Tableau\u00a01');
+		// natbib's author-year citations, the list as plainnat wrote it.
+		expect(text).toContain('Selon Knuth (1984), et d’autres (voir Lamport, 1994, p.\u00a03).');
+		expect(text).toContain('Références');
+		expect(text).toMatch(/Donald\u00a0E\. Knuth\. The TeXbook/);
+		expect(text).toContain('Figure\u00a01 – Une courbe.');
+		// The PDF figure as a picture Word shows; the drawing said not converted.
+		expect(pictures.some((name) => name.endsWith('.png'))).toBe(true);
+		expect(text).toContain('Cette figure n’a pas pu être convertie');
+		expect(word.log).toMatch(/\[WARNING\] A figure could not be converted: Figure\u00a02 – Un dessin/);
+		// The labelled equation, numbered, as a Word equation.
+		expect(xml).toContain('<m:oMath');
+	}, 180_000);
+
+	it('makes a Word document even before any compile, citations as keys', async () => {
+		const reply = await ask({
+			mainFile: 'paper.tex',
+			format: 'docx',
+			files: WORD.slice(0, 2),
+			options: { action: 'pandoc', to: 'docx', lang: 'fr' },
+		});
+		expect(reply.status).toBe(0);
+		const { text } = await wordOf(reply);
+		expect(text).toContain('Introduction');
+		// citeproc from the .bib, as there is no .bbl yet.
+		expect(text).toContain('Knuth');
+	}, 60_000);
 
 	it('says why it cannot convert', async () => {
 		const missing = await ask({

@@ -4779,5 +4779,14 @@
   "This is the oldest version kept: there is no version before it to go back to.": "This is the oldest version kept: there is no version before it to go back to.",
   "Changed since at the same places, these files were left as they are: {paths}.": "Changed since at the same places, these files were left as they are: {{paths}}.",
   "The changes of this version were undone; those made since are kept.": "The changes of this version were undone; those made since are kept.",
-  "The files this version added are kept: {paths}. Delete them if they should go.": "The files this version added are kept: {{paths}}. Delete them if they should go."
+  "The files this version added are kept: {paths}. Delete them if they should go.": "The files this version added are kept: {{paths}}. Delete them if they should go.",
+  "Export to Word": "Export to Word",
+  "Word (.docx)": "Word (.docx)",
+  "Pandoc could not convert the project to Word.": "Pandoc could not convert the project to Word.",
+  "The project as a Word document, converted by Pandoc after a compile: numbered and cited as in the PDF, its figures as pictures, its maths as Word equations. A .docx template or a .csl style of the project is used.": "The project as a Word document, converted by Pandoc after a compile: numbered and cited as in the PDF, its figures as pictures, its maths as Word equations. A .docx template or a .csl style of the project is used.",
+  "The project could not be converted to Word: {reason}": "The project could not be converted to Word: {{reason}}",
+  "Its styles are those of {template}.": "Its styles are those of {{template}}.",
+  "Its citations follow {style}.": "Its citations follow {{style}}.",
+  "The compile had errors: some numbers or references may be missing.": "The compile had errors: some numbers or references may be missing.",
+  "Check it: what Word cannot hold was left out (drawings such as TikZ, LaTeX commands of your own).": "Check it: what Word cannot hold was left out (drawings such as TikZ, LaTeX commands of your own)."
 }

@@ -53,6 +53,13 @@ import {
 	tidyPandocMarkdown,
 } from '../utils/markdownConversion';
 import { declaredLanguage } from '../utils/spellingUtils';
+import {
+	DOCX_MIME,
+	compilesElsewhere,
+	isConversionInput,
+	wordStyle,
+	wordTemplate,
+} from '../utils/wordExport';
 import { toBytes } from '../utils/fileUtils';
 import { cleanBytes } from '../utils/fileCommentUtils';
 import { FEUILLET_STY_PATH, loadFeuilletSty } from '../utils/feuilletPackage';
@@ -123,10 +130,32 @@ interface ExternalTypesetterContextType {
 		providerId: string,
 		mainFileName: string,
 	) => Promise<MarkdownExportResult>;
+	/**
+	 * Compiles, then makes a Word document of the project with Pandoc, as
+	 * ColTex's export, numbered and cited as the PDF, and downloads it.
+	 */
+	exportWord: (
+		providerId: string,
+		mainFileName: string,
+		options?: Record<string, string | number | boolean>,
+	) => Promise<WordExportResult>;
 }
 
 export type MarkdownExportResult =
 	| { fileName: string; images: number; warnings: number }
+	| { error: string };
+
+export type WordExportResult =
+	| {
+			fileName: string;
+			warnings: number;
+			/** Whether the compile went without errors. */
+			compiled: boolean;
+			/** The project's .docx whose styles it took. */
+			template?: string;
+			/** The project's CSL style its citations follow. */
+			style?: string;
+	  }
 	| { error: string };
 
 export const ExternalTypesetterContext =
@@ -719,6 +748,91 @@ export const ExternalTypesetterProvider: React.FC<
 		[loadFiles, projectKey],
 	);
 
+	// The compile first: the conversion reads the numbers it wrote in the
+	// .aux, and the bibliography of its .bbl (server/texlive/docx.lua).
+	const exportWord = useCallback(
+		async (
+			providerId: string,
+			mainFileName: string,
+			options: Record<string, string | number | boolean> = {},
+		): Promise<WordExportResult> => {
+			setIsExporting(true);
+			try {
+				const files = await loadFiles();
+				const main = files.find(
+					(file) =>
+						file.path.replace(/^\/+/, '') === mainFileName.replace(/^\/+/, ''),
+				);
+				const language = main
+					? declaredLanguage(new TextDecoder().decode(main.content))
+					: undefined;
+				const compiled = await genericTypesetterService.compile(providerId, {
+					mainFile: mainFileName,
+					format: 'pdf',
+					files,
+					cacheScope: projectKey || undefined,
+					options: { ...options, export: true },
+				});
+				setCompileLog(compiled.log);
+				const listed = outputFilesOf(compiled.artifacts);
+				setOutputFiles(listed);
+				// Another year's server compiled: what it wrote comes along.
+				const written = [];
+				if (compilesElsewhere(options.version)) {
+					for (const file of listed) {
+						if (!isConversionInput(file.path)) continue;
+						const content = await genericTypesetterService.fetchOutputFile(
+							providerId,
+							file.path,
+						);
+						if (content) written.push({ path: file.path, content });
+					}
+				}
+				const paths = files.map((file) => file.path);
+				const template = wordTemplate(paths);
+				const style = wordStyle(paths);
+				const result = await genericTypesetterService.compile(providerId, {
+					mainFile: mainFileName,
+					format: 'docx',
+					files: [...files, ...written],
+					cacheScope: projectKey || undefined,
+					options: {
+						action: 'pandoc',
+						to: 'docx',
+						...(language ? { lang: language } : {}),
+						...(template ? { referenceDoc: template } : {}),
+						...(style ? { csl: style } : {}),
+					},
+				});
+				if (result.status !== 0 || !result.output) {
+					return {
+						error:
+							result.log.trim() ||
+							t('Pandoc could not convert the project to Word.'),
+					};
+				}
+				const fileName = `${mainFileParts(mainFileName).job}.docx`;
+				downloadFile(result.output, fileName, DOCX_MIME);
+				return {
+					fileName,
+					warnings: result.log
+						.split('\n')
+						.filter((line) => /^\[WARNING\]/.test(line)).length,
+					compiled: compiled.status === 0,
+					template,
+					style,
+				};
+			} catch (error) {
+				return {
+					error: error instanceof Error ? error.message : String(error),
+				};
+			} finally {
+				setIsExporting(false);
+			}
+		},
+		[loadFiles, projectKey],
+	);
+
 	const downloadOutputFile = useCallback(
 		async (providerId: string, path: string): Promise<boolean> => {
 			const content = await genericTypesetterService.fetchOutputFile(
@@ -778,6 +892,7 @@ export const ExternalTypesetterProvider: React.FC<
 				downloadOutputFile,
 				exportArxivPackage,
 				exportMarkdown,
+				exportWord,
 			}}
 		>
 			{children}

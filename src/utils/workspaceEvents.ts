@@ -11,3 +11,6 @@ export const OPEN_SETTINGS = 'open-settings';
 
 /** Exports the project to Markdown (ExternalExportButton listens). */
 export const EXPORT_MARKDOWN = 'export-markdown';
+
+/** Exports the project to Word (ExternalExportButton listens). */
+export const EXPORT_WORD = 'export-word';
