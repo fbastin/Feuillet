@@ -35,18 +35,19 @@ jobs:
         with:
           node-version: 24.13.1
 
+      # TinyTeX, a small TeX Live, with what the checks compile.
       - name: Set up TeX Live
-        uses: teatimeguest/setup-texlive-action@v3
-        with:
-          packages: |
-            scheme-basic
-            latexmk
-            glossaries
-            mfirstuc
-            xfor
-            datatool
-            tracklang
-            etoolbox
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://yihui.org/tinytex/install-bin-windows.bat -OutFile install-tinytex.bat
+          .\install-tinytex.bat
+          $bin = Get-ChildItem "$env:APPDATA\TinyTeX\bin" -Directory | Select-Object -First 1
+          $env:PATH = "$($bin.FullName);$env:PATH"
+          $bin.FullName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          tlmgr install latexmk glossaries mfirstuc xfor datatool tracklang etoolbox
+          if ($LASTEXITCODE -ne 0) { throw 'tlmgr failed' }
+          pdftex --version | Select-Object -First 1
+          latexmk --version | Select-Object -First 2
 
       - name: Write the site's local-texlive folder
         shell: bash
