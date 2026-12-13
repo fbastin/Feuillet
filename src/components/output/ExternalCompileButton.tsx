@@ -358,6 +358,8 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 	);
 
 	const handleCompile = useCallback(async () => {
+		// What the editor shows, not only what it saved: as Ctrl+Enter.
+		await saveOpenDocuments();
 		await runCompile(true);
 	}, [runCompile]);
 

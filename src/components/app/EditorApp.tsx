@@ -87,6 +87,7 @@ import { compilerWhileOffline } from '../../utils/offlineCompiler';
 import FooterLinks from '../common/FooterLinks';
 import ServiceStatusBanner from '../common/ServiceStatusBanner';
 import QuotaBanner from '../common/QuotaBanner';
+import UpdateBanner from '../common/UpdateBanner';
 import { OPEN_SHARE_DIALOG_EVENT } from '../collab/CollaboratorsPanel';
 
 const moduleLog = createNamedLogger('EditorApp');
@@ -814,6 +815,7 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 			{isOfflineMode && !hideOfflineBanner && <OfflineBanner />}
 			<ServiceStatusBanner />
 			<QuotaBanner />
+			<UpdateBanner />
 			{isGuestUser(user) && (
 				<GuestUpgradeBanner
 					onOpenUpgradeModal={() => setShowGuestUpgradeModal(true)}

@@ -1,7 +1,8 @@
 // src/settings/registerOfflineSettings.ts
-import { useEffect, useRef } from 'react';
+import { createElement, useEffect, useRef } from 'react';
 
 import { t } from '@/i18n';
+import OfflineInstallPanel from '../components/settings/OfflineInstallPanel';
 import { useSettings } from '../hooks/useSettings';
 
 export function useRegisterOfflineSettings() {
@@ -32,6 +33,19 @@ export function useRegisterOfflineSettings() {
 
 		const initialHideOfflineBanner =
 			(batchedSettings['offline-hide-banner'] as boolean) ?? false;
+
+		// What this browser keeps for offline work, installed with consent.
+		registerSetting({
+			id: 'offline-install',
+			category: t('Connectivity'),
+			subcategory: t('Offline Mode'),
+			type: 'custom',
+			label: t('Working offline in this browser'),
+			defaultValue: null,
+			strictDefaultValue: true,
+			liveUpdate: true,
+			render: () => createElement(OfflineInstallPanel),
+		});
 
 		registerSetting({
 			id: 'offline-force-app-offline',

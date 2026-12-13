@@ -449,29 +449,52 @@ answer; when they cannot load their format, the log says so.
 
 ### Offline
 
-Feuillet opens without a connection in a browser where you have used it
-before, and so do your projects: they are kept in the browser. You write as
-usual; your changes stay in that browser and go to your collaborators once
-you are connected again. Live collaboration, signing in with two-factor
+Your projects are kept in the browser: you write in them without a
+connection as usual, and your changes go to your collaborators once you are
+connected again. Live collaboration, signing in with two-factor
 authentication and what goes through the server (Word export, Git, GitHub)
 wait for the connection.
+
+For Feuillet itself to open without a connection, install it in the
+browser, while connected: Feuillet keeps nothing without your consent.
+**Settings**, **Connectivity**, **Offline Mode**, **Install** downloads its
+files (about 24 MB); the browser may ask you to allow storing them
+persistently, so that it does not clear them when space runs short. An
+installed Feuillet updates with each new version.
 
 Offline, a project that compiles on TeX Live compiles in the browser
 (BusyTeX, TeX Live 2026), with the same engine; the footer then reads
 **LaTeX (offline, in the browser)**. Back online, it compiles on TeX Live
 again. Nothing changes for your collaborators.
 
-For that, prepare the browser once, while connected: in the compile menu
-(the arrow next to the compile button), **Prepare offline compiling**
-downloads the browser compiler and its packages (about 230 MB with TeX Live
-Recommended, the default **BusyTeX preloaded bundle** of the compile
-settings), then compiles the project once
-in the browser, which downloads the packages it lacks (`babel`'s French, for
-instance). The menu then shows **Ready to compile offline**. The compiler
-and its packages serve all your projects; the test compile, this project
-only: do it again for each project you will need offline, and after adding
-a package to it. A project that was not prepared still tries to compile
-offline; when that fails, the log says why.
+**Prepare offline compiling**, in the compile menu (the arrow next to the
+compile button), first says what it will download, and waits for your
+consent:
+
+- Feuillet itself, unless it is installed already;
+- BusyTeX, the compiler that runs in the browser (about 45 MB), with its
+  packages (about 200 MB with TeX Live Recommended, the default **BusyTeX
+  preloaded bundle** of the compile settings);
+- the packages this project needs besides (`babel`'s French, for instance),
+  through a test compile in the browser.
+
+The menu then shows **Ready to compile offline**. BusyTeX and its packages
+serve all your projects; the test compile, this project only: do it again
+for each project you will need offline, and after adding a package to it. A
+project that was not prepared still tries to compile offline; when that
+fails, the log says why.
+
+If TeX Live is installed on your computer, Feuillet can use it instead of
+BusyTeX: run Feuillet's compile server on it (next section). It answers
+offline too: the projects compile with it, and preparing offline compiling
+then installs only Feuillet itself.
+
+Everything is removed in the same place: **Settings**, **Connectivity**,
+**Offline Mode**, **Uninstall** for Feuillet, **Remove** for BusyTeX and its
+packages. Your projects stay in the browser.
+
+When a new version of Feuillet is published, the open tabs say so:
+**Reload** saves the open documents, then opens the new version.
 
 ### Compiling with your own TeX Live
 

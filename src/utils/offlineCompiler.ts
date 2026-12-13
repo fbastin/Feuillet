@@ -7,6 +7,9 @@
 // BusyTeX's bundle does not hold (babel's French…), which a compile in the
 // browser downloads into the project's cache: while online, the TeX Live
 // compile menu prepares both (OfflineCompileItem).
+//
+// A TeX Live server run on this computer (docs: « Compiling with your own
+// TeX Live ») still answers offline: its projects compile with it.
 import { typesetterRegistryService } from '../services/TypesetterRegistryService';
 import type { TypesetterProvider } from '../types/compilation';
 import type { ProjectMetadata } from '../types/documents';
@@ -14,6 +17,29 @@ import type { LaTeXEngine } from '../types/latex';
 import { BROWSER_LATEX_COMPILER_ID } from './browserCompilerMigration';
 import { projectEngineNeed } from './projectEngine';
 import { TEXLIVE_TYPESETTER_ID } from './texliveTypesetter';
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+/** Whether a compile server runs on this computer, so answers offline. */
+export function isLocalCompileServer(
+	provider: TypesetterProvider | undefined,
+): boolean {
+	const url = provider?.transport?.url;
+	if (!url) return false;
+	try {
+		const { hostname } = new URL(url);
+		return LOCAL_HOSTS.has(hostname) || hostname.endsWith('.localhost');
+	} catch {
+		return false;
+	}
+}
+
+/** The TeX Live server compiles on this computer: it is the one offline. */
+export function compilesOnThisComputer(): boolean {
+	return isLocalCompileServer(
+		typesetterRegistryService.get(TEXLIVE_TYPESETTER_ID),
+	);
+}
 
 /** Whether a project compiles on TeX Live, so in the browser offline. */
 export function compilesInBrowserOffline(
@@ -25,7 +51,9 @@ export function compilesInBrowserOffline(
 		metadata?.type ?? 'latex',
 		metadata?.compilerId,
 	);
-	return provider?.id === TEXLIVE_TYPESETTER_ID;
+	return (
+		provider?.id === TEXLIVE_TYPESETTER_ID && !isLocalCompileServer(provider)
+	);
 }
 
 /** The compiler to use: the browser's in place of TeX Live, offline. */
@@ -33,7 +61,13 @@ export function compilerWhileOffline(
 	provider: TypesetterProvider | undefined,
 	offline: boolean,
 ): TypesetterProvider | undefined {
-	if (!offline || provider?.id !== TEXLIVE_TYPESETTER_ID) return provider;
+	if (
+		!offline ||
+		provider?.id !== TEXLIVE_TYPESETTER_ID ||
+		isLocalCompileServer(provider)
+	) {
+		return provider;
+	}
 	return typesetterRegistryService.get(BROWSER_LATEX_COMPILER_ID) ?? provider;
 }
 
@@ -88,6 +122,11 @@ const prepared = (): Record<string, number> => {
 /** Whether this browser compiled the project for offline (OfflineCompileItem). */
 export function isPreparedOffline(projectId: string | undefined): boolean {
 	return !!projectId && typeof prepared()[projectId] === 'number';
+}
+
+/** No project is prepared any more: BusyTeX was removed. */
+export function forgetPreparedOffline(): void {
+	localStorage.removeItem(PREPARED_KEY);
 }
 
 export function markPreparedOffline(projectId: string): void {

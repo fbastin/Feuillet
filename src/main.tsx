@@ -25,9 +25,11 @@ import { createNamedLogger } from '@/logging';
 import './i18n';
 import App from './App';
 import { accountPreferencesService } from './services/AccountPreferencesService';
+import { appUpdateService } from './services/AppUpdateService';
 import { authService } from './services/AuthService';
 import { moveEnginesToBusyTeX } from './utils/browserEngineMigration';
 import { isMobileUserAgent } from './utils/browserUtils';
+import { markServiceWorkerRegistered } from './utils/serviceWorkerState';
 import { FORCED_DEFAULTS_KEY } from './utils/userDataUtils';
 import { applyStoredViewport } from './utils/viewportUtils';
 
@@ -85,13 +87,18 @@ async function clearExistingServiceWorkers() {
 	}
 }
 
-// Register service worker for offline support (only in HTTP mode)
+// Register the service worker (public/sw.js), in HTTPS mode: it keeps
+// nothing until the person installs Feuillet for offline work, and tells the
+// tabs when a newer version is published (AppUpdateService).
 const isHttpsMode =
 	window.location.protocol === 'https:' &&
 	window.location.hostname !== 'localhost';
 
 const enableServiceWorkerForHttps = true; // Set to false to disable SW in HTTPS mode
-const enableServiceWorkerForHttp = false; // Set to false to disable SW in HTTP mode
+// Over HTTP, for trying it on this computer only: localStorage
+// 'feuillet-sw-http' set to 'on' (http://localhost is a secure context).
+const enableServiceWorkerForHttp =
+	localStorage.getItem('feuillet-sw-http') === 'on';
 const clearServiceWorkerOnLoad = false; // Set to true to clear existing SWs on load
 
 if (
@@ -124,13 +131,8 @@ if (
 				'Service worker registered successfully:',
 				registration.scope,
 			);
-
-			if (registration.active) {
-				registration.active.postMessage({
-					type: 'CACHE_URLS',
-					urls: [`${BASE_PATH}/assets/images/feuillet-192.png`],
-				});
-			}
+			markServiceWorkerRegistered();
+			appUpdateService.start(registration);
 		} catch (error) {
 			moduleLog.error('Service worker registration failed:', error);
 		}

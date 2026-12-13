@@ -135,9 +135,26 @@ embed {
 }
 
 /* A note in the menu wraps at the menu's width, not widens it. */
-.latex-dropdown [data-role="offline-compile-note"] {
+.latex-dropdown [data-role="offline-compile-note"],
+.external-dropdown [data-role="offline-compile-consent"] {
 	max-width: var(--dropdown-width);
 	white-space: normal;
+}
+
+.external-dropdown [data-role="offline-compile-consent"] {
+	padding: var(--space-sm);
+	border-radius: var(--pico-border-radius);
+	background: var(--pico-card-sectioning-background-color);
+}
+
+.external-dropdown [data-role="offline-compile-consent"] ul {
+	margin: 0;
+	padding-left: 1.2em;
+}
+
+.external-dropdown [data-role="offline-compile-consent"] li {
+	list-style: disc;
+	margin-bottom: 0;
 }
 
 .header-compile-button {

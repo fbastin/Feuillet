@@ -1,6 +1,10 @@
 // src/extensions/texlyre-busytex/BusyTeXService.ts
 import { nanoid } from 'nanoid';
-import { isPackageCached, deletePackageCache } from 'texlyre-busytex';
+import {
+	clearAllPackageCache,
+	deletePackageCache,
+	isPackageCached,
+} from 'texlyre-busytex';
 import type { TexliveRemoteFile } from 'texlyre-busytex';
 
 import { createNamedLogger } from '@/logging';
@@ -192,6 +196,12 @@ class BusyTeXService {
 		const url = BUSYTEX_BUNDLE_URLS[bundleId];
 		if (!url) return false;
 		return isPackageCached(url);
+	}
+
+	/** Removes every bundle's packages from this browser (IndexedDB). */
+	async removeAllPackages(): Promise<void> {
+		busyTeXEngine.terminate();
+		await clearAllPackageCache();
 	}
 
 	async deleteBundle(bundleId: string): Promise<void> {

@@ -485,12 +485,18 @@ pas à charger leur format, le journal le dit.
 
 ### Hors ligne
 
-Feuillet s'ouvre sans connexion dans un navigateur où vous l'avez déjà
-utilisé, et vos projets aussi : ils sont gardés dans le navigateur. Vous y
-écrivez comme d'habitude; vos modifications restent dans ce navigateur et
-partent vers vos collaborateurs au retour de la connexion. La collaboration
-en direct, la connexion avec double authentification et ce qui passe par le
-serveur (export Word, Git, GitHub) attendent la connexion.
+Vos projets sont gardés dans le navigateur : vous y écrivez sans connexion
+comme d'habitude, et vos modifications partent vers vos collaborateurs au
+retour de la connexion. La collaboration en direct, la connexion avec double
+authentification et ce qui passe par le serveur (export Word, Git, GitHub)
+attendent la connexion.
+
+Pour que Feuillet lui-même s'ouvre sans connexion, il faut l'installer dans
+le navigateur, connecté : Feuillet ne garde rien sans votre accord.
+**Paramètres**, **Connectivité**, **Mode hors ligne**, **Installer**
+télécharge ses fichiers (environ 24 Mo); le navigateur peut vous demander
+d'autoriser leur stockage persistant, pour ne pas les effacer quand l'espace
+manque. Feuillet installé se met à jour à chaque nouvelle version.
 
 Hors ligne, un projet qui se compile sur TeX Live se compile dans le
 navigateur (BusyTeX, TeX Live 2026), avec le même moteur; le pied de page
@@ -498,18 +504,36 @@ affiche alors **LaTeX (hors ligne, dans le navigateur)**. De retour en
 ligne, il se compile de nouveau sur TeX Live. Rien ne change pour vos
 collaborateurs.
 
-Il faut, pour cela, préparer le navigateur une fois, connecté : dans le menu
-de compilation (la flèche à côté du bouton de compilation), **Préparer la
-compilation hors ligne** télécharge le compilateur du navigateur et ses
-paquets (environ 230 Mo avec TeX Live Recommended, le **Paquet préchargé
-BusyTeX** par défaut des paramètres de compilation), puis compile le projet une fois dans le navigateur, ce qui
-télécharge les paquets qui lui manquent (le français de `babel`, par
-exemple). Le menu affiche ensuite **Prêt pour la compilation hors ligne**.
-Le compilateur et ses paquets valent pour tous vos projets; la compilation
-d'essai, pour ce projet seulement : refaites-la pour chaque projet dont vous
-aurez besoin hors ligne, et après y avoir ajouté un paquet. Un projet non
-préparé essaie quand même de se compiler hors ligne; si cela échoue, le
-journal dit pourquoi.
+**Préparer la compilation hors ligne**, dans le menu de compilation (la
+flèche à côté du bouton de compilation), dit d'abord ce qu'il téléchargera,
+et attend votre accord :
+
+- Feuillet lui-même, s'il n'est pas encore installé;
+- BusyTeX, le compilateur qui s'exécute dans le navigateur (environ 45 Mo),
+  avec ses paquets (environ 200 Mo avec TeX Live Recommended, le **Paquet
+  préchargé BusyTeX** par défaut des paramètres de compilation);
+- les paquets dont ce projet a besoin en plus (le français de `babel`, par
+  exemple), par une compilation d'essai dans le navigateur.
+
+Le menu affiche ensuite **Prêt pour la compilation hors ligne**. BusyTeX et
+ses paquets valent pour tous vos projets; la compilation d'essai, pour ce
+projet seulement : refaites-la pour chaque projet dont vous aurez besoin
+hors ligne, et après y avoir ajouté un paquet. Un projet non préparé essaie
+quand même de se compiler hors ligne; si cela échoue, le journal dit
+pourquoi.
+
+Si TeX Live est installé sur votre ordinateur, Feuillet peut s'en servir au
+lieu de BusyTeX : lancez-y le serveur de compilation de Feuillet (section
+suivante). Il répond aussi hors ligne : les projets s'y compilent, et
+préparer la compilation hors ligne n'installe alors que Feuillet lui-même.
+
+Tout se retire au même endroit : **Paramètres**, **Connectivité**, **Mode
+hors ligne**, **Désinstaller** pour Feuillet, **Retirer** pour BusyTeX et
+ses paquets. Vos projets restent dans le navigateur.
+
+Quand une nouvelle version de Feuillet est publiée, les onglets ouverts le
+disent : **Recharger** enregistre les documents ouverts, puis ouvre la
+nouvelle version.
 
 ### Compiler avec votre propre TeX Live
 

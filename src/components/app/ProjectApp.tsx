@@ -71,6 +71,7 @@ import { FolderOpenIcon, NewProjectIcon } from '../common/Icons';
 import FooterLinks from '../common/FooterLinks';
 import ServiceStatusBanner from '../common/ServiceStatusBanner';
 import QuotaBanner from '../common/QuotaBanner';
+import UpdateBanner from '../common/UpdateBanner';
 
 const moduleLog = createNamedLogger('ProjectApp');
 
@@ -804,6 +805,7 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 			)}
 			<ServiceStatusBanner />
 			<QuotaBanner />
+			<UpdateBanner />
 			<header data-role='projects'>
 				<div className='header-left ui-actions'>
 					<h1>{t('All Projects')}</h1>

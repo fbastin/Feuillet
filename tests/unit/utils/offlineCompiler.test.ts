@@ -29,6 +29,8 @@ import {
 	browserEngineFor,
 	compilerWhileOffline,
 	compilesInBrowserOffline,
+	forgetPreparedOffline,
+	isLocalCompileServer,
 	isPreparedOffline,
 	markPreparedOffline,
 	offlineBundle,
@@ -80,6 +82,24 @@ describe('compiling offline in the browser', () => {
 		).toBe(false);
 	});
 
+	it('keeps a TeX Live server of this computer offline', () => {
+		const at = (url: string) =>
+			({
+				...texlive,
+				transport: { type: 'websocket', url },
+			}) as unknown as TypesetterProvider;
+		expect(isLocalCompileServer(at('ws://127.0.0.1:7045/'))).toBe(true);
+		expect(isLocalCompileServer(at('ws://localhost:7045/'))).toBe(true);
+		expect(isLocalCompileServer(at('ws://[::1]:7045/'))).toBe(true);
+		expect(isLocalCompileServer(at('wss://feuillet.example.org/texlive/'))).toBe(
+			false,
+		);
+		expect(isLocalCompileServer(texlive)).toBe(false);
+		expect(compilerWhileOffline(at('ws://127.0.0.1:7045/'), true)).toEqual(
+			at('ws://127.0.0.1:7045/'),
+		);
+	});
+
 	it('remembers the projects this browser prepared', () => {
 		localStorage.removeItem('feuillet-offline-prepared');
 		expect(isPreparedOffline('p1')).toBe(false);
@@ -87,6 +107,8 @@ describe('compiling offline in the browser', () => {
 		expect(isPreparedOffline('p1')).toBe(true);
 		expect(isPreparedOffline('p2')).toBe(false);
 		expect(isPreparedOffline(undefined)).toBe(false);
+		forgetPreparedOffline();
+		expect(isPreparedOffline('p1')).toBe(false);
 		localStorage.setItem('feuillet-offline-prepared', 'not json');
 		expect(isPreparedOffline('p1')).toBe(false);
 	});

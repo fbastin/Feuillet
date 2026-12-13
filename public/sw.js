@@ -17,28 +17,74 @@ const AIRGAP_ALLOWED_PROTOCOLS = [
 ];
 // *** End automatic generation ***
 
+// Replaced by the build (scripts/offlineBuild.ts): the build's id, and the
+// files Feuillet needs offline, as [address, bytes].
+const BUILD_ID = 'dev';
+const PRECACHE = [];
+
+// This browser keeps Feuillet's files only once the person installed it
+// for offline work (Settings, Connectivity, Offline Mode, or « Prepare
+// offline compiling » in the compile menu). Until then this worker keeps
+// nothing and lets requests through. Installed, it keeps:
+// - APP_CACHE: this build's files, whose names carry a hash of their
+//   content, so that serving them from here never serves an older version;
+//   index.html is always asked of the server first, while online. The
+//   previous build's stays, for the tabs still open on it;
+// - FILES_CACHE: the site's other files it loads (fonts, the tools of
+//   /core/), asked of the server first too, without BusyTeX's .data
+//   packages, which BusyTeX keeps itself;
+// - META_CACHE: that it is installed.
+// Uninstalling removes them all.
+const APP_PREFIX = 'feuillet-app-';
+const APP_CACHE = APP_PREFIX + BUILD_ID;
+const FILES_CACHE = 'feuillet-files';
+const META_CACHE = 'feuillet-offline';
+const LEGACY_PREFIX = 'texlyre-v';
+
 let airgapExternalRequests = false;
 let forceOfflineMode = false;
 
-function networkFetch(request) {
+function networkFetch(request, init) {
   if (forceOfflineMode) {
     return Promise.reject(new TypeError('Force offline mode'));
   }
 
-  return fetch(request);
+  return fetch(request, init);
 }
 
-console.log('[ServiceWorker] Service Worker loading with base path:', BASE_PATH);
-
 const APP_SHELL_URL = new URL(BASE_PATH + 'index.html', self.location.origin).href;
+const INSTALLED_URL = new URL(BASE_PATH + '__feuillet/offline-installed', self.location.origin).href;
 
-const STATIC_ASSETS = [
-  APP_SHELL_URL
-];
+// A file of the build: /assets/name-<8 characters of hash>.ext
+const HASHED_ASSET = new RegExp(
+  '^' + BASE_PATH.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + 'assets/[^/]+-[A-Za-z0-9_-]{8}\\.[a-z0-9]+$'
+);
 
 const CACHE_MAX_AGE = {
   [FONTS_CACHE_NAME]: 60 * 60 * 24 * 365 * 1000,
 };
+
+// Whether Feuillet is installed: known once read, then kept up to date.
+let installedKnown;
+let installedRead;
+
+function isInstalled() {
+  if (installedKnown !== undefined) return Promise.resolve(installedKnown);
+  if (!installedRead) {
+    installedRead = caches
+      .open(META_CACHE)
+      .then((cache) => cache.match(INSTALLED_URL))
+      .then((response) => {
+        installedKnown = Boolean(response);
+        return installedKnown;
+      })
+      .catch(() => false)
+      .finally(() => {
+        installedRead = undefined;
+      });
+  }
+  return installedRead;
+}
 
 const SHARE_TARGET_DB = 'texlyre-share-target';
 const SHARE_TARGET_STORE = 'pending-shares';
@@ -138,54 +184,107 @@ function blockedByAirgapResponse(request) {
   });
 }
 
+/** A file of an earlier build with the same address, hence content. */
+async function fromOtherBuild(url) {
+  const names = await caches.keys();
+  for (const name of names) {
+    if (!name.startsWith(APP_PREFIX) || name === APP_CACHE) continue;
+    const cached = await (await caches.open(name)).match(url);
+    if (cached) return cached;
+  }
+  return undefined;
+}
+
+/**
+ * Puts this build's files in APP_CACHE: those of an earlier build whose
+ * address did not change are copied, the others downloaded. Throws when
+ * some could not be downloaded, after trying them all.
+ */
+async function precache(report) {
+  const cache = await caches.open(APP_CACHE);
+  const total = PRECACHE.reduce((sum, [, bytes]) => sum + bytes, 0);
+  const queue = PRECACHE.slice();
+  let done = 0;
+  let failed = 0;
+
+  async function next() {
+    while (queue.length > 0) {
+      const [path, bytes] = queue.shift();
+      const url = new URL(path, self.location.origin).href;
+      try {
+        if (!(await cache.match(url))) {
+          const earlier = HASHED_ASSET.test(path) ? await fromOtherBuild(url) : undefined;
+          if (earlier) {
+            await cache.put(url, earlier);
+          } else {
+            const response = await networkFetch(url, { cache: 'no-cache' });
+            if (response.ok) await cache.put(url, response);
+            else if (response.status !== 404) failed += 1;
+          }
+        }
+      } catch (error) {
+        failed += 1;
+      }
+      done += bytes;
+      if (report) report(done, total);
+    }
+  }
+
+  await Promise.all([next(), next(), next(), next()]);
+  if (failed > 0) {
+    throw new Error(`${failed} files could not be downloaded`);
+  }
+}
+
+async function uninstall() {
+  installedKnown = false;
+  const names = await caches.keys();
+  await Promise.all(
+    names
+      .filter((name) =>
+        name.startsWith(APP_PREFIX) ||
+        name.startsWith(LEGACY_PREFIX) ||
+        name === FILES_CACHE ||
+        name === META_CACHE ||
+        name === FONTS_CACHE_NAME
+      )
+      .map((name) => caches.delete(name))
+  );
+}
+
 self.addEventListener('install', (event) => {
-  console.log('[ServiceWorker] Installing service worker');
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => {
-        console.log('[ServiceWorker] Caching static assets:', STATIC_ASSETS);
-        return Promise.all(
-          STATIC_ASSETS.map(async (url) => {
-            try {
-              const response = await networkFetch(url);
-              if (response.ok) {
-                await cache.put(url, response);
-                console.log('[ServiceWorker] Successfully cached:', url);
-              } else {
-                console.warn('Failed to fetch for caching:', url, response.status);
-              }
-            } catch (error) {
-              console.error('Error caching asset:', url, error);
-            }
-          })
-        );
-      })
-      .then(() => {
-        console.log('[ServiceWorker] Static assets cached successfully');
-        return self.skipWaiting();
-      })
-      .catch((error) => {
-        console.error('Error during cache setup:', error);
-      })
+    (async () => {
+      // Installed: this build's files first, or this worker waits for the
+      // next try, and the installed version keeps serving offline.
+      if (await isInstalled()) await precache();
+      await self.skipWaiting();
+    })()
   );
 });
 
 self.addEventListener('activate', (event) => {
-  console.log('[ServiceWorker] Activating service worker');
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME && cacheName !== FONTS_CACHE_NAME) {
-            console.log('[ServiceWorker] Deleting old cache:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
+    (async () => {
+      const installed = await isInstalled();
+      const names = await caches.keys();
+      const earlierBuilds = names.filter(
+        (name) => name.startsWith(APP_PREFIX) && name !== APP_CACHE
       );
-    }).then(() => {
-      console.log('[ServiceWorker] Service worker activated');
-      return self.clients.claim();
-    })
+      // Caches are listed in the order they were made.
+      const previous = installed ? earlierBuilds[earlierBuilds.length - 1] : undefined;
+      const kept = new Set(
+        installed ? [APP_CACHE, previous, FILES_CACHE, META_CACHE, FONTS_CACHE_NAME] : []
+      );
+      await Promise.all(
+        names.filter((name) => !kept.has(name)).map((name) => caches.delete(name))
+      );
+      await self.clients.claim();
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of clients) {
+        client.postMessage({ type: 'FEUILLET_BUILD', build: BUILD_ID });
+      }
+    })()
   );
 });
 
@@ -201,12 +300,10 @@ async function getCachedWithExpiry(cacheName, request, maxAge) {
   if (cachedTime) {
     const age = Date.now() - parseInt(cachedTime, 10);
     if (!forceOfflineMode && navigator.onLine && age > maxAge) {
-      console.log('[ServiceWorker] Cache expired and online, fetching fresh:', request.url);
       return null;
     }
   }
 
-  console.log('[ServiceWorker] Serving from cache:', request.url);
   return cached;
 }
 
@@ -222,7 +319,90 @@ async function cacheWithExpiry(cacheName, request, response) {
   });
 
   await cache.put(request, modifiedResponse);
-  console.log('[ServiceWorker] Cached with timestamp:', request.url);
+}
+
+/** Where a request's file is kept, or null when it is not. */
+function cacheFor(request, url) {
+  if (url.origin === self.location.origin) {
+    const path = url.pathname;
+    if (!path.startsWith(BASE_PATH)) return null;
+    const relative = path.slice(BASE_PATH.length);
+    if (HASHED_ASSET.test(path)) return APP_CACHE;
+    // BusyTeX keeps its packages itself (IndexedDB).
+    if (relative.startsWith('core/') && relative.endsWith('.data')) return null;
+    if (/^(assets|core|badges)\//.test(relative)) return FILES_CACHE;
+    // The site's own files at its root (manifest.json, icons…), not the
+    // servers' addresses (collab/, texlive/, .well-known/, docs).
+    if (/^[^/]+\.[a-z0-9]+$/i.test(relative) && relative !== 'sw.js') {
+      return FILES_CACHE;
+    }
+    return null;
+  }
+
+  if (
+    isAllowedAirgapProtocol(url.protocol) &&
+    isAllowedAirgapHost(url.hostname) &&
+    // TeX Live packages BusyTeX fetches go to the project's cache.
+    !/^texlive[0-9]*\./.test(url.hostname)
+  ) {
+    return FILES_CACHE;
+  }
+  return null;
+}
+
+async function fromCaches(request) {
+  return (await caches.match(request)) || (await caches.match(request.url));
+}
+
+async function keep(cacheName, request, response) {
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response);
+  } catch (error) {
+    console.warn('[ServiceWorker] Could not keep', request.url, error);
+  }
+}
+
+async function respond(event, cacheName) {
+  const request = event.request;
+
+  // Not installed, the forced offline mode included: the server, as
+  // without this worker (the app itself behaves as offline).
+  if (!(await isInstalled())) {
+    return fetch(request);
+  }
+
+  if (forceOfflineMode) {
+    const cached = request.mode === 'navigate'
+      ? await caches.match(APP_SHELL_URL)
+      : await fromCaches(request);
+    if (cached) return cached;
+    throw new Error('Resource not available offline');
+  }
+
+  // A build's file never changes: from here when it is here.
+  if (cacheName === APP_CACHE) {
+    const cached = await caches.match(request.url);
+    if (cached) return cached;
+  }
+
+  try {
+    const response = await networkFetch(request);
+    // index.html stays as this build installed it: a newer one, already
+    // published, comes with the next worker, with its files.
+    if (cacheName && request.mode !== 'navigate' && response.status === 200 && response.type !== 'opaque') {
+      event.waitUntil(keep(cacheName, request, response.clone()));
+    }
+    return response;
+  } catch (error) {
+    if (request.mode === 'navigate') {
+      const shell = await caches.match(APP_SHELL_URL);
+      if (shell) return shell;
+    }
+    const cached = await fromCaches(request);
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 self.addEventListener('fetch', (event) => {
@@ -231,20 +411,11 @@ self.addEventListener('fetch', (event) => {
   if (airgapExternalRequests && isBlockedByAirgap(event.request)) {
     event.respondWith(
       (async () => {
-        const cachedResponse =
-          await caches.match(event.request) ||
-          await caches.match(event.request.url);
-
-        if (cachedResponse) {
-          console.log('[ServiceWorker] Serving air-gap blocked resource from cache:', event.request.url);
-          return cachedResponse;
-        }
-
-        console.warn('[ServiceWorker] Blocked request by air-gap mode:', event.request.url);
+        const cachedResponse = await fromCaches(event.request);
+        if (cachedResponse) return cachedResponse;
         return blockedByAirgapResponse(event.request);
       })()
     );
-
     return;
   }
 
@@ -253,147 +424,147 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
-    event.respondWith(
-      getCachedWithExpiry(FONTS_CACHE_NAME, event.request, CACHE_MAX_AGE[FONTS_CACHE_NAME])
-        .then(async (cached) => {
-          if (cached) {
-            return cached;
-          }
-
-          try {
-            const response = await networkFetch(event.request);
-            if (response.ok) {
-              await cacheWithExpiry(FONTS_CACHE_NAME, event.request, response.clone());
-            }
-            return response;
-          } catch (error) {
-            console.error('[ServiceWorker] Fetch failed for fonts:', error);
-            const fallbackCached = await caches.match(event.request);
-            if (fallbackCached) {
-              return fallbackCached;
-            }
-            throw error;
-          }
-        })
-    );
-    return;
-  }
-
   if (event.request.method !== 'GET') {
     return;
   }
 
-  // The collaboration server (/collab/) answers live; file contents it
-  // returns are already stored by the app, so they are not cached here.
-  const isCollaborationRequest =
-    url.origin === self.location.origin &&
-    url.pathname.startsWith(`${BASE_PATH}collab/`);
-
-  const isSameOriginAppResource =
-    url.origin === self.location.origin &&
-    url.pathname.startsWith(BASE_PATH) &&
-    !isCollaborationRequest;
-
-  const isAllowedExternalResource =
-    url.origin !== self.location.origin &&
-    isAllowedAirgapProtocol(url.protocol) &&
-    isAllowedAirgapHost(url.hostname);
-
-  if (!isSameOriginAppResource && !isAllowedExternalResource) {
+  // Not installed: nothing is kept, the browser asks the server itself.
+  if (installedKnown === false) {
     return;
   }
 
-  event.respondWith(
-    (async () => {
-      const cachedResponse =
-        await caches.match(event.request) ||
-        await caches.match(event.request.url);
-
-      if (forceOfflineMode) {
-        if (cachedResponse) {
-          console.log('[ServiceWorker] Serving from cache in force offline mode:', event.request.url);
-          return cachedResponse;
+  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
+    event.respondWith(
+      (async () => {
+        if (!(await isInstalled())) return fetch(event.request);
+        const cached = await getCachedWithExpiry(
+          FONTS_CACHE_NAME,
+          event.request,
+          CACHE_MAX_AGE[FONTS_CACHE_NAME]
+        );
+        if (cached) return cached;
+        try {
+          const response = await networkFetch(event.request);
+          if (response.ok) {
+            await cacheWithExpiry(FONTS_CACHE_NAME, event.request, response.clone());
+          }
+          return response;
+        } catch (error) {
+          const fallbackCached = await caches.match(event.request);
+          if (fallbackCached) return fallbackCached;
+          throw error;
         }
+      })()
+    );
+    return;
+  }
 
-        if (event.request.mode === 'navigate') {
-          console.log('[ServiceWorker] Serving index.html for navigation in force offline mode');
-          return caches.match(APP_SHELL_URL);
-        }
+  const cacheName = cacheFor(event.request, url);
+  if (!cacheName && event.request.mode !== 'navigate') {
+    return;
+  }
 
-        throw new Error('Resource not available offline');
-      }
-
-      try {
-        const response = await networkFetch(event.request);
-
-        if (response.status === 200 && response.type !== 'error') {
-          const responseClone = response.clone();
-
-          event.waitUntil(
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                console.log('[ServiceWorker] Caching resource:', event.request.url);
-                return cache.put(event.request, responseClone);
-              })
-              .catch((error) => {
-                console.warn('[ServiceWorker] Failed to cache resource:', event.request.url, error);
-              })
-          );
-        }
-
-        return response;
-      } catch (error) {
-        if (cachedResponse) {
-          console.log('[ServiceWorker] Serving from cache:', event.request.url);
-          return cachedResponse;
-        }
-
-        if (event.request.mode === 'navigate') {
-          console.log('[ServiceWorker] Serving index.html for navigation');
-          return caches.match(APP_SHELL_URL);
-        }
-
-        throw new Error('Resource not available offline');
-      }
-    })()
-  );
+  event.respondWith(respond(event, cacheName));
 });
 
+function reply(event, message) {
+  const port = event.ports && event.ports[0];
+  if (port) port.postMessage(message);
+}
+
+/** Keeps the given files of the site (BusyTeX's), for an installed Feuillet. */
+async function keepFiles(urls, report) {
+  const cache = await caches.open(FILES_CACHE);
+  let failed = 0;
+  let done = 0;
+  for (const address of urls) {
+    const url = new URL(address, self.location.origin).href;
+    try {
+      const response = await networkFetch(url, { cache: 'no-cache' });
+      if (response.ok) await cache.put(url, response);
+      else failed += 1;
+    } catch (error) {
+      failed += 1;
+    }
+    done += 1;
+    if (report) report(done, urls.length);
+  }
+  if (failed > 0) throw new Error(`${failed} files could not be downloaded`);
+}
+
+async function hasFiles(urls) {
+  const cache = await caches.open(FILES_CACHE);
+  for (const address of urls) {
+    const url = new URL(address, self.location.origin).href;
+    if (!(await cache.match(url))) return false;
+  }
+  return true;
+}
+
+async function forgetFiles(prefix) {
+  const cache = await caches.open(FILES_CACHE);
+  const start = new URL(prefix, self.location.origin).href;
+  const requests = await cache.keys();
+  await Promise.all(
+    requests
+      .filter((request) => request.url.startsWith(start))
+      .map((request) => cache.delete(request))
+  );
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SET_FORCE_OFFLINE_MODE') {
-    forceOfflineMode = event.data.enabled === true;
-    console.log('[ServiceWorker] Force offline mode:', forceOfflineMode);
+  const data = event.data || {};
+
+  if (data.type === 'SET_FORCE_OFFLINE_MODE') {
+    forceOfflineMode = data.enabled === true;
     return;
   }
 
-  if (event.data && event.data.type === 'SET_AIRGAP_EXTERNAL_REQUESTS') {
-    airgapExternalRequests = event.data.enabled === true;
-    console.log('[ServiceWorker] Air-gap external requests:', airgapExternalRequests);
+  if (data.type === 'SET_AIRGAP_EXTERNAL_REQUESTS') {
+    airgapExternalRequests = data.enabled === true;
     return;
   }
 
-  if (event.data && event.data.type === 'CACHE_URLS') {
-    event.waitUntil(
-      caches.open(CACHE_NAME)
-        .then((cache) => {
-          console.log('[ServiceWorker] Manually caching URLs:', event.data.urls);
-          return Promise.all(
-            event.data.urls.map(async (url) => {
-              try {
-                const response = await networkFetch(url);
-                if (response.ok) {
-                  await cache.put(url, response);
-                  console.log('[ServiceWorker] Successfully cached via message:', url);
-                } else {
-                  console.warn('Failed to fetch for message caching:', url, response.status);
-                }
-              } catch (error) {
-                console.error('Error caching URL via message:', url, error);
-              }
-            })
-          );
+  const progress = (done, total) => reply(event, { progress: { done, total } });
+  const work = {
+    FEUILLET_OFFLINE_STATUS: async () => ({
+      build: BUILD_ID,
+      installed: await isInstalled(),
+      bytes: PRECACHE.reduce((sum, [, bytes]) => sum + bytes, 0),
+    }),
+    FEUILLET_OFFLINE_INSTALL: async () => {
+      const meta = await caches.open(META_CACHE);
+      await meta.put(
+        INSTALLED_URL,
+        new Response(JSON.stringify({ since: Date.now() }), {
+          headers: { 'Content-Type': 'application/json' },
         })
-    );
-  }
+      );
+      installedKnown = true;
+      await precache(progress);
+      return { installed: true };
+    },
+    FEUILLET_OFFLINE_UNINSTALL: async () => {
+      await uninstall();
+      return { installed: false };
+    },
+    FEUILLET_KEEP_FILES: async () => {
+      if (!(await isInstalled())) throw new Error('Feuillet is not installed');
+      await keepFiles(data.urls || [], progress);
+      return { kept: true };
+    },
+    FEUILLET_HAS_FILES: async () => ({ kept: await hasFiles(data.urls || []) }),
+    FEUILLET_FORGET_FILES: async () => {
+      await forgetFiles(data.prefix);
+      return { forgotten: true };
+    },
+  }[data.type];
+
+  if (!work) return;
+  event.waitUntil(
+    work().then(
+      (result) => reply(event, { done: true, result }),
+      (error) => reply(event, { done: true, error: String((error && error.message) || error) })
+    )
+  );
 });

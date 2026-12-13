@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import wasm from 'vite-plugin-wasm';
 
+import { writeOfflineBuild } from './scripts/offlineBuild';
+
 const useHttps = process.env.VITE_USE_HTTPS === 'true';
 
 const basePath = '/';
@@ -94,6 +96,21 @@ export default defineConfig({
 		wasm(),
 		react(),
 		...(useHttps ? [basicSsl()] : []),
+		{
+			// The build's id and the files offline work installs (sw.js).
+			name: 'feuillet-offline-build',
+			apply: 'build',
+			closeBundle() {
+				const build = writeOfflineBuild(
+					path.resolve(import.meta.dirname, 'dist'),
+					basePath,
+				);
+				const bytes = build.precache.reduce((sum, [, size]) => sum + size, 0);
+				console.log(
+					`Offline: build ${build.id}, ${build.precache.length} files, ${(bytes / 1e6).toFixed(1)} MB`,
+				);
+			},
+		},
 	],
 
 	server: {

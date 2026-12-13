@@ -1,11 +1,15 @@
 // src/components/output/OfflineCompileItem.tsx
-// In the TeX Live compile menu: whether this browser can compile the
-// project offline, in the browser (offlineCompiler.ts), and what prepares
-// it, once, while online: the download of BusyTeX and its LaTeX packages,
-// then a compile of the project in the browser, which downloads into the
-// project's cache what the bundle lacks (babel's French…).
+// In the TeX Live compile menu: whether the project compiles offline in
+// this browser (offlineCompiler.ts), and what prepares it, once, online,
+// with the person's consent, which it asks first, saying what it keeps:
+// - Feuillet's own files, for it to open offline (OfflineInstallService);
+// - unless the TeX Live server runs on this computer, BusyTeX, the compiler
+//   that runs in the browser, with its packages, then a compile of the
+//   project in it, which downloads into the project's cache what BusyTeX's
+//   packages lack (babel's French…).
+// All can be removed in Settings, Connectivity, Offline Mode.
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { t } from '@/i18n';
 import { CheckIcon, DownloadIcon } from '../common/Icons';
@@ -15,8 +19,14 @@ import { useFileTree } from '../../hooks/useFileTree';
 import { useSettings } from '../../hooks/useSettings';
 import { fileStoreService } from '../../services/FileStoreService';
 import { latexService } from '../../services/LaTeXService';
-import type { DocumentList } from '../../types/documents';
 import {
+	canInstallOffline,
+	offlineInstallService,
+} from '../../services/OfflineInstallService';
+import type { DocumentList } from '../../types/documents';
+import { formatFileSize } from '../../utils/fileUtils';
+import {
+	compilesOnThisComputer,
 	isPreparedOffline,
 	markPreparedOffline,
 	offlineBundle,
@@ -26,10 +36,22 @@ import {
 type State =
 	| 'unknown'
 	| 'missing'
+	| 'consent'
+	| 'installing'
 	| 'downloading'
 	| 'compiling'
 	| 'ready'
 	| 'failed';
+
+/** What this browser still lacks to compile the project offline. */
+interface Needs {
+	/** Feuillet's files, in bytes; 0 when installed or not installable. */
+	app: number;
+	/** BusyTeX and its packages. */
+	compiler: boolean;
+	/** The test compile of the project. */
+	project: boolean;
+}
 
 interface OfflineCompileItemProps {
 	/** The project's main document, which the browser compiles once. */
@@ -44,17 +66,42 @@ const OfflineCompileItem: React.FC<OfflineCompileItemProps> = ({
 	const { getSetting } = useSettings();
 	const bundle = offlineBundle(getSetting('latex-busytex-bundles')?.value);
 	const projectId = fileStoreService.getCurrentProjectId() || undefined;
+	const local = compilesOnThisComputer();
 	const [state, setState] = useState<State>('unknown');
+	const [needs, setNeeds] = useState<Needs | null>(null);
 	const [percent, setPercent] = useState<number | null>(null);
 	const [failure, setFailure] = useState('');
+	// The consent's buttons in view, at the bottom of a long menu.
+	const consentRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (state !== 'consent') return;
+		// Once the menu took its new height, and scrolls if it must.
+		const timer = setTimeout(
+			() => consentRef.current?.scrollIntoView({ block: 'nearest' }),
+			150,
+		);
+		return () => clearTimeout(timer);
+	}, [state]);
+
+	const assess = useCallback(async (): Promise<Needs> => {
+		const status = await offlineInstallService.status();
+		const app = status && !status.installed ? status.bytes : 0;
+		if (local) return { app, compiler: false, project: false };
+		const compiler = canInstallOffline()
+			? !(await offlineInstallService.hasBusyTeX(bundle))
+			: !(await latexService.isBusyTeXBundleCached(bundle));
+		return { app, compiler, project: !isPreparedOffline(projectId) };
+	}, [bundle, local, projectId]);
 
 	useEffect(() => {
 		let current = true;
-		latexService
-			.isBusyTeXBundleCached(bundle)
-			.then((cached) => {
+		assess()
+			.then((found) => {
 				if (!current) return;
-				setState(cached && isPreparedOffline(projectId) ? 'ready' : 'missing');
+				setNeeds(found);
+				setState(
+					found.app || found.compiler || found.project ? 'missing' : 'ready',
+				);
 			})
 			.catch(() => {
 				if (current) setState('missing');
@@ -62,7 +109,7 @@ const OfflineCompileItem: React.FC<OfflineCompileItemProps> = ({
 		return () => {
 			current = false;
 		};
-	}, [bundle, projectId]);
+	}, [assess]);
 
 	useEffect(() => {
 		if (state !== 'downloading') return;
@@ -76,40 +123,67 @@ const OfflineCompileItem: React.FC<OfflineCompileItemProps> = ({
 			document.removeEventListener('busytex-download-progress', progress);
 	}, [state]);
 
+	const fail = (message: string) => {
+		setFailure(message);
+		setState('failed');
+	};
+
 	const prepare = async () => {
-		if (state === 'downloading' || state === 'compiling' || state === 'ready') {
-			return;
-		}
-		if (!projectId || !mainFile || !/\.(?:tex|ltx)$/i.test(mainFile)) return;
-		setState('downloading');
+		if (!projectId || !mainFile) return;
+		const found = await assess();
 		setPercent(null);
-		try {
-			await latexService.initialize(
-				await offlineEngine(doc?.projectMetadata, mainFile),
-			);
-		} catch {
-			setFailure(t('The download did not finish.'));
-			setState('failed');
-			return;
-		}
-		setState('compiling');
-		try {
-			const result = await latexService.compileLaTeX(mainFile, fileTree, 'pdf');
-			if (result.status !== 0) {
-				setFailure(
-					t(
-						'The compile in the browser failed: offline, this project may not compile. Compiling it in the browser shows why.',
-					),
+
+		if (found.app) {
+			setState('installing');
+			try {
+				await offlineInstallService.install((done, total) =>
+					setPercent(total ? Math.round((done / total) * 100) : null),
 				);
-				setState('failed');
+			} catch {
+				fail(t('Installing Feuillet in this browser did not finish.'));
 				return;
 			}
-		} catch {
-			setFailure(t('The compile in the browser failed.'));
-			setState('failed');
-			return;
 		}
-		markPreparedOffline(projectId);
+
+		if (!local && /\.(?:tex|ltx)$/i.test(mainFile)) {
+			if (found.compiler) {
+				setState('downloading');
+				setPercent(null);
+				try {
+					await latexService.initialize(
+						await offlineEngine(doc?.projectMetadata, mainFile),
+					);
+					if (canInstallOffline()) {
+						await offlineInstallService.keepBusyTeX(bundle);
+					}
+				} catch {
+					fail(t('The download did not finish.'));
+					return;
+				}
+			}
+
+			setState('compiling');
+			try {
+				const result = await latexService.compileLaTeX(
+					mainFile,
+					fileTree,
+					'pdf',
+				);
+				if (result.status !== 0) {
+					fail(
+						t(
+							'The compile in the browser failed: offline, this project may not compile. Compiling it in the browser shows why.',
+						),
+					);
+					return;
+				}
+			} catch {
+				fail(t('The compile in the browser failed.'));
+				return;
+			}
+			markPreparedOffline(projectId);
+		}
+
 		setState('ready');
 	};
 
@@ -121,27 +195,114 @@ const OfflineCompileItem: React.FC<OfflineCompileItemProps> = ({
 				className='ui-menu-item'
 				data-role='offline-compile'
 				data-state='ready'
-				title={t(
-					'This browser has what it needs: offline, the project compiles in it, with the same engine.',
-				)}
+				title={
+					local
+						? t(
+								'Offline, the project compiles with the TeX Live server of this computer.',
+							)
+						: t(
+								'This browser has what it needs: offline, the project compiles in it, with the same engine.',
+							)
+				}
 			>
 				<CheckIcon />
-				{t('Ready to compile offline')}
+				{local
+					? t('Ready offline, with the TeX Live of this computer')
+					: t('Ready to compile offline')}
 			</div>
 		);
 	}
 
-	const busy = state === 'downloading' || state === 'compiling';
+	if (state === 'consent' && needs) {
+		const bundleLabel = t(BUSYTEX_BUNDLE_LABELS[bundle] ?? bundle);
+		return (
+			<div
+				ref={consentRef}
+				className='ui-stack'
+				data-gap='sm'
+				data-role='offline-compile-consent'
+			>
+				<strong>{t('Prepare offline compiling')}</strong>
+				<div className='ui-note'>
+					{t(
+						'For this project to compile without a connection, this browser downloads and keeps:',
+					)}
+				</div>
+				<ul className='ui-note'>
+					{needs.app > 0 && (
+						<li>
+							{t(
+								'Feuillet itself ({size}), for it to open without a connection;',
+								{ size: formatFileSize(needs.app) },
+							)}
+						</li>
+					)}
+					{needs.compiler && (
+						<li>
+							{t(
+								'BusyTeX, the LaTeX compiler that runs in the browser (about 45 MB), and {bundle};',
+								{ bundle: bundleLabel },
+							)}
+						</li>
+					)}
+					{needs.project && (
+						<li>
+							{t(
+								'the LaTeX packages this project needs besides, through a test compile in the browser.',
+							)}
+						</li>
+					)}
+				</ul>
+				{local && (
+					<div className='ui-note'>
+						{t(
+							'Offline, the project compiles with the TeX Live server of this computer: nothing else to download.',
+						)}
+					</div>
+				)}
+				<div className='ui-note'>
+					{t('You can remove them in Settings, Connectivity, Offline Mode.')}
+				</div>
+				<div className='ui-toolbar' data-gap='sm'>
+					<button
+						type='button'
+						className='button'
+						data-size='sm'
+						data-role='offline-compile-accept'
+						onClick={prepare}
+					>
+						{t('Download and install')}
+					</button>
+					<button
+						type='button'
+						className='button'
+						data-size='sm'
+						data-variant='ghost'
+						onClick={() => setState('missing')}
+					>
+						{t('Cancel')}
+					</button>
+				</div>
+			</div>
+		);
+	}
+
+	const busy =
+		state === 'installing' || state === 'downloading' || state === 'compiling';
 	const label =
-		state === 'downloading'
+		state === 'installing'
 			? percent === null
-				? t('Downloading for offline compiling...')
-				: t('Downloading for offline compiling: {percent} %', { percent })
-			: state === 'compiling'
-				? t('Compiling once in the browser...')
-				: state === 'failed'
-					? t('The preparation did not finish: try again')
-					: t('Prepare offline compiling');
+				? t('Installing Feuillet...')
+				: t('Installing Feuillet: {percent} %', { percent })
+			: state === 'downloading'
+				? percent === null
+					? t('Downloading for offline compiling...')
+					: t('Downloading for offline compiling: {percent} %', { percent })
+				: state === 'compiling'
+					? t('Compiling once in the browser...')
+					: state === 'failed'
+						? t('The preparation did not finish: try again')
+						: t('Prepare offline compiling');
 
 	return (
 		<div
@@ -149,13 +310,14 @@ const OfflineCompileItem: React.FC<OfflineCompileItemProps> = ({
 			data-role='offline-compile'
 			data-state={state}
 			aria-disabled={busy}
-			onClick={prepare}
+			onClick={() => {
+				if (!busy) setState('consent');
+			}}
 			title={
 				state === 'failed'
 					? failure
 					: t(
-							'Downloads, once, the compiler that runs in the browser and {bundle}, then compiles the project in it, which downloads the packages it needs: offline, the project then compiles in this browser, with the same engine.',
-							{ bundle: t(BUSYTEX_BUNDLE_LABELS[bundle] ?? bundle) },
+							'Asks first: says what this browser would download and keep for the project to compile offline.',
 						)
 			}
 		>

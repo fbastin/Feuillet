@@ -167,7 +167,9 @@ deploy/publish.sh
 
 `install.sh` sauvegarde d'abord les données, puis reconstruit les
 serveurs; les projets et les comptes restent. `publish.sh` publie la
-nouvelle application, que les navigateurs prennent à leur visite suivante.
+nouvelle application, que les navigateurs prennent à leur visite suivante;
+les onglets déjà ouverts proposent de recharger la page. Les fichiers de
+l'application précédente restent une semaine, pour ces onglets.
 
 ## Avant d'ouvrir votre serveur à d'autres
 

@@ -159,7 +159,8 @@ deploy/publish.sh
 
 `install.sh` first backs up the data, then rebuilds the servers; projects
 and accounts stay. `publish.sh` publishes the new app, which browsers take
-at their next visit.
+at their next visit; the tabs already open offer to reload the page. The
+previous app's files stay a week, for those tabs.
 
 ## Before opening your server to others
 

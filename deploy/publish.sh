@@ -200,10 +200,32 @@ done
 # Files whose content is the same are left as they are, with their date,
 # which the web server's ETags go by; the others take today's.
 copy() { rsync -a --no-times --checksum --delete "$@"; }
+# The files of /assets/ the new build no longer has stay a week: the tabs
+# still open on an earlier version load parts of it as they need them
+# (Feuillet tells them to reload).
+keep_retired='P /assets/*'
 if [ -n "$CORE" ]; then
 	copy --exclude=.complete "$CORE/" "$WEBROOT/core/"
-	copy --exclude=/core "$OUT/" "$WEBROOT/"
+	copy --exclude=/core --filter="$keep_retired" "$OUT/" "$WEBROOT/"
 else
-	copy "$OUT/" "$WEBROOT/"
+	copy --filter="$keep_retired" "$OUT/" "$WEBROOT/"
 fi
+retired=${XDG_STATE_HOME:-$HOME/.local/state}/feuillet/retired-assets-$DOMAIN
+mkdir -p "$(dirname "$retired")"
+touch "$retired"
+now=$(date +%s)
+still=$(mktemp)
+for file in "$WEBROOT"/assets/*; do
+	[ -f "$file" ] || continue
+	name=${file##*/}
+	[ -e "$OUT/assets/$name" ] && continue
+	since=$(awk -v name="$name" '$1 == name { print $2 }' "$retired")
+	since=${since:-$now}
+	if [ $((now - since)) -gt $((7 * 86400)) ]; then
+		rm -f "$file"
+	else
+		echo "$name $since" >>"$still"
+	fi
+done
+mv "$still" "$retired"
 echo "Published $(git rev-parse --short HEAD) to $WEBROOT, for https://$DOMAIN ($HOW)"
