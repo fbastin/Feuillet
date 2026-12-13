@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
 import PositionedDropdown from '../common/PositionedDropdown';
+import OfflineCompileItem from './OfflineCompileItem';
 import PopoutViewerToggleButton from './PopoutViewerToggleButton';
 import { useExternalTypesetter } from '../../hooks/useExternalTypesetter';
 import { useFileTree } from '../../hooks/useFileTree';
@@ -757,6 +758,9 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 						<ClearCompileIcon />
 						{t('Clear & Compile')}
 					</div>
+					{provider.id === TEXLIVE_TYPESETTER_ID && useSharedSettings && (
+						<OfflineCompileItem mainFile={effectiveMainFile} />
+					)}
 				</div>
 			</PositionedDropdown>
 		</div>

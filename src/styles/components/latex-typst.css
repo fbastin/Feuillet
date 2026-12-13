@@ -134,6 +134,12 @@ embed {
 	overflow: hidden;
 }
 
+/* A note in the menu wraps at the menu's width, not widens it. */
+.latex-dropdown [data-role="offline-compile-note"] {
+	max-width: var(--dropdown-width);
+	white-space: normal;
+}
+
 .header-compile-button {
 	margin-left: var(--space-md);
 }

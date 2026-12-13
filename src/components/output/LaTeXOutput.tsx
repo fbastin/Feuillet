@@ -58,6 +58,7 @@ const LaTeXOutput: React.FC<LaTeXOutputProps> = ({
 }) => {
 	const {
 		compileLog,
+		compileNotice,
 		compiledPdf,
 		currentView,
 		toggleOutputView,
@@ -418,6 +419,16 @@ const LaTeXOutput: React.FC<LaTeXOutputProps> = ({
 					shouldNavigateOnCompile={false}
 				/>
 			</div>
+
+			{compileNotice && (
+				<div
+					className='ui-message'
+					data-tone='error'
+					data-role='compile-notice'
+				>
+					{compileNotice}
+				</div>
+			)}
 
 			{!compileLog && !hasAnyOutput ? (
 				<div className='empty-state ui-empty-state'>

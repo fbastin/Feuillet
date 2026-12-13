@@ -83,6 +83,7 @@ import { isValidYjsUrl, pushHash } from '../../utils/urlUtils';
 import { clickWhenReady } from '../../utils/editorNavigator';
 import { choosesBrowserCompiler } from '../../utils/browserCompilerMigration';
 import { TEXLIVE_TYPESETTER_ID } from '../../utils/texliveTypesetter';
+import { compilerWhileOffline } from '../../utils/offlineCompiler';
 import FooterLinks from '../common/FooterLinks';
 import ServiceStatusBanner from '../common/ServiceStatusBanner';
 import QuotaBanner from '../common/QuotaBanner';
@@ -232,6 +233,12 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 		projectType,
 		projectCompilerId,
 	);
+	// Offline, a TeX Live project compiles in the browser (offlineCompiler.ts).
+	const compileProvider = compilerWhileOffline(
+		activeTypesetterProvider,
+		isOfflineMode,
+	);
+	const compilesOffline = compileProvider !== activeTypesetterProvider;
 	const externalAutoCompileOnOpen =
 		(getSetting('external-typesetter-auto-compile-on-open')
 			?.value as boolean) ?? true;
@@ -573,24 +580,21 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 	useEffect(() => {
 		// Once the project's files have come from the server, so that a new
 		// device does not compile a project it does not have yet.
-		if (!hasDoc || !activeTypesetterProvider || !filesReceived) return;
+		if (!hasDoc || !compileProvider || !filesReceived) return;
 
 		const timer = setTimeout(() => {
-			if (activeTypesetterProvider.id === 'internal:latex') {
+			if (compileProvider.id === 'internal:latex') {
 				triggerAutoCompile();
 				return;
 			}
 
-			if (activeTypesetterProvider.id === 'internal:typst') {
+			if (compileProvider.id === 'internal:typst') {
 				triggerTypstAutoCompile();
 				return;
 			}
 
-			if (
-				activeTypesetterProvider.source === 'chelys' &&
-				externalAutoCompileOnOpen
-			) {
-				const key = `${fileStoreService.getCurrentProjectId() ?? ''}:${activeTypesetterProvider.id}`;
+			if (compileProvider.source === 'chelys' && externalAutoCompileOnOpen) {
+				const key = `${fileStoreService.getCurrentProjectId() ?? ''}:${compileProvider.id}`;
 				if (externalAutoCompiledRef.current === key) return;
 				externalAutoCompiledRef.current = key;
 				document.dispatchEvent(new CustomEvent('trigger-compile'));
@@ -600,7 +604,7 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 		return () => clearTimeout(timer);
 	}, [
 		hasDoc,
-		activeTypesetterProvider,
+		compileProvider,
 		filesReceived,
 		externalAutoCompileOnOpen,
 		triggerAutoCompile,
@@ -748,11 +752,11 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 			/>,
 		];
 
-		if (activeTypesetterProvider?.source === 'chelys') {
+		if (compileProvider?.source === 'chelys') {
 			return (
 				<>
 					<ExternalCompileButton
-						provider={activeTypesetterProvider}
+						provider={compileProvider}
 						className='header-compile-button'
 						selectedDocId={localDocId}
 						onNavigateToLinkedFile={handleNavigateToLinkedFile}
@@ -762,7 +766,7 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 						useSharedSettings={true}
 					/>
 					<ExternalExportButton
-						provider={activeTypesetterProvider}
+						provider={compileProvider}
 						className='output-export-button'
 						linkedFileInfo={linkedFileInfo}
 					/>
@@ -1036,10 +1040,18 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 				<div className='footer-status ui-actions'>
 					<div className='project-type-badge ui-badge' data-variant='label'>
 						{t('Typesetter: ')}{' '}
-						<TypesetterInfo
-							type={projectType}
-							provider={activeTypesetterProvider}
-						/>
+						<TypesetterInfo type={projectType} provider={compileProvider} />
+						{compilesOffline && (
+							<span
+								className='ui-status'
+								data-tone='warning'
+								title={t(
+									'Offline, this project compiles in the browser; back online, on TeX Live again.',
+								)}
+							>
+								{t('(offline, in the browser)')}
+							</span>
+						)}
 					</div>
 
 					<WorkspaceStatusIndicator />

@@ -10,6 +10,7 @@ import { usePersistentState } from '../../hooks/usePersistentState';
 import { useCollab } from '../../hooks/useCollab';
 import { useFileTree } from '../../hooks/useFileTree';
 import { useLaTeX } from '../../hooks/useLaTeX';
+import { useOffline } from '../../hooks/useOffline';
 import { useSettings } from '../../hooks/useSettings';
 import { useProperties } from '../../hooks/useProperties';
 import type { DocumentList } from '../../types/documents';
@@ -26,6 +27,14 @@ import { filePathCacheService } from '../../services/FilePathCacheService';
 import { fileStoreService } from '../../services/FileStoreService';
 import { latexService } from '../../services/LaTeXService';
 import { BUSYTEX_BUNDLE_LABELS } from '../../extensions/texlyre-busytex/BusyTeXService';
+import { saveOpenDocuments } from '../../utils/autoCompile';
+import {
+	browserEngineFor,
+	compilesInBrowserOffline,
+	isPreparedOffline,
+	offlineBundle,
+	offlineEngine,
+} from '../../utils/offlineCompiler';
 import {
 	ChevronDownIcon,
 	ClearCompileIcon,
@@ -85,9 +94,17 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 		stopCompilation,
 		clearCache,
 		compileWithClearCache,
+		reportCompileError,
 	} = useLaTeX();
 	const { selectedFileId, getFile, fileTree } = useFileTree();
 	const { data: doc, changeData: changeDoc } = useCollab<DocumentList>();
+	// A project that compiles on TeX Live, here offline: it compiles with the
+	// engine it has there (offlineCompiler.ts), its own setting unchanged.
+	const { isOfflineMode } = useOffline();
+	const compilesOffline = compilesInBrowserOffline(
+		doc?.projectMetadata,
+		isOfflineMode,
+	);
 	const { getSetting } = useSettings();
 	const { getProperty, setProperty, registerProperty, unregisterProperty } =
 		useProperties();
@@ -140,7 +157,28 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 		: undefined;
 
 	const effectiveMainFile = projectMainFile || propMainFile || autoMainFile;
-	const effectiveEngine = projectEngine || propEngine || settingEngine;
+	// Offline, the engine the project has on TeX Live, or the one its main
+	// document needs.
+	const [offlineChoice, setOfflineChoice] =
+		useState<LaTeXEngine>('busytex-pdftex');
+	const texliveEngine = browserEngineFor(doc?.projectMetadata);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the metadata matters only through the engine it holds.
+	useEffect(() => {
+		if (!compilesOffline) return;
+		let current = true;
+		void offlineEngine(
+			texliveEngine ? doc?.projectMetadata : undefined,
+			effectiveMainFile,
+		).then((engine) => {
+			if (current) setOfflineChoice(engine);
+		});
+		return () => {
+			current = false;
+		};
+	}, [compilesOffline, texliveEngine, effectiveMainFile]);
+	const effectiveEngine = compilesOffline
+		? offlineChoice
+		: projectEngine || propEngine || settingEngine;
 	// One PDF viewer, as on Overleaf: no Canvas output to choose.
 	const effectiveFormat: LaTeXOutputFormat = 'pdf';
 	const effectiveBundle = propBundle || settingBundle;
@@ -150,17 +188,37 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 
 	const isBusyTeX = effectiveEngine.startsWith('busytex-');
 
+	// Offline, whether this browser has BusyTeX's files: if not, it says so
+	// and how to get them, rather than fail to download them.
+	const cannotCompileOffline = useCallback(async () => {
+		if (!compilesOffline) return false;
+		if (
+			await latexService.isBusyTeXBundleCached(offlineBundle(effectiveBundle))
+		) {
+			return false;
+		}
+		reportCompileError(
+			t(
+				'Offline, this project compiles in the browser, which does not have the files LaTeX needs yet. Once connected, choose "{action}" in the compile menu: the next time, it will compile offline.',
+				{ action: t('Prepare offline compiling') },
+			),
+		);
+		return true;
+	}, [compilesOffline, effectiveBundle, reportCompileError]);
+
 	const compileStateRef = useRef({
 		mainFile: effectiveMainFile,
 		format: effectiveFormat,
 		engine: effectiveEngine,
 		isCompiling,
+		cannotCompileOffline,
 	});
 	compileStateRef.current = {
 		mainFile: effectiveMainFile,
 		format: effectiveFormat,
 		engine: effectiveEngine,
 		isCompiling,
+		cannotCompileOffline,
 	};
 
 	useEffect(() => {
@@ -320,6 +378,8 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 				onExpandLatexOutput();
 			}
 
+			if (await state.cannotCompileOffline()) return;
+
 			if (state.engine !== latexService.getCurrentEngineType()) {
 				await latexService.setEngine(state.engine);
 			}
@@ -471,6 +531,12 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 		if (isCompiling) {
 			stopCompilation();
 		} else if (effectiveMainFile) {
+			// What the editor shows, not only what it saved: as Ctrl+Enter.
+			await saveOpenDocuments();
+			if (await cannotCompileOffline()) {
+				onExpandLatexOutput?.();
+				return;
+			}
 			setIsInitializing(true);
 			if (onExpandLatexOutput) {
 				onExpandLatexOutput();
@@ -495,11 +561,23 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 				}
 			}
 
-			if (effectiveEngine !== latexService.getCurrentEngineType()) {
-				await latexService.setEngine(effectiveEngine);
+			const engine = compilesOffline
+				? await offlineEngine(doc?.projectMetadata, effectiveMainFile)
+				: effectiveEngine;
+			if (engine !== latexService.getCurrentEngineType()) {
+				await latexService.setEngine(engine);
 			}
 
-			await compileDocument(effectiveMainFile, effectiveFormat);
+			const made = await compileDocument(effectiveMainFile, effectiveFormat);
+			// Offline, packages the project needs may be missing here.
+			if (!made && compilesOffline && !isPreparedOffline(projectId)) {
+				reportCompileError(
+					t(
+						'This project was not prepared for offline compiling: LaTeX packages it needs may be missing in this browser. Once connected, choose "{action}" in the compile menu.',
+						{ action: t('Prepare offline compiling') },
+					),
+				);
+			}
 		}
 	};
 
@@ -808,12 +886,19 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 							{t('{typesetter} Engine:', { typesetter: t('LaTeX') })}
 						</div>
 					</div>
+					{compilesOffline && (
+						<div className='ui-note' data-role='offline-compile-note'>
+							{t(
+								'Offline, this project, which compiles on TeX Live, compiles in this browser (BusyTeX, TeX Live 2026) with the same engine. Back online, it compiles on TeX Live again.',
+							)}
+						</div>
+					)}
 					<div className='ui-toolbar' data-gap='sm'>
 						<select
 							value={effectiveEngine}
 							onChange={(e) => handleEngineChange(e.target.value)}
 							className='ui-field-control'
-							disabled={isChangingEngine || isCompiling}
+							disabled={isChangingEngine || isCompiling || compilesOffline}
 						>
 							<optgroup label={t('SwiftLaTeX (TeX Live 2020)')}>
 								{SWIFT_ENGINES.map(({ label, value }) => (
@@ -913,7 +998,7 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 								type='checkbox'
 								checked={!!projectEngine}
 								onChange={(e) => handleShareEngine(e.target.checked)}
-								disabled={isChangingEngine || isCompiling}
+								disabled={isChangingEngine || isCompiling || compilesOffline}
 							/>
 							{t('Share with collaborators')}
 						</label>

@@ -447,6 +447,32 @@ engines are still in the compile options: they compile with TeX Live 2020
 and download their files from TeXlyre's server, which does not always
 answer; when they cannot load their format, the log says so.
 
+### Offline
+
+Feuillet opens without a connection in a browser where you have used it
+before, and so do your projects: they are kept in the browser. You write as
+usual; your changes stay in that browser and go to your collaborators once
+you are connected again. Live collaboration, signing in with two-factor
+authentication and what goes through the server (Word export, Git, GitHub)
+wait for the connection.
+
+Offline, a project that compiles on TeX Live compiles in the browser
+(BusyTeX, TeX Live 2026), with the same engine; the footer then reads
+**LaTeX (offline, in the browser)**. Back online, it compiles on TeX Live
+again. Nothing changes for your collaborators.
+
+For that, prepare the browser once, while connected: in the compile menu
+(the arrow next to the compile button), **Prepare offline compiling**
+downloads the browser compiler and its packages (about 230 MB with TeX Live
+Recommended, the default **BusyTeX preloaded bundle** of the compile
+settings), then compiles the project once
+in the browser, which downloads the packages it lacks (`babel`'s French, for
+instance). The menu then shows **Ready to compile offline**. The compiler
+and its packages serve all your projects; the test compile, this project
+only: do it again for each project you will need offline, and after adding
+a package to it. A project that was not prepared still tries to compile
+offline; when that fails, the log says why.
+
 ### Compiling with your own TeX Live
 
 Compiling on Feuillet's server takes an account. Without one, a guest

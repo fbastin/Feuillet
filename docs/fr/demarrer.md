@@ -483,6 +483,34 @@ compilation : ils compilent avec TeX Live 2020 et téléchargent leurs
 fichiers du serveur de TeXlyre, qui ne répond pas toujours; s'ils n'arrivent
 pas à charger leur format, le journal le dit.
 
+### Hors ligne
+
+Feuillet s'ouvre sans connexion dans un navigateur où vous l'avez déjà
+utilisé, et vos projets aussi : ils sont gardés dans le navigateur. Vous y
+écrivez comme d'habitude; vos modifications restent dans ce navigateur et
+partent vers vos collaborateurs au retour de la connexion. La collaboration
+en direct, la connexion avec double authentification et ce qui passe par le
+serveur (export Word, Git, GitHub) attendent la connexion.
+
+Hors ligne, un projet qui se compile sur TeX Live se compile dans le
+navigateur (BusyTeX, TeX Live 2026), avec le même moteur; le pied de page
+affiche alors **LaTeX (hors ligne, dans le navigateur)**. De retour en
+ligne, il se compile de nouveau sur TeX Live. Rien ne change pour vos
+collaborateurs.
+
+Il faut, pour cela, préparer le navigateur une fois, connecté : dans le menu
+de compilation (la flèche à côté du bouton de compilation), **Préparer la
+compilation hors ligne** télécharge le compilateur du navigateur et ses
+paquets (environ 230 Mo avec TeX Live Recommended, le **Paquet préchargé
+BusyTeX** par défaut des paramètres de compilation), puis compile le projet une fois dans le navigateur, ce qui
+télécharge les paquets qui lui manquent (le français de `babel`, par
+exemple). Le menu affiche ensuite **Prêt pour la compilation hors ligne**.
+Le compilateur et ses paquets valent pour tous vos projets; la compilation
+d'essai, pour ce projet seulement : refaites-la pour chaque projet dont vous
+aurez besoin hors ligne, et après y avoir ajouté un paquet. Un projet non
+préparé essaie quand même de se compiler hors ligne; si cela échoue, le
+journal dit pourquoi.
+
 ### Compiler avec votre propre TeX Live
 
 Compiler sur le serveur de Feuillet demande un compte. Sans compte, une

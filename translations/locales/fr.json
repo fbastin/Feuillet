@@ -4795,5 +4795,21 @@
   "The document could not be converted.": "Le document n'a pas pu être converti.",
   "From a Word Document": "Depuis un document Word",
   "A Word document (.docx), converted to LaTeX by Pandoc: its pictures and captions, its Zotero citations, its comments and tracked changes": "Un document Word (.docx), converti en LaTeX par Pandoc : ses images et leurs légendes, ses citations Zotero, ses commentaires et ses modifications suivies",
-  "Converting the document to LaTeX...": "Conversion du document en LaTeX..."
+  "Converting the document to LaTeX...": "Conversion du document en LaTeX...",
+  "Offline, this project compiles in the browser; back online, on TeX Live again.": "Hors ligne, ce projet se compile dans le navigateur; de retour en ligne, de nouveau sur TeX Live.",
+  "(offline, in the browser)": "(hors ligne, dans le navigateur)",
+  "Offline, this project compiles in the browser, which does not have the files LaTeX needs yet. Once connected, choose \"{action}\" in the compile menu: the next time, it will compile offline.": "Hors ligne, ce projet se compile dans le navigateur, qui n'a pas encore les fichiers dont LaTeX a besoin. Une fois connecté, choisissez « {{action}} » dans le menu de compilation : la prochaine fois, il se compilera hors ligne.",
+  "Prepare offline compiling": "Préparer la compilation hors ligne",
+  "Offline, this project, which compiles on TeX Live, compiles in this browser (BusyTeX, TeX Live 2026) with the same engine. Back online, it compiles on TeX Live again.": "Hors ligne, ce projet, qui se compile sur TeX Live, se compile dans ce navigateur (BusyTeX, TeX Live 2026) avec le même moteur. De retour en ligne, il se compile de nouveau sur TeX Live.",
+  "This browser has what it needs: offline, the project compiles in it, with the same engine.": "Ce navigateur a ce qu'il faut : hors ligne, le projet s'y compile, avec le même moteur.",
+  "Ready to compile offline": "Prêt pour la compilation hors ligne",
+  "Downloading for offline compiling...": "Téléchargement pour la compilation hors ligne...",
+  "Downloading for offline compiling: {percent} %": "Téléchargement pour la compilation hors ligne : {{percent}} %",
+  "The download did not finish.": "Le téléchargement n'a pas abouti.",
+  "The compile in the browser failed: offline, this project may not compile. Compiling it in the browser shows why.": "La compilation dans le navigateur a échoué : hors ligne, ce projet risque de ne pas se compiler. Le compiler dans le navigateur montre pourquoi.",
+  "The compile in the browser failed.": "La compilation dans le navigateur a échoué.",
+  "Compiling once in the browser...": "Compilation d'essai dans le navigateur...",
+  "The preparation did not finish: try again": "La préparation n'a pas abouti : réessayer",
+  "Downloads, once, the compiler that runs in the browser and {bundle}, then compiles the project in it, which downloads the packages it needs: offline, the project then compiles in this browser, with the same engine.": "Télécharge, une fois, le compilateur qui s'exécute dans le navigateur et {{bundle}}, puis y compile le projet, ce qui télécharge les paquets dont il a besoin : hors ligne, le projet se compile alors dans ce navigateur, avec le même moteur.",
+  "This project was not prepared for offline compiling: LaTeX packages it needs may be missing in this browser. Once connected, choose \"{action}\" in the compile menu.": "Ce projet n'a pas été préparé pour la compilation hors ligne : des paquets LaTeX dont il a besoin manquent peut-être dans ce navigateur. Une fois connecté, choisissez « {{action}} » dans le menu de compilation."
 }

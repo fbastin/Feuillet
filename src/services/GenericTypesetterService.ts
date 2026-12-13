@@ -31,6 +31,15 @@ const unreachableMessage = (name: string): string =>
 				{ name },
 			);
 
+// A server out of reach may be the connection gone, which the browser has
+// not noticed: checked, the app goes offline if so, where a TeX Live project
+// compiles in the browser (offlineCompiler.ts).
+const checkConnection = (): void => {
+	void import('./OfflineService')
+		.then(({ offlineService }) => offlineService.refreshStatus())
+		.catch(() => {});
+};
+
 export interface TypesetterServerConfig extends ExternalServiceConfig {
 	incrementalSync?: boolean;
 	compileTimeoutMs?: number;
@@ -423,10 +432,12 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 		} catch (error) {
 			moduleLog.warn(`Could not connect to ${config.name}:`, error);
 			if (error instanceof TransportAuthError) throw new Error(error.message);
+			checkConnection();
 			throw new Error(unreachableMessage(config.name));
 		}
 		if (!transport.isOpen) {
 			this.closeTransport(config.id);
+			checkConnection();
 			throw new Error(unreachableMessage(config.name));
 		}
 

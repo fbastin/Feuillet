@@ -56,6 +56,8 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 	const [isExporting, setIsExporting] = useState(false);
 	const [hasAutoCompiled, setHasAutoCompiled] = useState(false);
 	const [compileError, setCompileError] = useState<string | null>(null);
+	// Why a compile could not start or failed, said in the output panel.
+	const [compileNotice, setCompileNotice] = useState<string | null>(null);
 	const [compiledPdf, setCompiledPdf] = useState<Uint8Array | null>(null);
 	const [compileLog, setCompileLog] = useState<string>('');
 	const [currentView, setCurrentView] = useState<'log' | 'output'>('log');
@@ -153,8 +155,9 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 	const compileDocument = async (
 		mainFileName: string,
 		format: LaTeXOutputFormat = currentFormat,
-	): Promise<void> => {
-		if (compileInProgressRef.current) return;
+	): Promise<boolean> => {
+		if (compileInProgressRef.current) return false;
+		setCompileNotice(null);
 
 		const requestId = ++requestRef.current;
 		compileInProgressRef.current = true;
@@ -165,9 +168,9 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 				await latexService.initialize(engineToUse);
 			}
 
-			if (requestId !== requestRef.current) return;
+			if (requestId !== requestRef.current) return false;
 		} catch (error) {
-			if (requestId !== requestRef.current) return;
+			if (requestId !== requestRef.current) return false;
 			compileInProgressRef.current = false;
 			throw error;
 		} finally {
@@ -176,7 +179,7 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 			}
 		}
 
-		if (requestId !== requestRef.current) return;
+		if (requestId !== requestRef.current) return false;
 
 		setIsCompiling(true);
 		setCompileError(null);
@@ -191,7 +194,7 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 				format,
 			);
 
-			if (requestId !== requestRef.current) return;
+			if (requestId !== requestRef.current) return false;
 
 			setCompileLog(result.log);
 			void compileDiagnosticsService.publish('latex', result.log, mainFileName);
@@ -217,6 +220,7 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 						break;
 					}
 				}
+				return true;
 			} else {
 				setCompileError(
 					t('Compilation failed. Check the log in the main window.'),
@@ -225,8 +229,9 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 				setLogIndicator('error');
 				popoutViewerService.sendCompileResult(result.status, result.log);
 			}
+			return false;
 		} catch (error) {
-			if (requestId !== requestRef.current) return;
+			if (requestId !== requestRef.current) return false;
 
 			setCompileError(
 				error instanceof Error ? error.message : t('Unknown error'),
@@ -238,6 +243,7 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 				-1,
 				error instanceof Error ? error.message : t('Unknown error'),
 			);
+			return false;
 		} finally {
 			if (requestId === requestRef.current) {
 				setIsCompiling(false);
@@ -245,6 +251,14 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 			}
 		}
 	};
+
+	// A compile that cannot start, or failed, and why.
+	const reportCompileError = useCallback((message: string) => {
+		setCompileError(message);
+		setCompileNotice(message);
+		setCurrentView('log');
+		setLogIndicator('error');
+	}, []);
 
 	const handleSetLatexEngine = useCallback(
 		async (_engine: LaTeXEngine): Promise<void> => {
@@ -430,10 +444,12 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 				isExporting,
 				setIsExporting,
 				compileError,
+				compileNotice,
 				compiledPdf,
 				compileLog,
 				currentFormat,
 				compileDocument,
+				reportCompileError,
 				stopCompilation,
 				toggleOutputView,
 				currentView,

@@ -1,15 +1,18 @@
 // src/hooks/editor/useEditorOutput.ts
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../useAuth';
+import { useOffline } from '../useOffline';
 import { useSettings } from '../useSettings';
 import { typesetterRegistryService } from '../../services/TypesetterRegistryService';
 import type { TypesetterProvider } from '../../types/compilation';
 import type { ProjectType } from '../../types/projects';
+import { compilerWhileOffline } from '../../utils/offlineCompiler';
 
 export const useEditorOutput = () => {
 	const { getProjectById } = useAuth();
 	const { getSetting } = useSettings();
+	const { isOfflineMode } = useOffline();
 	const [projectType, setProjectType] = useState<ProjectType>('latex');
 	const [compilerId, setCompilerId] = useState<string | undefined>();
 	const [showLatexOutput, setShowLatexOutput] = useState(false);
@@ -22,8 +25,13 @@ export const useEditorOutput = () => {
 	const autoExpandOutput =
 		(getSetting('compilation-auto-expand-output')?.value as boolean) ?? true;
 
+	// The file the output was last chosen for: chosen again when the
+	// connection comes or goes (offlineCompiler.ts).
+	const lastNameRef = useRef<string | undefined>(undefined);
+
 	const setOutputForFileName = useCallback(
 		(name?: string) => {
+			lastNameRef.current = name;
 			const extension = name?.split('.').pop() ?? '';
 			const byExtension = name
 				? typesetterRegistryService.getForExtension(extension, projectType)
@@ -32,9 +40,9 @@ export const useEditorOutput = () => {
 				byExtension?.projectType ??
 				typesetterRegistryService.getForProjectType(projectType)?.projectType ??
 				projectType;
-			const provider = typesetterRegistryService.resolve(
-				effectiveType,
-				compilerId,
+			const provider = compilerWhileOffline(
+				typesetterRegistryService.resolve(effectiveType, compilerId),
+				isOfflineMode,
 			);
 
 			setShowLatexOutput(provider?.id === 'internal:latex');
@@ -43,8 +51,12 @@ export const useEditorOutput = () => {
 				provider && provider.source !== 'builtin' ? provider : null,
 			);
 		},
-		[projectType, compilerId],
+		[projectType, compilerId, isOfflineMode],
 	);
+
+	useEffect(() => {
+		setOutputForFileName(lastNameRef.current);
+	}, [setOutputForFileName]);
 
 	const handleLatexOutputExpand = useCallback(() => {
 		if (!autoExpandOutput) return;

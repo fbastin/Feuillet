@@ -34,14 +34,19 @@ export interface LaTeXContextType {
 	isExporting: boolean;
 	setIsExporting: (value: boolean) => void;
 	compileError: string | null;
+	/** Why the last compile could not start, or failed, to say so. */
+	compileNotice: string | null;
 	compiledPdf: Uint8Array | null;
 	clearCache: () => Promise<void>;
 	compileWithClearCache: (mainFileName: string) => Promise<void>;
 	compileLog: string;
+	/** Whether it made the output. */
 	compileDocument: (
 		mainFileName: string,
 		format?: LaTeXOutputFormat,
-	) => Promise<void>;
+	) => Promise<boolean>;
+	/** Shows why a compile could not start, as compile errors are shown. */
+	reportCompileError: (message: string) => void;
 	stopCompilation: () => void;
 	toggleOutputView: () => void;
 	currentView: 'log' | 'output';
