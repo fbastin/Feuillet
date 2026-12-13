@@ -24,6 +24,7 @@ import {
 	localTexliveAnswer,
 	localTexliveCommand,
 	localTexliveScript,
+	onWindows,
 } from '../../utils/localTexlive';
 import { isLocalAddress } from '../../utils/offlineCompiler';
 import {
@@ -48,6 +49,7 @@ const LocalTexlivePart: React.FC = () => {
 	const [answer, setAnswer] = useState<LocalTexliveAnswer | null>();
 	const [looking, setLooking] = useState(false);
 	const [notFound, setNotFound] = useState(false);
+	const terminal = onWindows() ? 'PowerShell' : t('a terminal');
 
 	useEffect(() => {
 		if (!localServer) return;
@@ -127,7 +129,7 @@ const LocalTexlivePart: React.FC = () => {
 					</button>
 				</div>
 				<div className='ui-meta'>
-					{t('To remove it from this computer, in a terminal:')}
+					{t('To remove it from this computer, in {terminal}:', { terminal })}
 				</div>
 				<CopyField value={localTexliveCommand(true)} mono />
 			</>
@@ -138,7 +140,8 @@ const LocalTexlivePart: React.FC = () => {
 		<>
 			<div className='ui-meta' data-state='missing'>
 				{t(
-					"If TeX Live, with latexmk, and Node.js 20 or newer are installed on this computer, under Linux or macOS, Feuillet can compile with them offline, and when its compile server does not answer, rather than download the compiler of the browser. In a terminal, this command installs Feuillet's compile server on this computer; it says what it installs and asks you first:",
+					"If TeX Live or MiKTeX, with latexmk, and Node.js 20 or newer are installed on this computer, Feuillet can compile with them offline, and when its compile server does not answer, rather than download the compiler of the browser. In {terminal}, this command installs Feuillet's compile server on this computer; it says what it installs and asks you first:",
+					{ terminal },
 				)}
 			</div>
 			<CopyField value={localTexliveCommand()} mono />

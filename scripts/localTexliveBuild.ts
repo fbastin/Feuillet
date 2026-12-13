@@ -3,7 +3,8 @@
 // server/texlive/feuillet-texlive.sh installs on a person's computer, which
 // it downloads from the site that it serves:
 //
-//   dist/local-texlive/feuillet-texlive.sh       the script
+//   dist/local-texlive/feuillet-texlive.sh       the script (Linux, macOS)
+//   dist/local-texlive/feuillet-texlive.ps1      the script (Windows)
 //   dist/local-texlive/server/files.txt          what follows, a name a line
 //   dist/local-texlive/server/<file>             the server's files
 //
@@ -28,15 +29,20 @@ export const LOCAL_TEXLIVE_FILES = [
 
 export const LOCAL_TEXLIVE_DIR = 'local-texlive';
 
+/** The scripts that install it, in server/texlive. */
+export const LOCAL_TEXLIVE_SCRIPTS = [
+	'feuillet-texlive.sh',
+	'feuillet-texlive.ps1',
+];
+
 /** Copies the script and the server from serverDir into outDir. */
 export function writeLocalTexlive(serverDir: string, outDir: string): void {
 	const target = path.join(outDir, LOCAL_TEXLIVE_DIR);
 	rmSync(target, { recursive: true, force: true });
 	mkdirSync(path.join(target, 'server'), { recursive: true });
-	copyFileSync(
-		path.join(serverDir, 'feuillet-texlive.sh'),
-		path.join(target, 'feuillet-texlive.sh'),
-	);
+	for (const script of LOCAL_TEXLIVE_SCRIPTS) {
+		copyFileSync(path.join(serverDir, script), path.join(target, script));
+	}
 	for (const file of LOCAL_TEXLIVE_FILES) {
 		copyFileSync(path.join(serverDir, file), path.join(target, 'server', file));
 	}

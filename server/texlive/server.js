@@ -158,6 +158,44 @@ const idleTimeoutMs = readInt('IDLE_TIMEOUT_MS', 900_000);
 const maxPayload = readInt('MAX_MESSAGE_BYTES', 100 * 1024 * 1024);
 const sessionUidBase = readInt('SESSION_UID_BASE', 20000);
 const isolated = process.getuid?.() === 0;
+// On a person's Windows computer (feuillet-texlive.ps1): no process groups,
+// and programs need the system's variables.
+const windows = process.platform === 'win32';
+// What Windows programs read from the environment (the system's folders,
+// the temporary folder, where Biber unpacks itself), and MiKTeX's own.
+const WINDOWS_VARIABLES = new Set(
+	[
+		'SystemRoot',
+		'SystemDrive',
+		'windir',
+		'ComSpec',
+		'PATHEXT',
+		'TEMP',
+		'TMP',
+		'USERPROFILE',
+		'USERNAME',
+		'HOMEDRIVE',
+		'HOMEPATH',
+		'APPDATA',
+		'LOCALAPPDATA',
+		'ProgramData',
+		'ProgramFiles',
+		'ProgramFiles(x86)',
+		'ProgramW6432',
+		'CommonProgramFiles',
+		'NUMBER_OF_PROCESSORS',
+		'PROCESSOR_ARCHITECTURE',
+		'OS',
+	].map((name) => name.toUpperCase()),
+);
+const windowsEnvironment = () =>
+	Object.fromEntries(
+		Object.entries(process.env).filter(
+			([name]) =>
+				WINDOWS_VARIABLES.has(name.toUpperCase()) ||
+				name.toUpperCase().startsWith('MIKTEX_'),
+		),
+	);
 const socketPath = process.env.SOCKET_PATH || '';
 const sessionMaxProcesses = readInt('SESSION_MAX_PROCESSES', 64);
 // util-linux's prlimit bounds the processes of each connection.
@@ -196,7 +234,10 @@ const ownYear = (() => {
 		return process.env.TEXLIVE_YEAR;
 	}
 	try {
-		const banner = execFileSync('pdftex', ['--version'], { encoding: 'utf8' });
+		const banner = execFileSync('pdftex', ['--version'], {
+			encoding: 'utf8',
+			windowsHide: true,
+		});
 		return /TeX Live (\d{4})/.exec(banner)?.[1] ?? '';
 	} catch {
 		return '';
@@ -224,6 +265,7 @@ const findFontNamesDir = () => {
 	try {
 		const sysvar = execFileSync('kpsewhich', ['-var-value', 'TEXMFSYSVAR'], {
 			encoding: 'utf8',
+			windowsHide: true,
 		}).trim();
 		return sysvar ? path.join(sysvar, 'luatex-cache', 'generic', 'names') : '';
 	} catch {
@@ -319,6 +361,9 @@ add_cus_dep('acn', 'acr', 0, 'feuillet_acn');
 add_cus_dep('slo', 'sls', 0, 'feuillet_slo');
 add_cus_dep('nlo', 'nls', 0, 'feuillet_nlo');
 `;
+// Given to latexmk as a file (-r), written when the server starts: on
+// Windows, latexmk.exe, a launcher, would mangle it on its command line.
+const glossaryRulesFile = path.join(workDir, 'feuillet-latexmk-rules.pl');
 
 // LaTeX goes through DVI and PostScript, as Overleaf's "LaTeX" and arXiv's
 // latex+dvips_ps2pdf, for PSTricks and other PostScript code.
@@ -623,7 +668,13 @@ class Session {
 		const relative = path.posix.normalize(
 			String(filePath).replaceAll('\\', '/').replace(/^\/+/, ''),
 		);
-		if (!relative || relative === '.' || relative.split('/').includes('..')) {
+		if (
+			!relative ||
+			relative === '.' ||
+			relative.split('/').includes('..') ||
+			// A drive, or a file's other stream, on Windows.
+			(windows && /[:*?"<>|]/.test(relative))
+		) {
 			throw new Error(`Invalid file path: ${filePath}`);
 		}
 		return { relative, absolute: path.join(this.dir, relative) };
@@ -797,6 +848,7 @@ class Session {
 	run(args, cwd, program = 'latexmk', extraEnv = {}) {
 		// Unwrapped transcripts, which the log viewer reads more reliably.
 		const env = {
+			...(windows ? windowsEnvironment() : {}),
 			...extraEnv,
 			PATH: process.env.PATH,
 			LANG: 'C.UTF-8',
@@ -837,7 +889,10 @@ class Session {
 						];
 			const child = spawn(command, commandArgs, {
 				cwd,
-				detached: true,
+				// A process group, to stop the engines latexmk starts with it;
+				// on Windows, taskkill stops the tree (kill).
+				detached: !windows,
+				windowsHide: true,
 				env,
 				...(this.uid === null ? {} : { uid: this.uid, gid: this.uid }),
 				stdio: ['ignore', 'pipe', 'pipe'],
@@ -869,6 +924,13 @@ class Session {
 
 	kill() {
 		if (!this.child) return;
+		if (windows) {
+			spawn('taskkill', ['/pid', String(this.child.pid), '/t', '/f'], {
+				stdio: 'ignore',
+				windowsHide: true,
+			}).on('error', () => {});
+			return;
+		}
 		try {
 			// latexmk starts the engines in its process group.
 			process.kill(-this.child.pid, 'SIGKILL');
@@ -1255,8 +1317,8 @@ class Session {
 		// Stopping at the first error, LaTeX makes no PDF.
 		const args = [
 			'-norc',
-			'-e',
-			GLOSSARY_RULES,
+			'-r',
+			glossaryRulesFile,
 			...(shellEscape === 'full' ? ['-shell-escape'] : []),
 			stopOnFirstError ? '-halt-on-error' : '-f',
 			...(changed ? ['-g'] : []),
@@ -1802,6 +1864,8 @@ const start = async () => {
 	for (const entry of await fs.readdir(workDir)) {
 		await fs.rm(path.join(workDir, entry), { recursive: true, force: true });
 	}
+	// Read by the compiles, which session uids run: not theirs to change.
+	await fs.writeFile(glossaryRulesFile, GLOSSARY_RULES, { mode: 0o644 });
 	// Session uids may cross WORK_DIR but not list it.
 	if (isolated) await fs.chmod(workDir, 0o711);
 	// What session uids of a previous run left in the shared directories,

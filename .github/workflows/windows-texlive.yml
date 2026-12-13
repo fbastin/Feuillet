@@ -1,0 +1,103 @@
+# .github/workflows/windows-texlive.yml
+# Feuillet's compile server on a Windows computer (server/texlive/
+# feuillet-texlive.ps1): installed by the script in Windows PowerShell 5.1,
+# as a person would, from a site served here, it compiles, stops a compile,
+# is updated, then removed, leaving nothing.
+name: Windows compile server
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'server/texlive/**'
+      - 'scripts/localTexliveBuild.ts'
+      - '.github/scripts/check-local-texlive.cjs'
+      - '.github/workflows/windows-texlive.yml'
+  pull_request:
+    paths:
+      - 'server/texlive/**'
+      - 'scripts/localTexliveBuild.ts'
+      - '.github/scripts/check-local-texlive.cjs'
+      - '.github/workflows/windows-texlive.yml'
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.13.1
+
+      - name: Set up TeX Live
+        uses: teatimeguest/setup-texlive-action@v3
+        with:
+          packages: |
+            scheme-basic
+            latexmk
+            glossaries
+            mfirstuc
+            xfor
+            datatool
+            tracklang
+            etoolbox
+
+      - name: Write the site's local-texlive folder
+        shell: bash
+        run: node --experimental-strip-types -e "import('./scripts/localTexliveBuild.ts').then((m) => m.writeLocalTexlive('server/texlive', 'site'))"
+
+      - name: Serve the site
+        shell: pwsh
+        run: |
+          Start-Process python -ArgumentList '-m', 'http.server', '4191', '--bind', '127.0.0.1', '--directory', 'site' -WindowStyle Hidden
+          for ($i = 0; $i -lt 30; $i++) {
+            try { Invoke-WebRequest http://127.0.0.1:4191/local-texlive/server/files.txt -UseBasicParsing | Out-Null; break }
+            catch { Start-Sleep -Seconds 1 }
+          }
+
+      - name: Install, as the settings say
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((irm http://127.0.0.1:4191/local-texlive/feuillet-texlive.ps1))) http://127.0.0.1:4191 -Yes
+          Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Feuillet TeX Live' | Format-List
+          Get-Content "$env:LOCALAPPDATA\feuillet-texlive\config.json"
+
+      - name: Compile, and stop a compile
+        shell: pwsh
+        run: |
+          node .github/scripts/check-local-texlive.cjs "$env:LOCALAPPDATA\feuillet-texlive\server\node_modules\ws" 7045 http://127.0.0.1:4191
+          if ($LASTEXITCODE -ne 0) { throw 'The compile server failed its checks' }
+          Start-Sleep -Seconds 3
+          $left = Get-Process pdftex, latexmk, perl, texlua -ErrorAction SilentlyContinue
+          if ($left) { $left | Format-Table Id, Name, Path; throw 'Programs left running after a stopped compile' }
+
+      - name: Update
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((irm http://127.0.0.1:4191/local-texlive/feuillet-texlive.ps1))) -Yes
+          node .github/scripts/check-local-texlive.cjs "$env:LOCALAPPDATA\feuillet-texlive\server\node_modules\ws" 7045 http://127.0.0.1:4191
+          if ($LASTEXITCODE -ne 0) { throw 'The updated server failed its checks' }
+
+      - name: Remove
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((irm http://127.0.0.1:4191/local-texlive/feuillet-texlive.ps1))) -Uninstall -Yes
+          if (Test-Path "$env:LOCALAPPDATA\feuillet-texlive") { throw 'Its folder is left' }
+          if (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Feuillet TeX Live' -ErrorAction SilentlyContinue) { throw 'Its Run value is left' }
+          $running = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -like '*feuillet-texlive*' }
+          if ($running) { throw 'The server still runs' }
+          $answer = $null
+          try { $answer = Invoke-RestMethod http://127.0.0.1:7045/health -TimeoutSec 2 -UseBasicParsing } catch { }
+          if ($answer) { throw 'Something still answers on 7045' }
+          Write-Host 'Removed, nothing left.'
+
+      - name: Server log
+        if: failure()
+        shell: pwsh
+        run: Get-Content "$env:LOCALAPPDATA\feuillet-texlive\server.log" -ErrorAction SilentlyContinue

@@ -4853,11 +4853,12 @@
   "It answers.": "Il répond.",
   "It does not answer now. Running the command that installed it again starts it.": "Il ne répond pas pour l'instant. Relancer la commande qui l'a installé le redémarre.",
   "Stop using it": "Ne plus l'utiliser",
-  "To remove it from this computer, in a terminal:": "Pour le retirer de cet ordinateur, dans un terminal :",
-  "If TeX Live, with latexmk, and Node.js 20 or newer are installed on this computer, under Linux or macOS, Feuillet can compile with them offline, and when its compile server does not answer, rather than download the compiler of the browser. In a terminal, this command installs Feuillet's compile server on this computer; it says what it installs and asks you first:": "Si TeX Live, avec latexmk, et Node.js 20 ou plus récent sont installés sur cet ordinateur, sous Linux ou macOS, Feuillet peut compiler avec eux hors ligne, et quand son serveur de compilation ne répond pas, au lieu de télécharger le compilateur du navigateur. Dans un terminal, cette commande installe le serveur de compilation de Feuillet sur cet ordinateur ; elle dit ce qu'elle installe et vous demande d'abord votre accord :",
   "Read the script": "Lire le script",
   "Looking for it...": "Recherche...",
   "Use the TeX Live of this computer": "Utiliser le TeX Live de cet ordinateur",
   "No compile server answers at {address}. Has the command finished? If you chose another port, give its address in Compilation, LaTeX, \"TeX Live server of this computer\". The browser may also ask you to let Feuillet reach this computer: allow it.": "Aucun serveur de compilation ne répond à {{address}}. La commande est-elle terminée ? Si vous avez choisi un autre port, donnez son adresse dans Compilation, LaTeX, « Serveur TeX Live de cet ordinateur ». Le navigateur peut aussi vous demander de laisser Feuillet joindre cet ordinateur : acceptez.",
-  "Your browser may ask you to let Feuillet reach this computer: allow it.": "Votre navigateur peut vous demander de laisser Feuillet joindre cet ordinateur : acceptez."
+  "Your browser may ask you to let Feuillet reach this computer: allow it.": "Votre navigateur peut vous demander de laisser Feuillet joindre cet ordinateur : acceptez.",
+  "a terminal": "un terminal",
+  "To remove it from this computer, in {terminal}:": "Pour le retirer de cet ordinateur, dans {{terminal}} :",
+  "If TeX Live or MiKTeX, with latexmk, and Node.js 20 or newer are installed on this computer, Feuillet can compile with them offline, and when its compile server does not answer, rather than download the compiler of the browser. In {terminal}, this command installs Feuillet's compile server on this computer; it says what it installs and asks you first:": "Si TeX Live ou MiKTeX, avec latexmk, et Node.js 20 ou plus récent sont installés sur cet ordinateur, Feuillet peut compiler avec eux hors ligne, et quand son serveur de compilation ne répond pas, au lieu de télécharger le compilateur du navigateur. Dans {{terminal}}, cette commande installe le serveur de compilation de Feuillet sur cet ordinateur ; elle dit ce qu'elle installe et vous demande d'abord votre accord :"
 }

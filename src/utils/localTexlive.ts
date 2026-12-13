@@ -8,14 +8,24 @@ import { TEXLIVE_LOCAL_DEFAULT, texliveHealthUrl } from './texliveTypesetter';
 /** Feuillet's address, which the script downloads the server from. */
 export const siteAddress = (): string => `${location.origin}${__BASE_PATH__}`;
 
-export const localTexliveScript = (): string =>
-	`${siteAddress()}/local-texlive/feuillet-texlive.sh`;
+/** Whether this computer is a Windows one, where PowerShell installs it. */
+export const onWindows = (): boolean => /Windows/i.test(navigator.userAgent);
+
+export const localTexliveScript = (windows = onWindows()): string =>
+	`${siteAddress()}/local-texlive/feuillet-texlive.${windows ? 'ps1' : 'sh'}`;
 
 /** The command that installs the server, or removes it. */
-export const localTexliveCommand = (uninstall = false): string =>
-	`curl -fsSL ${localTexliveScript()} | sh -s -- ${
-		uninstall ? '--uninstall' : siteAddress()
-	}`;
+export const localTexliveCommand = (
+	uninstall = false,
+	windows = onWindows(),
+): string =>
+	windows
+		? `& ([scriptblock]::Create((irm ${localTexliveScript(true)}))) ${
+				uninstall ? '-Uninstall' : siteAddress()
+			}`
+		: `curl -fsSL ${localTexliveScript(false)} | sh -s -- ${
+				uninstall ? '--uninstall' : siteAddress()
+			}`;
 
 export interface LocalTexliveAnswer {
 	year: number | null;

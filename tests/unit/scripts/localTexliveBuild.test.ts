@@ -28,6 +28,7 @@ describe('localTexliveBuild', () => {
 			writeLocalTexlive(serverDir, outDir);
 			const target = path.join(outDir, 'local-texlive');
 			expect(readdirSync(target).sort()).toEqual([
+				'feuillet-texlive.ps1',
 				'feuillet-texlive.sh',
 				'server',
 			]);
@@ -46,5 +47,12 @@ describe('localTexliveBuild', () => {
 		} finally {
 			rmSync(outDir, { recursive: true, force: true });
 		}
+	});
+
+	// Windows PowerShell 5.1 reads what irm downloads as Latin-1.
+	it('keeps the Windows script ASCII, its accents escaped', () => {
+		const script = readFileSync(path.join(serverDir, 'feuillet-texlive.ps1'));
+		expect([...script].filter((byte) => byte > 127)).toEqual([]);
+		expect(script.toString()).toContain('\\u00e9');
 	});
 });

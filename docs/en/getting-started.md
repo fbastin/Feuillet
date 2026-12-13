@@ -501,23 +501,37 @@ When a new version of Feuillet is published, the open tabs say so:
 
 Feuillet's compile server can also run on your computer, with the TeX Live
 installed on it: offline, and when Feuillet's server does not answer, the
-projects compile with it. It takes Linux or macOS, TeX Live with `latexmk`,
-and Node.js 20 or newer; Pandoc too, for Word.
+projects compile with it. It takes TeX Live (or MiKTeX on Windows) with
+`latexmk`, and Node.js 20 or newer; Pandoc too, for Word.
 
 **Settings**, **Connectivity**, **Offline Mode**, **TeX Live of this
-computer** gives the command that installs it, to copy into a terminal:
+computer** gives the command that installs it, to copy into a terminal on
+Linux and macOS:
 
 ```
 curl -fsSL https://feuillet.example.org/local-texlive/feuillet-texlive.sh | sh -s -- https://feuillet.example.org
 ```
 
+and into PowerShell on Windows:
+
+```
+& ([scriptblock]::Create((irm https://feuillet.example.org/local-texlive/feuillet-texlive.ps1))) https://feuillet.example.org
+```
+
 The script (**Read the script**) says what it will install and waits for
 your consent. It asks for no administrator rights and installs only:
 
-- the server and the `ws` library, in `~/.local/share/feuillet-texlive`;
-- a service that starts it when your session opens (systemd on Linux,
-  `~/.config/systemd/user/feuillet-texlive.service`; launchd on macOS,
-  `~/Library/LaunchAgents/org.feuillet.texlive.plist`).
+- the server and the `ws` library, in `~/.local/share/feuillet-texlive`
+  (`%LOCALAPPDATA%\feuillet-texlive` on Windows);
+- what starts it when your session opens: a systemd service on Linux
+  (`~/.config/systemd/user/feuillet-texlive.service`), launchd on macOS
+  (`~/Library/LaunchAgents/org.feuillet.texlive.plist`), on Windows a
+  **Feuillet TeX Live** value of your account's `Run` key, which starts it
+  without a window.
+
+With MiKTeX, `latexmk` needs Perl (Strawberry Perl), and MiKTeX must
+install missing packages without asking: the server, without a window,
+cannot answer its question. The script checks it and says so.
 
 The server listens on `127.0.0.1:7045`, for Feuillet's pages only. Running
 the command again updates it. Then, in the same panel, **Use the TeX Live of
@@ -532,13 +546,16 @@ gives removes the server and its service, after saying what it removes:
 curl -fsSL https://feuillet.example.org/local-texlive/feuillet-texlive.sh | sh -s -- --uninstall
 ```
 
+(on Windows, the same PowerShell command, ending with `-Uninstall`).
+
 Node.js and TeX Live stay. With port 7045 taken, `FEUILLET_TEXLIVE_PORT=7046`
-before `sh` chooses another: then give `ws://127.0.0.1:7046/` as the **TeX
-Live server of this computer** (**Settings**, **Compilation**).
+before `sh` chooses another (on Windows, `$env:FEUILLET_TEXLIVE_PORT = 7046`
+before the command): then give `ws://127.0.0.1:7046/` as the **TeX Live
+server of this computer** (**Settings**, **Compilation**).
 
 That server asks for no account: a guest session compiles with it too.
 Feuillet sends it `feuillet.sty`, unless the project has its own copy.
-Elsewhere than on Linux and macOS, run it yourself:
+You may also run it yourself:
 
 ```
 git clone https://github.com/fbastin/Feuillet.git

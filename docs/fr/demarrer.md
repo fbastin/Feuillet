@@ -540,24 +540,38 @@ nouvelle version.
 
 Le serveur de compilation de Feuillet peut aussi tourner sur votre
 ordinateur, avec le TeX Live qui y est installé : hors ligne, et quand le
-serveur de Feuillet ne répond pas, les projets s'y compilent. Il faut Linux
-ou macOS, TeX Live avec `latexmk`, et Node.js 20 ou plus récent; Pandoc
-aussi, pour Word.
+serveur de Feuillet ne répond pas, les projets s'y compilent. Il faut TeX
+Live (ou MiKTeX sous Windows) avec `latexmk`, et Node.js 20 ou plus récent;
+Pandoc aussi, pour Word.
 
 **Paramètres**, **Connectivité**, **Mode hors ligne**, **TeX Live de cet
-ordinateur** donne la commande qui l'installe, à copier dans un terminal :
+ordinateur** donne la commande qui l'installe, à copier dans un terminal
+sous Linux et macOS :
 
 ```
 curl -fsSL https://feuillet.exemple.org/local-texlive/feuillet-texlive.sh | sh -s -- https://feuillet.exemple.org
 ```
 
+et dans PowerShell sous Windows :
+
+```
+& ([scriptblock]::Create((irm https://feuillet.exemple.org/local-texlive/feuillet-texlive.ps1))) https://feuillet.exemple.org
+```
+
 Le script (**Lire le script**) dit ce qu'il installera et attend votre
 accord. Il ne demande pas de droits d'administrateur et n'installe que :
 
-- le serveur et la bibliothèque `ws`, dans `~/.local/share/feuillet-texlive`;
-- un service qui le lance à l'ouverture de votre session (systemd sous
-  Linux, `~/.config/systemd/user/feuillet-texlive.service`; launchd sous
-  macOS, `~/Library/LaunchAgents/org.feuillet.texlive.plist`).
+- le serveur et la bibliothèque `ws`, dans `~/.local/share/feuillet-texlive`
+  (`%LOCALAPPDATA%\feuillet-texlive` sous Windows);
+- ce qui le lance à l'ouverture de votre session : un service systemd sous
+  Linux (`~/.config/systemd/user/feuillet-texlive.service`), launchd sous
+  macOS (`~/Library/LaunchAgents/org.feuillet.texlive.plist`), sous Windows
+  une valeur **Feuillet TeX Live** de la clé `Run` de votre compte, qui le
+  lance sans fenêtre.
+
+Avec MiKTeX, `latexmk` a besoin de Perl (Strawberry Perl), et MiKTeX doit
+installer les paquets manquants sans demander : le serveur, sans fenêtre,
+ne peut pas répondre à sa question. Le script le vérifie et le dit.
 
 Le serveur écoute sur `127.0.0.1:7045`, pour les pages de Feuillet
 seulement. Relancer la commande le met à jour. Ensuite, dans le même
@@ -573,13 +587,17 @@ qu'elle retire :
 curl -fsSL https://feuillet.exemple.org/local-texlive/feuillet-texlive.sh | sh -s -- --uninstall
 ```
 
+(sous Windows, la même commande PowerShell, terminée par `-Uninstall`).
+
 Node.js et TeX Live restent. Le port 7045 pris, `FEUILLET_TEXLIVE_PORT=7046`
-avant `sh` en choisit un autre : donnez alors `ws://127.0.0.1:7046/` comme
-**Serveur TeX Live de cet ordinateur** (**Paramètres**, **Compilation**).
+avant `sh` en choisit un autre (sous Windows,
+`$env:FEUILLET_TEXLIVE_PORT = 7046` avant la commande) : donnez alors
+`ws://127.0.0.1:7046/` comme **Serveur TeX Live de cet ordinateur**
+(**Paramètres**, **Compilation**).
 
 Ce serveur ne demande pas de compte : une session invitée compile aussi avec
 lui. Feuillet lui envoie `feuillet.sty`, si le projet n'en a pas sa propre
-copie. Ailleurs que sous Linux et macOS, lancez-le vous-même :
+copie. Vous pouvez aussi le lancer vous-même :
 
 ```
 git clone https://github.com/fbastin/Feuillet.git
