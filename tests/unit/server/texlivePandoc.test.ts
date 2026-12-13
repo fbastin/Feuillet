@@ -582,6 +582,99 @@ et \parencite{bernard,cliche,dupont}. \enquote{Il dit \enquote{oui}}.
 		expect(text).toContain('Knuth');
 	}, 60_000);
 
+	it('writes the title page of journal classes: authors, affiliations, emails, keywords', async () => {
+		const [elsevier, ieee] = await askInTurn([
+			{
+				mainFile: 'paper.tex',
+				format: 'docx',
+				files: [
+					file(
+						'paper.tex',
+						String.raw`\documentclass[preprint]{elsarticle}
+\usepackage[french]{babel}
+\begin{document}
+\begin{frontmatter}
+\title{Une étude}
+\author[uni]{Anne Martin\corref{cor1}\fnref{fn1}}
+\ead{anne@example.org}
+\author[hec,uni]{Jean Roy}
+\cortext[cor1]{Autrice correspondante}
+\fntext[fn1]{Avec l'appui d'une subvention.}
+\affiliation[uni]{organization={Universit\'e de Montr\'eal},city={Montr\'eal},country={Canada}}
+\affiliation[hec]{organization={HEC Montr\'eal},city={Montr\'eal},country={Canada}}
+\begin{abstract}Un résumé.\end{abstract}
+\begin{keyword}drapeaux \sep histoire\end{keyword}
+\end{frontmatter}
+\section{Introduction}
+Du texte.
+\end{document}
+`,
+					),
+				],
+				options: { action: 'pandoc', to: 'docx', lang: 'fr' },
+			},
+			{
+				mainFile: 'paper.tex',
+				format: 'docx',
+				files: [
+					file(
+						'paper.tex',
+						String.raw`\documentclass[conference]{IEEEtran}
+\begin{document}
+\title{A study}
+\author{\IEEEauthorblockN{Anne Martin}
+\IEEEauthorblockA{Universit\'e de Montr\'eal\\ Montr\'eal, Canada}
+\and
+\IEEEauthorblockN{Jean Roy}
+\IEEEauthorblockA{HEC Montr\'eal\\ Montr\'eal, Canada}}
+\maketitle
+\begin{abstract}An abstract.\end{abstract}
+\begin{IEEEkeywords}flags, history\end{IEEEkeywords}
+\section{Introduction}
+Some text.
+\end{document}
+`,
+					),
+				],
+				options: { action: 'pandoc', to: 'docx', lang: 'en' },
+			},
+		]);
+		expect(elsevier.status).toBe(0);
+		const french = await wordOf(elsevier);
+		// elsarticle's marks: letters in the order of the affiliations.
+		const lines = french.text.split('\n');
+		expect(lines).toContain('Anne Martina,*');
+		expect(lines).toContain('Jean Royb,a');
+		expect(lines).toContain('aUniversité de Montréal, Montréal, Canada');
+		expect(lines).toContain('bHEC Montréal, Montréal, Canada');
+		expect(lines).toContain('*Autrice correspondante');
+		expect(lines).toContain('Courriel : anne@example.org (Anne Martin)');
+		// The abstract after them, then the keywords.
+		const abstract = lines.indexOf('Un résumé.');
+		expect(abstract).toBeGreaterThan(lines.indexOf('Résumé'));
+		expect(lines.indexOf('Résumé')).toBeGreaterThan(lines.indexOf('*Autrice correspondante'));
+		expect(lines[abstract + 1]).toBe('Mots-clés : drapeaux, histoire');
+		expect(french.text).not.toContain(' ,histoire');
+		// The note on the author, as LaTeX's footnote; the marks out of the
+		// file's author property.
+		expect(french.xml).toContain('w:footnoteReference');
+		const JSZip = require('jszip');
+		const zip = await JSZip.loadAsync(Buffer.from(elsevier.output, 'base64'));
+		expect(await zip.file('word/footnotes.xml').async('string')).toContain('subvention');
+		expect(await zip.file('docProps/core.xml').async('string')).toContain(
+			'<dc:creator>Anne Martin; Jean Roy</dc:creator>',
+		);
+
+		expect(ieee.status).toBe(0);
+		const english = (await wordOf(ieee)).text.split('\n');
+		// IEEEtran's blocks, which Pandoc reads as no one.
+		expect(english).toContain('Anne Martin1');
+		expect(english).toContain('Jean Roy2');
+		expect(english).toContain('1Université de Montréal, Montréal, Canada');
+		expect(english).toContain('2HEC Montréal, Montréal, Canada');
+		expect(english).toContain('Keywords: flags, history');
+	}, 120_000);
+
 	// A Word document as Word writes one: its parts, by path.
 	const wordDocument = async (parts: Record<string, string | Buffer>) => {
 		const JSZip = require('jszip');

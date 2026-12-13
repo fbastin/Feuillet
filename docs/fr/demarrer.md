@@ -557,11 +557,17 @@ document Word avec Pandoc, comme l'exportation de ColTex, et le télécharge :
 - le titre, les auteurs, la date et le résumé en tête, les sections
   numérotées, les tableaux modifiables, les notes, et les mathématiques en
   équations Word;
+- la page de titre des classes de revues (Elsevier, IEEE, ACM, Springer
+  Nature, LNCS, REVTeX, OUP, BMC, `amsart`, `authblk`) : les auteurs avec
+  les renvois à leurs affiliations, tels que la classe les écrit (a, b chez
+  Elsevier), l'auteur correspondant, les courriels, les notes sur les
+  auteurs, puis le résumé et les mots-clés;
 - les numéros que LaTeX a donnés dans le PDF : figures, tableaux, équations
   et renvois (`\ref`, `\eqref`, `\autoref`, `\cref`), dans la langue du
   document (« figure 1 », « Tableau 2 – … »);
-- la bibliographie telle que le style BibTeX du document l'écrit, et les
-  citations comme dans le PDF (`[1]`, ou « Knuth (1984) » avec natbib). Avec
+- la bibliographie telle que le style BibTeX du document l'écrit, ou telle
+  que le document l'écrit lui-même (`thebibliography`), et les citations
+  comme dans le PDF (`[1]`, ou « Knuth (1984) » avec natbib). Avec
   biblatex et un style numérique ou alphabétique (`numeric`, `numeric-comp`,
   `alphabetic`…), les citations portent les numéros ou les étiquettes du
   PDF, et la bibliographie suit le style standard de biblatex, dans la

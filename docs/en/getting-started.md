@@ -518,11 +518,17 @@ to a Word document with Pandoc, as ColTex's export does, and downloads it:
 
 - the title, authors, date and abstract at the top, numbered sections,
   editable tables, footnotes, and math as Word equations;
+- the title page of journal classes (Elsevier, IEEE, ACM, Springer Nature,
+  LNCS, REVTeX, OUP, BMC, `amsart`, `authblk`): the authors with the marks
+  of their affiliations, as the class writes them (a, b with Elsevier), the
+  corresponding author, the emails, the notes on the authors, then the
+  abstract and the keywords;
 - the numbers LaTeX gave in the PDF: figures, tables, equations and
   references (`\ref`, `\eqref`, `\autoref`, `\cref`), in the document's
   language ("Figure 1", "Table 2: …");
-- the bibliography as the document's BibTeX style writes it, and citations
-  as in the PDF (`[1]`, or "Knuth (1984)" with natbib). With biblatex and a
+- the bibliography as the document's BibTeX style writes it, or as the
+  document writes it itself (`thebibliography`), and citations as in the
+  PDF (`[1]`, or "Knuth (1984)" with natbib). With biblatex and a
   numeric or alphabetic style (`numeric`, `numeric-comp`, `alphabetic`…),
   citations have the PDF's numbers or labels, and the bibliography follows
   biblatex's standard style, in the document's language. With another

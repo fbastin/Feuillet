@@ -13,6 +13,10 @@
 --   standard style's entries (docx-biblatex.lua); with its other styles,
 --   or a CSL style the project holds, citeproc writes them;
 -- - quotation marks as csquotes gives the document's language;
+-- - the title page of journal classes (Elsevier, IEEE, ACM, Springer
+--   Nature, LNCS, REVTeX, OUP, BMC, amsart, authblk): authors with their
+--   affiliations, emails, corresponding author and notes, the abstract and
+--   the keywords (docx-title.lua);
 -- - figures in PDF, EPS or SVG as PNG pictures (Ghostscript, Inkscape), as
 --   Word shows none of these, found as graphicx finds them: without their
 --   extension, or in a \graphicspath folder;
@@ -31,6 +35,7 @@ local utils = pandoc.utils
 -- The folder of this filter and of the files that come with it.
 local HERE = path.directory(PANDOC_SCRIPT_FILE or '')
 local Biblatex = dofile(path.join({ HERE, 'docx-biblatex.lua' }))
+local Title = dofile(path.join({ HERE, 'docx-title.lua' }))
 
 -- The main file: the last input, after docx-macros.tex.
 local input = PANDOC_STATE.input_files[#PANDOC_STATE.input_files] or ''
@@ -206,6 +211,8 @@ local NAMES = {
 		definition = 'Definition', remark = 'Remark', example = 'Example',
 		footnote = 'footnote', item = 'item', algorithm = 'Algorithm',
 		listing = 'Listing',
+		keywords = 'Keywords', email = 'Email', emails = 'Emails',
+		corresponding = 'Corresponding author', colon = ':',
 		caption = ':',
 		drawing = 'This figure could not be converted (a drawing, such as TikZ): see it in the PDF.',
 		sketch = 'This drawing could not be converted: see it in the PDF.',
@@ -219,6 +226,8 @@ local NAMES = {
 		definition = 'définition', remark = 'remarque', example = 'exemple',
 		footnote = 'note', item = 'élément', algorithm = 'algorithme',
 		listing = 'listing',
+		keywords = 'Mots-clés', email = 'Courriel', emails = 'Courriels',
+		corresponding = 'Auteur correspondant', colon = '\u{a0}:',
 		caption = '–',
 		drawing = 'Cette figure n’a pas pu être convertie (un dessin, par exemple TikZ) : voyez-la dans le PDF.',
 		sketch = 'Ce dessin n’a pas pu être converti : voyez-le dans le PDF.',
@@ -228,6 +237,8 @@ local NAMES = {
 		section = 'Abschnitt', subsection = 'Abschnitt',
 		subsubsection = 'Abschnitt', chapter = 'Kapitel', appendix = 'Anhang',
 		theorem = 'Satz', lemma = 'Lemma', definition = 'Definition',
+		keywords = 'Schlüsselwörter', email = 'E-Mail', emails = 'E-Mail',
+		corresponding = 'Korrespondenzautor',
 		caption = ':',
 		drawing = 'Diese Abbildung konnte nicht umgewandelt werden (eine Zeichnung, etwa TikZ): siehe PDF.',
 		sketch = 'Diese Zeichnung konnte nicht umgewandelt werden: siehe PDF.',
@@ -237,6 +248,8 @@ local NAMES = {
 		section = 'sección', subsection = 'sección', subsubsection = 'sección',
 		chapter = 'capítulo', appendix = 'Apéndice', theorem = 'Teorema',
 		lemma = 'Lema', definition = 'Definición',
+		keywords = 'Palabras clave', email = 'Correo electrónico',
+		emails = 'Correos electrónicos', corresponding = 'Autor de correspondencia',
 		caption = ':',
 		drawing = 'Esta figura no se pudo convertir (un dibujo, como TikZ): véala en el PDF.',
 		sketch = 'Este dibujo no se pudo convertir: véalo en el PDF.',
@@ -246,6 +259,8 @@ local NAMES = {
 		section = 'sezione', subsection = 'sezione', subsubsection = 'sezione',
 		chapter = 'capitolo', appendix = 'Appendice', theorem = 'Teorema',
 		lemma = 'Lemma', definition = 'Definizione',
+		keywords = 'Parole chiave', email = 'Email', emails = 'Email',
+		corresponding = 'Autore corrispondente',
 		caption = ':',
 		drawing = 'Questa figura non è stata convertita (un disegno, come TikZ): vedila nel PDF.',
 		sketch = 'Questo disegno non è stato convertito: vedilo nel PDF.',
@@ -255,6 +270,8 @@ local NAMES = {
 		section = 'seção', subsection = 'seção', subsubsection = 'seção',
 		chapter = 'capítulo', appendix = 'Apêndice', theorem = 'Teorema',
 		lemma = 'Lema', definition = 'Definição',
+		keywords = 'Palavras-chave', email = 'E-mail', emails = 'E-mails',
+		corresponding = 'Autor correspondente',
 		caption = ':',
 		drawing = 'Esta figura não pôde ser convertida (um desenho, como TikZ): veja-a no PDF.',
 		sketch = 'Este desenho não pôde ser convertido: veja-o no PDF.',
@@ -274,6 +291,13 @@ local biblatexFamily = nil
 local documentLang = 'en'
 local referencesTitle = 'References'
 local bbl = read(job .. '.bbl') or ''
+-- A list the main file writes itself (thebibliography), read as a .bbl:
+-- the filter's list takes the place of the Div Pandoc makes of it.
+local listInMain = false
+if not bbl:find('\\begin{thebibliography}', 1, true) then
+	local list = uncommented(main):match('\\begin{thebibliography}.-\\end{thebibliography}')
+	if list then bbl, listInMain = list, true end
+end
 
 local function readMeta(meta)
 	documentLang = utils.stringify(meta.lang or '')
@@ -993,7 +1017,18 @@ local function finish(document)
 	if ownBibliography then
 		local list = biblatexFamily and biblatexOf().bibliography(referencesTitle)
 			or bibliography()
-		if list then document.blocks:extend(list) end
+		if not list then return document end
+		local placed = false
+		if listInMain then
+			document.blocks = document.blocks:walk({
+				Div = function(div)
+					if placed or not div.classes:includes('thebibliography') then return nil end
+					placed = true
+					return list
+				end,
+			})
+		end
+		if not placed then document.blocks:extend(list) end
 		return document
 	end
 	if document.meta.bibliography and utils.citeproc then
@@ -1070,9 +1105,181 @@ local function quotes(document)
 	})
 end
 
+-- The title page of journal classes (docx-title.lua). The authors stay in
+-- the Author paragraphs Pandoc writes, with their marks and their notes;
+-- the marks are raw Word, which Pandoc leaves out of the file's author
+-- property. After them, as Author paragraphs too: the affiliations, the
+-- corresponding author, the emails; then the date, the abstract and the
+-- keywords, which Pandoc would have written before them, in its styles.
+local function superscript(text)
+	local escaped = text:gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;')
+	return pandoc.RawInline('openxml',
+		'<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr>'
+			.. '<w:t xml:space="preserve">' .. escaped .. '</w:t></w:r>')
+end
+
+-- Pandoc's own title for the abstract, in the document's language.
+local function abstractTitle(meta)
+	if meta['abstract-title'] then return utils.stringify(meta['abstract-title']) end
+	local ok, html = pcall(pandoc.write, pandoc.Pandoc({}, {
+		title = 'title',
+		lang = documentLang,
+		abstract = pandoc.MetaBlocks({ pandoc.Para({ pandoc.Str('abstract') }) }),
+	}), 'html', { template = pandoc.template.compile(pandoc.template.default('html')) })
+	local title = ok and html:match('<div class="abstract%-title">([^<]*)</div>')
+	return (title and title ~= '') and title or 'Abstract'
+end
+
+local function asBlocks(value)
+	if value == nil then return nil end
+	local kind = utils.type(value)
+	if kind == 'Blocks' then return value end
+	if kind == 'Inlines' then return pandoc.Blocks({ pandoc.Para(value) }) end
+	return pandoc.Blocks({ pandoc.Para(pandoc.Inlines(utils.stringify(value))) })
+end
+
+-- Where Pandoc reads these classes' environments: Divs.
+local FRONT_DIVS = { 'frontmatter', 'fmbox', 'abstractbox' }
+local KEYWORD_DIVS = { 'keyword', 'keywords', 'IEEEkeywords' }
+
+local function anyClass(block, classes)
+	for _, class in ipairs(classes) do
+		if block.classes:includes(class) then return true end
+	end
+	return false
+end
+
+-- What Pandoc leaves of a title page before the first section: notes
+-- (amsart's \thanks) and options (CAS's \author{…}[orcid=…]).
+local function leftover(block)
+	if block.t ~= 'Para' then return false end
+	local notes, other = 0, false
+	for _, inline in ipairs(block.content) do
+		if inline.t == 'Note' then
+			notes = notes + 1
+		elseif inline.t ~= 'Space' and inline.t ~= 'SoftBreak' then
+			other = true
+		end
+	end
+	if notes > 0 and not other then return true end
+	return utils.stringify(block):match('^%[[%w%-]+%s*=.*%]$') ~= nil
+end
+
+local function titlePage(document)
+	local ok, front = pcall(Title.read, uncommented(expanded(main, 0)))
+	if not ok then
+		io.stderr:write('[WARNING] The title page could not be read: ', tostring(front), '\n')
+		return nil
+	end
+	if not front then return nil end
+	-- Each piece with the preamble's macros, which Pandoc's own reading
+	-- expands (\newcommand{\university}{…}).
+	local head = uncommented(preambleOf(main) or '')
+	local function texBlocks(tex)
+		local ok, read = pcall(pandoc.read,
+			head .. '\n\\begin{document}\n' .. tex .. '\n\\end{document}\n', 'latex')
+		if not ok then return pandoc.Blocks({ pandoc.Para({ pandoc.Str(tex) }) }) end
+		return read.blocks
+	end
+	local function texInlines(tex)
+		return utils.blocks_to_inlines(texBlocks(tex))
+	end
+	local meta = document.meta
+	local page = pandoc.Blocks({})
+	local function styled(style, inlines)
+		return pandoc.Div({ pandoc.Para(inlines) }, { ['custom-style'] = style })
+	end
+	local function labelled(word)
+		return pandoc.Inlines({ pandoc.Emph({ pandoc.Str(word .. names.colon) }), pandoc.Space() })
+	end
+
+	if front.authors then
+		local authors, affiliations = Title.numbered(front)
+		local list, emails, corresponding = {}, {}, false
+		for _, author in ipairs(authors) do
+			local inlines = texInlines(author.name)
+			local name = utils.stringify(inlines)
+			local marks = table.concat(author.marks, ',')
+			if author.corresponding then
+				corresponding = true
+				marks = marks .. (marks ~= '' and ',' or '') .. '*'
+			end
+			if marks ~= '' then inlines:insert(superscript(marks)) end
+			for _, note in ipairs(author.notes) do inlines:insert(pandoc.Note(texBlocks(note))) end
+			list[#list + 1] = pandoc.MetaInlines(inlines)
+			for _, email in ipairs(author.emails) do
+				emails[#emails + 1] = { address = utils.stringify(texInlines(email)), name = name }
+			end
+		end
+		meta.author = pandoc.MetaList(list)
+		for _, affiliation in ipairs(affiliations) do
+			local inlines = pandoc.Inlines({})
+			if affiliation.mark then inlines:insert(pandoc.Superscript({ pandoc.Str(affiliation.mark) })) end
+			inlines:extend(texInlines(affiliation.text))
+			page:insert(styled('Author', inlines))
+		end
+		if corresponding then
+			local inlines = pandoc.Inlines({ pandoc.Superscript({ pandoc.Str('*') }) })
+			inlines:extend(front.correspondence and texInlines(front.correspondence)
+				or pandoc.Inlines({ pandoc.Str(names.corresponding) }))
+			page:insert(styled('Author', inlines))
+		end
+		if #emails > 0 then
+			local inlines = labelled(#emails > 1 and names.emails or names.email)
+			for index, email in ipairs(emails) do
+				if index > 1 then inlines:extend({ pandoc.Str(','), pandoc.Space() }) end
+				inlines:insert(pandoc.Link(email.address, 'mailto:' .. email.address))
+				if #authors > 1 then
+					inlines:extend({ pandoc.Space(), pandoc.Str('(' .. email.name .. ')') })
+				end
+			end
+			page:insert(styled('Author', inlines))
+		end
+	end
+
+	if meta.date then
+		local date = asBlocks(meta.date)
+		page:insert(styled('Date', utils.blocks_to_inlines(date)))
+		meta.date = nil
+	end
+	local abstract = asBlocks(meta.abstract) or (front.abstract and texBlocks(front.abstract))
+	if abstract and #abstract > 0 then
+		page:insert(styled('Abstract Title', { pandoc.Str(abstractTitle(meta)) }))
+		page:insert(pandoc.Div(abstract, { ['custom-style'] = 'Abstract' }))
+	end
+	meta.abstract = nil
+	if #front.keywords > 0 then
+		local inlines = labelled(names.keywords)
+		for index, keyword in ipairs(front.keywords) do
+			if index > 1 then inlines:extend({ pandoc.Str(','), pandoc.Space() }) end
+			inlines:extend(texInlines(keyword))
+		end
+		page:insert(styled('Abstract', inlines))
+	end
+
+	local body, started = pandoc.Blocks({}), false
+	local function keep(blocks)
+		for _, block in ipairs(blocks) do
+			if block.t == 'Header' then started = true end
+			if block.t == 'Div' and anyClass(block, KEYWORD_DIVS) then
+				-- Written with the abstract.
+			elseif block.t == 'Div' and anyClass(block, FRONT_DIVS) then
+				keep(block.content)
+			elseif started or not leftover(block) then
+				body:insert(block)
+			end
+		end
+	end
+	keep(document.blocks)
+	document.blocks = page .. body
+	document.meta = meta
+	return document
+end
+
 return {
 	{ Meta = readMeta },
 	{ Pandoc = drawings },
+	{ Pandoc = titlePage },
 	captions,
 	references,
 	citations,
