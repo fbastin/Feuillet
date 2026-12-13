@@ -296,6 +296,8 @@ function Install-Server {
 	$launcherPath = Join-Path $Dir 'launcher.js'
 	[IO.File]::WriteAllText($launcherPath, $Launcher)
 	[IO.File]::WriteAllText((Join-Path $Dir 'installed'), "site=$Site`nport=$Port`n")
+	# A new account may not have the key yet.
+	if (-not (Test-Path $RunKey)) { New-Item -Path $RunKey -Force | Out-Null }
 	Set-ItemProperty -Path $RunKey -Name $RunValue -Value "`"$node`" `"$launcherPath`""
 	& $node $launcherPath
 
