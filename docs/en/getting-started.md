@@ -490,9 +490,14 @@ to a Word document with Pandoc, as ColTex's export does, and downloads it:
   references (`\ref`, `\eqref`, `\autoref`, `\cref`), in the document's
   language ("Figure 1", "Table 2: …");
 - the bibliography as the document's BibTeX style writes it, and citations
-  as in the PDF (`[1]`, or "Knuth (1984)" with natbib). With biblatex, or
-  when the project holds a `.csl` style, Pandoc writes the citations and
-  references, in that style;
+  as in the PDF (`[1]`, or "Knuth (1984)" with natbib). With biblatex and a
+  numeric or alphabetic style (`numeric`, `numeric-comp`, `alphabetic`…),
+  citations have the PDF's numbers or labels, and the bibliography follows
+  biblatex's standard style, in the document's language. With another
+  biblatex style (author-year…), or when the project holds a `.csl` style,
+  Pandoc writes the citations and references, in that style;
+- the quotation marks of `\enquote` as csquotes gives them in the
+  document's language (« … » in French, „…“ in German);
 - figures as pictures, those in PDF, EPS or SVG too, which Word does not
   show, converted to PNG;
 - drawings (TikZ, PGF, circuitikz), which Pandoc leaves out: LaTeX draws

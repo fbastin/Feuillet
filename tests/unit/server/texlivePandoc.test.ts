@@ -497,7 +497,7 @@ Voir la figure~\ref{fig:drapeaux}.
 			/\(a\) Le vert\.\n[\s\S]*\(b\) Le rouge\.\n[\s\S]*Ce dessin n’a pas pu être converti[\s\S]*\(c\) En erreur\./,
 		);
 		expect(text).not.toContain('Cette figure n’a pas pu');
-		expect(text).toContain('Figure 1 – Des drapeaux.');
+		expect(text).toContain('Figure\u00a01 – Des drapeaux.');
 		expect(word.log).toMatch(
 			/\[WARNING\] A drawing could not be converted: .*Des drapeaux\. \(! Undefined control sequence\.\)/,
 		);
@@ -505,6 +505,67 @@ Voir la figure~\ref{fig:drapeaux}.
 		// figure's own (Pandoc's, of one column).
 		expect(xml.match(/<w:tbl>/g)).toHaveLength(2);
 		expect(xml.match(/<w:gridCol /g)).toHaveLength(3);
+	}, 180_000);
+
+	it('cites and lists as biblatex numbers in the PDF, quotes as csquotes', async () => {
+		const files = [
+			file(
+				'main.tex',
+				String.raw`\documentclass{article}
+\usepackage[french]{babel}
+\usepackage{csquotes}
+\usepackage[style=numeric-comp,sorting=nyt,defernumbers=true]{biblatex}
+\addbibresource{refs.bib}
+\begin{document}
+Selon \textcite{aubin}, \cite[p.~12]{aubin}; voir \cite[voir][p.~3]{bernard,aubin}
+et \parencite{bernard,cliche,dupont}. \enquote{Il dit \enquote{oui}}.
+\printbibliography
+\end{document}
+`,
+			),
+			file(
+				'refs.bib',
+				[
+					'@book{aubin, author = {Aubin, Paul}, title = {Les drapeaux}, publisher = {Boréal}, location = {Montréal}, year = {1997}}',
+					'@article{bernard, author = {Bernard, Jean-Paul and Cliche, Pierre}, title = {Les rébellions}, journaltitle = {Revue d’histoire}, volume = {12}, number = {3}, pages = {45--67}, year = {1983}}',
+					'@incollection{cliche, author = {Cliche, Pierre}, title = {Symboles}, booktitle = {Histoire du Québec}, editor = {Dupont, Marie}, publisher = {PUM}, location = {Montréal}, pages = {10--20}, year = {2000}}',
+					'@online{dupont, author = {Dupont, Marie}, title = {Les sources}, year = {2020}, url = {https://example.org/sources}, urldate = {2024-05-01}}',
+				].join('\n'),
+			),
+		];
+		const [compiled, word] = await askInTurn([
+			{ mainFile: 'main.tex', format: 'pdf', files },
+			{
+				mainFile: 'main.tex',
+				format: 'docx',
+				files: [],
+				manifest: files.map((entry) => ({ path: entry.path })),
+				options: { action: 'pandoc', to: 'docx', lang: 'fr' },
+			},
+		]);
+		expect(compiled.mimeType).toBe('application/pdf');
+		expect(word.status).toBe(0);
+		const { text, xml } = await wordOf(word);
+		// The numbers the PDF has (sorted by name, year, title), compressed
+		// as numeric-comp does, the page prefixed.
+		expect(text).toContain(
+			'Selon Aubin\u00a0[1], [1, p.\u00a012]; voir [voir 1, 2, p.\u00a03] et [2-4].',
+		);
+		// csquotes' French marks, inner ones English.
+		expect(text).toContain('«\u00a0Il dit “oui”\u00a0»');
+		// The list as biblatex's standard style writes it, in French.
+		expect(text).toContain('Références');
+		expect(text).toContain('[1] Paul Aubin. Les drapeaux. Montréal\u00a0: Boréal, 1997.');
+		expect(text).toContain(
+			'[2] Jean-Paul Bernard et Pierre Cliche. «\u00a0Les rébellions\u00a0». In\u00a0: Revue d’histoire 12.3 (1983), p.\u00a045-67.',
+		);
+		expect(text).toContain(
+			'[3] Pierre Cliche. «\u00a0Symboles\u00a0». In\u00a0: Histoire du Québec. Sous la dir. de Marie Dupont. Montréal\u00a0: PUM, 2000, p.\u00a010-20.',
+		);
+		expect(text).toMatch(/\[4\] Marie Dupont\. Les sources\. 2020\. url\u00a0: https:\/\/example\.org\/sources \(visité le 01\/05\/2024\)\./);
+		// Titles of books in italics, the url's word in small capitals.
+		expect(xml).toMatch(/<w:i \/>[\s\S]*?Les drapeaux/);
+		expect(xml).toContain('<w:smallCaps />');
 	}, 180_000);
 
 	it('makes a Word document even before any compile, citations as keys', async () => {

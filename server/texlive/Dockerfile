@@ -58,7 +58,7 @@ RUN sh /tmp/check-biber.sh && rm /tmp/check-biber.sh
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
-COPY server.js sharedDirs.js docx.lua docx-macros.tex ./
+COPY server.js sharedDirs.js docx.lua docx-biblatex.lua docx-macros.tex ./
 
 # The server stays root, with the few capabilities docker-compose.yml grants,
 # to give each connection its own uid; compiles run without any capability.

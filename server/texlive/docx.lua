@@ -9,7 +9,10 @@
 --   captions, labelled equations;
 -- - the bibliography as the document's style wrote it (BibTeX's .bbl), each
 --   citation labelled as in the PDF, natbib's author-year ones included;
---   with biblatex, or a CSL style the project holds, citeproc writes them;
+--   with biblatex's numeric and alphabetic styles, its labels and its
+--   standard style's entries (docx-biblatex.lua); with its other styles,
+--   or a CSL style the project holds, citeproc writes them;
+-- - quotation marks as csquotes gives the document's language;
 -- - figures in PDF, EPS or SVG as PNG pictures (Ghostscript, Inkscape), as
 --   Word shows none of these, found as graphicx finds them: without their
 --   extension, or in a \graphicspath folder;
@@ -24,6 +27,10 @@
 local path = require('pandoc.path')
 local text = require('pandoc.text')
 local utils = pandoc.utils
+
+-- The folder of this filter and of the files that come with it.
+local HERE = path.directory(PANDOC_SCRIPT_FILE or '')
+local Biblatex = dofile(path.join({ HERE, 'docx-biblatex.lua' }))
 
 -- The main file: the last input, after docx-macros.tex.
 local input = PANDOC_STATE.input_files[#PANDOC_STATE.input_files] or ''
@@ -261,20 +268,30 @@ end
 
 -- Meta: the document's language, and what citeproc would need.
 local ownBibliography = false
+-- biblatex's kind of labels, when the filter writes its citations and its
+-- bibliography (docx-biblatex.lua): 'numeric' or 'alphabetic'.
+local biblatexFamily = nil
+local documentLang = 'en'
 local referencesTitle = 'References'
 local bbl = read(job .. '.bbl') or ''
 
 local function readMeta(meta)
-	local lang = utils.stringify(meta.lang or ''):match('^(%a+)') or 'en'
+	documentLang = utils.stringify(meta.lang or '')
+	if documentLang == '' then documentLang = 'en' end
+	local lang = documentLang:match('^(%a+)') or 'en'
 	names = setmetatable(NAMES[lang] or {}, { __index = NAMES.en })
 	if meta['reference-section-title'] then
 		referencesTitle = utils.stringify(meta['reference-section-title'])
 	end
-	-- As the document's style wrote it, unless a CSL style was chosen;
-	-- biblatex's .bbl holds data, not the list.
-	ownBibliography = meta.csl == nil
-		and bbl:find('\\begin{thebibliography}', 1, true) ~= nil
-		and bbl:find('\\bibitem', 1, true) ~= nil
+	-- As the document's style wrote it, unless a CSL style was chosen:
+	-- BibTeX's .bbl holds the list; biblatex's holds data, which the
+	-- filter lays out as its numeric and alphabetic styles do, the other
+	-- styles being left to citeproc.
+	biblatexFamily = meta.csl == nil and Biblatex.family(preamble, bbl) or nil
+	ownBibliography = biblatexFamily ~= nil
+		or (meta.csl == nil
+			and bbl:find('\\begin{thebibliography}', 1, true) ~= nil
+			and bbl:find('\\bibitem', 1, true) ~= nil)
 	return meta
 end
 
@@ -339,7 +356,7 @@ local DRAWINGS = {
 }
 local PNG = '\137PNG\r\n\26\n'
 local ENGINES = { pdflatex = 'pdflatex', latex = 'pdflatex', xelatex = 'xelatex', lualatex = 'lualatex' }
-local MACROS = path.join({ path.directory(PANDOC_SCRIPT_FILE or ''), 'docx-macros.tex' })
+local MACROS = path.join({ HERE, 'docx-macros.tex' })
 
 local function drawingCode(block)
 	if block.t ~= 'RawBlock' or (block.format ~= 'latex' and block.format ~= 'tex') then
@@ -910,9 +927,23 @@ local function cited(cite)
 	return bare and value or '[' .. value .. ']'
 end
 
+-- biblatex's citations and bibliography, made when first needed.
+local biblatex = nil
+local function biblatexOf()
+	biblatex = biblatex or Biblatex.new({
+		bbl = bbl,
+		aux = read(job .. '.aux') or '',
+		preamble = preamble,
+		lang = documentLang,
+		texInlines = texInlines,
+	})
+	return biblatex
+end
+
 local citations = {
 	Cite = function(cite)
 		if not ownBibliography then return nil end
+		if biblatexFamily then return biblatexOf().cite(cite) end
 		return pandoc.Str(cited(cite))
 	end,
 }
@@ -960,7 +991,8 @@ end
 
 local function finish(document)
 	if ownBibliography then
-		local list = bibliography()
+		local list = biblatexFamily and biblatexOf().bibliography(referencesTitle)
+			or bibliography()
 		if list then document.blocks:extend(list) end
 		return document
 	end
@@ -981,6 +1013,63 @@ local function finish(document)
 	})
 end
 
+-- Quotations (\enquote) with the marks csquotes gives the document's
+-- language (csquotes.def), outer then inner: Pandoc's Word has English
+-- ones. Without csquotes, LaTeX's quotes are English ones too.
+local QUOTES = {
+	fr = { { '«\u{a0}', '\u{a0}»' }, { '“', '”' } },
+	['fr/guillemets'] = { { '«\u{a0}', '\u{a0}»' }, { '«\u{a0}', '\u{a0}»' } },
+	['fr/guillemets*'] = { { '«\u{a0}', '\u{a0}»' }, { '«\u{a0}', '\u{a0}»' } },
+	['fr/quotes*'] = { { '«\u{a0}', '\u{a0}»' }, { '“\u{a0}', '\u{a0}”' } },
+	de = { { '„', '“' }, { '‚', '‘' } },
+	['de/guillemets'] = { { '»', '«' }, { '›', '‹' } },
+	['de/swiss'] = { { '«', '»' }, { '‹', '›' } },
+	it = { { '«', '»' }, { '“', '”' } },
+	['it/quotes'] = { { '“', '”' }, { '‘', '’' } },
+	es = { { '«', '»' }, { '“', '”' } },
+	['es/mexican'] = { { '“', '”' }, { '‘', '’' } },
+	pt = { { '«', '»' }, { '“', '”' } },
+	['pt/brazilian'] = { { '“', '”' }, { '‘', '’' } },
+	['pt-BR'] = { { '“', '”' }, { '‘', '’' } },
+	['en/british'] = { { '‘', '’' }, { '“', '”' } },
+	['en-GB'] = { { '‘', '’' }, { '“', '”' } },
+	nl = { { '„', '”' }, { '‚', '’' } },
+}
+local CSQUOTES_NAMES = {
+	fr = 'french', de = 'german', it = 'italian', es = 'spanish',
+	pt = 'portuguese', en = 'english', nl = 'dutch',
+}
+
+local function quoteMarks()
+	local options = preamble:match('\\usepackage%s*%[([^%]]*)%]%s*{csquotes}')
+	if not options and not preamble:find('{csquotes}', 1, true) then return nil end
+	local base = documentLang:match('^(%a+)') or 'en'
+	local variant = (options or ''):match(
+		(CSQUOTES_NAMES[base] or base) .. '%s*=%s*([%w*]+)'
+	)
+	return variant and QUOTES[base .. '/' .. variant]
+		or QUOTES[documentLang] or QUOTES[base]
+end
+
+local function requoted(content, depth, marks)
+	local inner = pandoc.Inlines(content):walk({
+		traverse = 'topdown',
+		Quoted = function(quoted) return requoted(quoted.content, depth + 1, marks), false end,
+	})
+	local pair = marks[(depth - 1) % 2 + 1]
+	return pandoc.Inlines({ pandoc.Str(pair[1]) }) .. inner .. pandoc.Inlines({ pandoc.Str(pair[2]) })
+end
+
+-- Last: the bibliography's titles too.
+local function quotes(document)
+	local marks = quoteMarks()
+	if not marks then return nil end
+	return document:walk({
+		traverse = 'topdown',
+		Quoted = function(quoted) return requoted(quoted.content, 1, marks), false end,
+	})
+end
+
 return {
 	{ Meta = readMeta },
 	{ Pandoc = drawings },
@@ -988,4 +1077,5 @@ return {
 	references,
 	citations,
 	{ Pandoc = finish },
+	{ Pandoc = quotes },
 }

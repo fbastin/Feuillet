@@ -529,8 +529,14 @@ document Word avec Pandoc, comme l'exportation de ColTex, et le télécharge :
   document (« figure 1 », « Tableau 2 – … »);
 - la bibliographie telle que le style BibTeX du document l'écrit, et les
   citations comme dans le PDF (`[1]`, ou « Knuth (1984) » avec natbib). Avec
-  biblatex, ou si le projet contient un style `.csl`, les citations et les
-  références sont mises en forme par Pandoc, dans ce style;
+  biblatex et un style numérique ou alphabétique (`numeric`, `numeric-comp`,
+  `alphabetic`…), les citations portent les numéros ou les étiquettes du
+  PDF, et la bibliographie suit le style standard de biblatex, dans la
+  langue du document. Avec un autre style biblatex (auteur-année…), ou si
+  le projet contient un style `.csl`, les citations et les références sont
+  mises en forme par Pandoc, dans ce style;
+- les guillemets de `\enquote` tels que csquotes les donne dans la langue
+  du document (« … » en français, „…“ en allemand);
 - les figures en images, y compris celles en PDF, EPS ou SVG, que Word ne
   montre pas, converties en PNG;
 - les dessins (TikZ, PGF, circuitikz), que Pandoc laisse de côté : LaTeX
