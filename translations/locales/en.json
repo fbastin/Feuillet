@@ -4858,5 +4858,6 @@
   "Read the script": "Read the script",
   "Looking for it...": "Looking for it...",
   "Use the TeX Live of this computer": "Use the TeX Live of this computer",
-  "No compile server answers at {address}. Has the command finished? If you chose another port, give its address in Compilation, LaTeX, \"TeX Live server of this computer\". The browser may also ask you to let Feuillet reach this computer: allow it.": "No compile server answers at {{address}}. Has the command finished? If you chose another port, give its address in Compilation, LaTeX, \"TeX Live server of this computer\". The browser may also ask you to let Feuillet reach this computer: allow it."
+  "No compile server answers at {address}. Has the command finished? If you chose another port, give its address in Compilation, LaTeX, \"TeX Live server of this computer\". The browser may also ask you to let Feuillet reach this computer: allow it.": "No compile server answers at {{address}}. Has the command finished? If you chose another port, give its address in Compilation, LaTeX, \"TeX Live server of this computer\". The browser may also ask you to let Feuillet reach this computer: allow it.",
+  "Your browser may ask you to let Feuillet reach this computer: allow it.": "Your browser may ask you to let Feuillet reach this computer: allow it."
 }

@@ -21,7 +21,11 @@ export interface LocalTexliveAnswer {
 	year: number | null;
 }
 
-/** What the server at url says, or null when it does not answer. */
+/**
+ * What the server at url says, or null when it does not answer. The browser
+ * may first ask the person to let the site reach this computer (Local
+ * Network Access, in Chrome and Firefox): the request waits for the answer.
+ */
 export async function localTexliveAnswer(
 	url = TEXLIVE_LOCAL_DEFAULT,
 ): Promise<LocalTexliveAnswer | null> {
@@ -30,7 +34,7 @@ export async function localTexliveAnswer(
 	try {
 		const response = await fetch(health, {
 			cache: 'no-store',
-			signal: AbortSignal.timeout(5000),
+			signal: AbortSignal.timeout(60_000),
 		});
 		if (!response.ok) return null;
 		const json = (await response.json()) as { year?: unknown };

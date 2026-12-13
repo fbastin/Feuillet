@@ -92,7 +92,12 @@ const LocalTexlivePart: React.FC = () => {
 					)}
 				</div>
 				{answer === undefined ? (
-					<div className='ui-meta'>{t('Checking that it answers...')}</div>
+					<div className='ui-meta'>
+						{t('Checking that it answers...')}{' '}
+						{t(
+							'Your browser may ask you to let Feuillet reach this computer: allow it.',
+						)}
+					</div>
 				) : answer ? (
 					<div className='ui-meta' data-role='local-texlive-answer'>
 						{answer.year
@@ -155,6 +160,13 @@ const LocalTexlivePart: React.FC = () => {
 						: t('Use the TeX Live of this computer')}
 				</button>
 			</div>
+			{looking && (
+				<div className='ui-meta' data-role='local-texlive-looking'>
+					{t(
+						'Your browser may ask you to let Feuillet reach this computer: allow it.',
+					)}
+				</div>
+			)}
 			{notFound && (
 				<div
 					className='ui-message'

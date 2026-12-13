@@ -4858,5 +4858,6 @@
   "Read the script": "Lire le script",
   "Looking for it...": "Recherche...",
   "Use the TeX Live of this computer": "Utiliser le TeX Live de cet ordinateur",
-  "No compile server answers at {address}. Has the command finished? If you chose another port, give its address in Compilation, LaTeX, \"TeX Live server of this computer\". The browser may also ask you to let Feuillet reach this computer: allow it.": "Aucun serveur de compilation ne répond à {{address}}. La commande est-elle terminée ? Si vous avez choisi un autre port, donnez son adresse dans Compilation, LaTeX, « Serveur TeX Live de cet ordinateur ». Le navigateur peut aussi vous demander de laisser Feuillet joindre cet ordinateur : acceptez."
+  "No compile server answers at {address}. Has the command finished? If you chose another port, give its address in Compilation, LaTeX, \"TeX Live server of this computer\". The browser may also ask you to let Feuillet reach this computer: allow it.": "Aucun serveur de compilation ne répond à {{address}}. La commande est-elle terminée ? Si vous avez choisi un autre port, donnez son adresse dans Compilation, LaTeX, « Serveur TeX Live de cet ordinateur ». Le navigateur peut aussi vous demander de laisser Feuillet joindre cet ordinateur : acceptez.",
+  "Your browser may ask you to let Feuillet reach this computer: allow it.": "Votre navigateur peut vous demander de laisser Feuillet joindre cet ordinateur : acceptez."
 }
