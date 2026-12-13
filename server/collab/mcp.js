@@ -26,8 +26,18 @@
 // directly and create files. Changes are saved in the project's history
 // under the assistant's and the account's names.
 
-const { strip, cleanView, annotationsOf, commentTags, newId, reviewTags, scanAll, tagUser, withResponse } =
-	require('./annotations');
+const {
+	strip,
+	cleanView,
+	annotationsOf,
+	commentTags,
+	newId,
+	rejected,
+	reviewTags,
+	scanAll,
+	tagUser,
+	withResponse,
+} = require('./annotations');
 const { summarizeLog, ENGINES } = require('./compile');
 const {
 	agentMatches,
@@ -429,6 +439,63 @@ const createMcp = ({ oauth, shares, files, history, compiler, notices = null, lo
 	};
 
 	// ---- Tools
+
+	/**
+	 * The project compiled as Feuillet's Compile button compiles it, pending
+	 * suggestions included, or as if the suggestion `without` were rejected:
+	 * {mainFile, engine, version, result: {status, log, pdf?}, summary,
+	 * missing}.
+	 */
+	const compileProject = async (account, project, { mainFile: wanted, without } = {}) => {
+		if (!compiler) throw new ToolError('This server does not compile projects.');
+		if (project.entry.type === 'typst') {
+			throw new ToolError('Only LaTeX projects can be compiled here.');
+		}
+		const manifest = await files.manifest(project.project);
+		const { metadata } = await files.settings(project.project);
+		const mainFile = wanted ? normalizePath(wanted) : await mainFileOf(project.project, metadata, manifest);
+		if (!mainFile || !manifest.has(mainFile)) {
+			throw new ToolError(
+				mainFile ? `No file ${mainFile} in this project.` : 'This project has no main file: give main_file.',
+			);
+		}
+		const sources = [];
+		let total = 0;
+		const missing = [];
+		for (const [filePath, entry] of manifest) {
+			const content = await files.read(project.project, entry);
+			if (!content) {
+				missing.push(filePath);
+				continue;
+			}
+			const bytes =
+				content.text !== undefined
+					? Buffer.from(strip(without ? rejected(content.text, without) : content.text), 'utf8')
+					: content.bytes;
+			total += bytes.length;
+			if (total > MAX_COMPILE_BYTES) throw new ToolError('This project is too large to compile here.');
+			sources.push({ path: filePath, bytes });
+		}
+		const engineOption = metadata.typesetterOptions?.texlive?.engine;
+		const engine = ENGINES.includes(engineOption) ? engineOption : 'pdflatex';
+		// The project's year of TeX Live, as in Feuillet's compile menu.
+		const versionOption = metadata.typesetterOptions?.texlive?.version;
+		const version = /^(latest|\d{4})$/.test(String(versionOption ?? '')) ? String(versionOption) : 'latest';
+		let result;
+		try {
+			result = await compiler.compile({
+				files: sources,
+				mainFile,
+				engine,
+				version,
+				// Its id: tickets name an account by it (compileTickets.js).
+				account: account.id,
+			});
+		} catch (error) {
+			throw new ToolError(error.message);
+		}
+		return { mainFile, engine, version, result, summary: summarizeLog(result.log), missing };
+	};
 
 	const tools = [
 		{
@@ -962,58 +1029,11 @@ const createMcp = ({ oauth, shares, files, history, compiler, notices = null, lo
 			annotations: { readOnlyHint: true, openWorldHint: false },
 			run: async (context, args) => {
 				const project = findProject(context.account, args.project);
-				if (!compiler) throw new ToolError('This server does not compile projects.');
-				if (project.entry.type === 'typst') {
-					throw new ToolError('Only LaTeX projects can be compiled here.');
-				}
-				const manifest = await files.manifest(project.project);
-				const { metadata } = await files.settings(project.project);
-				const mainFile = args.main_file
-					? normalizePath(args.main_file)
-					: await mainFileOf(project.project, metadata, manifest);
-				if (!mainFile || !manifest.has(mainFile)) {
-					throw new ToolError(
-						mainFile ? `No file ${mainFile} in this project.` : 'This project has no main file: give main_file.',
-					);
-				}
-				const sources = [];
-				let total = 0;
-				const missing = [];
-				for (const [filePath, entry] of manifest) {
-					const content = await files.read(project.project, entry);
-					if (!content) {
-						missing.push(filePath);
-						continue;
-					}
-					const bytes =
-						content.text !== undefined
-							? Buffer.from(strip(content.text), 'utf8')
-							: content.bytes;
-					total += bytes.length;
-					if (total > MAX_COMPILE_BYTES) throw new ToolError('This project is too large to compile here.');
-					sources.push({ path: filePath, bytes });
-				}
-				const engineOption = metadata.typesetterOptions?.texlive?.engine;
-				const engine = ENGINES.includes(engineOption) ? engineOption : 'pdflatex';
-				// The project's year of TeX Live, as in Feuillet's compile menu.
-				const versionOption = metadata.typesetterOptions?.texlive?.version;
-				const version = /^(latest|\d{4})$/.test(String(versionOption ?? ''))
-					? String(versionOption)
-					: 'latest';
-				let result;
-				try {
-					result = await compiler.compile({
-						files: sources,
-						mainFile,
-						engine,
-						version,
-						// Its id: tickets name an account by it (compileTickets.js).
-						account: context.account.id,
-					});
-				} catch (error) {
-					throw new ToolError(error.message);
-				}
-				const summary = summarizeLog(result.log);
+				const { mainFile, engine, version, result, summary, missing } = await compileProject(
+					context.account,
+					project,
+					{ mainFile: args.main_file },
+				);
 				const lines = [
 					`Compiled ${mainFile} with ${engine}${version === 'latest' ? '' : ` (TeX Live ${version})`}: ${
 						result.pdf
@@ -1351,6 +1371,36 @@ const createMcp = ({ oauth, shares, files, history, compiler, notices = null, lo
 			return callTool(tool, { arguments: args }, context);
 		},
 		agentMatches,
+		// The project compiled, pending suggestions included or with one of
+		// them rejected (compileProject), to check what a run suggested;
+		// null when it cannot be (no compiler, a Typst project, too large).
+		compile: async (account, projectRef, options) => {
+			try {
+				return await compileProject(account, findProject(account, projectRef), options);
+			} catch (error) {
+				if (error instanceof ToolError) return null;
+				throw error;
+			}
+		},
+		// The project's suggestions, open or resolved, or only those an
+		// assistant made as `by` (a context of call): [{id, path}].
+		suggestions: async (account, projectRef, by) => {
+			const project = findProject(account, projectRef);
+			const author = by ? authorOf(by) : null;
+			const manifest = await files.manifest(project.project);
+			const found = [];
+			for (const [filePath, entry] of manifest) {
+				if (!entry.documentId && !isTextPath(filePath)) continue;
+				const content = await files.read(project.project, entry);
+				if (content?.text === undefined) continue;
+				for (const note of annotationsOf(content.text)) {
+					if (note.kind === 'review' && (!author || note.user === author)) {
+						found.push({ id: note.id, path: filePath });
+					}
+				}
+			}
+			return found;
+		},
 		// The project's requests, for its people to see; null when the
 		// account has no such project.
 		pendingRequests: async (account, projectRef) => {

@@ -4757,5 +4757,21 @@
   "The changes could not be downloaded.": "Les modifications n'ont pas pu être téléchargées.",
   "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files.": "Les {{count}} fichiers modifiés sont dans {{archive}} : décompressez-la dans le dossier {{folder}}, en remplaçant ses fichiers.",
   "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._one": "Le fichier modifié est dans {{archive}} : décompressez-la dans le dossier {{folder}}, en remplaçant le sien.",
-  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._other": "Les {{count}} fichiers modifiés sont dans {{archive}} : décompressez-la dans le dossier {{folder}}, en remplaçant ses fichiers."
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._other": "Les {{count}} fichiers modifiés sont dans {{archive}} : décompressez-la dans le dossier {{folder}}, en remplaçant ses fichiers.",
+  "This document asks for {engine} in its first lines ({magic}): the project now compiles with it. The compile options can change that.": "Ce document demande {{engine}} dans ses premières lignes ({{magic}}) : le projet compile désormais avec {{engine}}. Les options de compilation permettent de changer cela.",
+  "This document uses {name}, which pdfLaTeX cannot compile: the project now compiles with {engine}. The compile options can change that.": "Ce document utilise {{name}}, que pdfLaTeX ne peut pas compiler : le projet compile désormais avec {{engine}}. Les options de compilation permettent de changer cela.",
+  "This document needs {engine}: pdfLaTeX cannot compile some of its packages.": "Ce document demande {{engine}} : pdfLaTeX ne peut pas compiler certains de ses paquets.",
+  "Compile with {engine}": "Compiler avec {{engine}}",
+  "Choose it as the compiler in the compile options.": "Choisissez-le comme compilateur dans les options de compilation.",
+  "This package works with XeLaTeX or LuaLaTeX, not with pdfLaTeX: choose one of them as the compiler in the compile options.": "Ce paquet fonctionne avec XeLaTeX ou LuaLaTeX, pas avec pdfLaTeX : choisissez l'un des deux comme compilateur dans les options de compilation.",
+  "The project compiles with them without new errors.": "Avec elles, le projet compile sans nouvelle erreur.",
+  "Claude has answered {count} of {total} requests. The project compiles, to check its suggestions…": "Claude a répondu à {{count}} demandes sur {{total}}. Le projet compile, pour vérifier ses suggestions…",
+  "Claude has answered {count} of {total} requests. The project compiles, to check its suggestions…_one": "Claude a répondu à {{count}} demande sur {{total}}. Le projet compile, pour vérifier ses suggestions…",
+  "Claude has answered {count} of {total} requests. The project compiles, to check its suggestions…_other": "Claude a répondu à {{count}} demandes sur {{total}}. Le projet compile, pour vérifier ses suggestions…",
+  "With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them.": "Avec elles, la compilation donne {{count}} nouvelles erreurs : une note le signale dans le fil des suggestions qui les causent.",
+  "With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them._one": "Avec elles, la compilation donne une nouvelle erreur : une note le signale dans le fil de la suggestion qui la cause.",
+  "With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them._other": "Avec elles, la compilation donne {{count}} nouvelles erreurs : une note le signale dans le fil des suggestions qui les causent.",
+  "With them, the compile gives {count} new errors.": "Avec elles, la compilation donne {{count}} nouvelles erreurs.",
+  "With them, the compile gives {count} new errors._one": "Avec elles, la compilation donne une nouvelle erreur.",
+  "With them, the compile gives {count} new errors._other": "Avec elles, la compilation donne {{count}} nouvelles erreurs."
 }

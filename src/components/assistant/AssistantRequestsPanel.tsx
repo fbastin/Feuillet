@@ -8,7 +8,7 @@ import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { APP_NAME } from '@/branding';
-import { t } from '@/i18n';
+import i18next, { t } from '@/i18n';
 import { useFileTree } from '../../hooks/useFileTree';
 import { useSecrets } from '../../hooks/useSecrets';
 import {
@@ -202,6 +202,7 @@ const AssistantRequestsPanel: React.FC<AssistantRequestsPanelProps> = ({
 				key,
 				model: settings.model,
 				name: settings.name,
+				language: i18next.language,
 			});
 			if (!id) {
 				setError(
@@ -236,14 +237,38 @@ const AssistantRequestsPanel: React.FC<AssistantRequestsPanelProps> = ({
 	const running = run?.state === 'running' || (runId !== null && !run);
 	const { requests } = found;
 
+	// What compiling the project with the suggestions showed.
+	const checkMessage = ({
+		errors,
+		flagged,
+	}: {
+		errors: number;
+		flagged: number;
+	}) =>
+		errors === 0
+			? t('The project compiles with them without new errors.')
+			: flagged > 0
+				? t(
+						'With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them.',
+						{ count: errors },
+					)
+				: t('With them, the compile gives {count} new errors.', {
+						count: errors,
+					});
+
 	const runMessage = (state: AssistantRun) => {
 		const counts = { count: state.answered, total: state.requests };
 		switch (state.state) {
 			case 'running':
-				return t(
-					'Claude is answering the requests: {count} of {total} answered so far.',
-					counts,
-				);
+				return state.checking
+					? t(
+							'Claude has answered {count} of {total} requests. The project compiles, to check its suggestions…',
+							counts,
+						)
+					: t(
+							'Claude is answering the requests: {count} of {total} answered so far.',
+							counts,
+						);
 			case 'done':
 				return t(
 					'Claude answered {count} of {total} requests. Its answers are suggestions: accept or reject them in the review panel.',
@@ -346,7 +371,8 @@ const AssistantRequestsPanel: React.FC<AssistantRequestsPanelProps> = ({
 				<div
 					className='ui-message'
 					data-tone={
-						run.state === 'failed'
+						run.state === 'failed' ||
+						(run.state === 'done' && (run.check?.errors ?? 0) > 0)
 							? 'warning'
 							: run.state === 'done'
 								? 'success'
@@ -356,6 +382,12 @@ const AssistantRequestsPanel: React.FC<AssistantRequestsPanelProps> = ({
 					data-state={run.state}
 				>
 					{runMessage(run)}
+					{run.check && run.state !== 'running' && (
+						<span data-role='assistant-run-check'>
+							{' '}
+							{checkMessage(run.check)}
+						</span>
+					)}
 					{run.summary && run.state !== 'running' && (
 						<span className='ui-meta' data-role='assistant-run-summary'>
 							{' '}

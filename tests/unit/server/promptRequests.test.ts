@@ -11,7 +11,7 @@ import type { AddressInfo } from 'node:net';
 
 const { createMcp } = require('../../../server/collab/mcp.js');
 const { createPromptRunner, echoed } = require('../../../server/collab/promptRunner.js');
-const { cleanView, scanAll } = require('../../../server/collab/annotations.js');
+const { annotationsOf, cleanView, scanAll } = require('../../../server/collab/annotations.js');
 const { requestsOf } = require('../../../server/collab/prompts.js');
 
 const MAIN = [
@@ -31,8 +31,23 @@ const account = {
 	projects: [{ id: 'p1', name: 'Notes', type: 'latex' }],
 };
 
+// A stand-in for the TeX Live server: \SI is undefined, as without
+// siunitx; the main file's text is kept for the test to read.
+const fakeCompiler = (compiled: string[] = []) => ({
+	compile: async ({ files }: { files: Array<{ path: string; bytes: Buffer }> }) => {
+		const text = files.find((file) => file.path === '/main.tex')?.bytes.toString('utf8') ?? '';
+		compiled.push(text);
+		const lines = text.split('\n');
+		const errors = lines.flatMap((line, index) =>
+			line.includes('\\SI{') ? ['! Undefined control sequence.', `l.${index + 1} ${line.slice(0, line.indexOf('\\SI') + 3)}`, ''] : [],
+		);
+		const log = ['This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2024)', '(./main.tex', ...errors, ')', 'Output written on main.pdf (1 page, 1234 bytes).'].join('\n');
+		return { status: errors.length ? 1 : 0, log, pdf: Buffer.from('%PDF') };
+	},
+});
+
 // One project, its main.tex a shared document.
-const setUp = (initial = MAIN) => {
+const setUp = (initial = MAIN, compiler: unknown = null) => {
 	const doc = { text: initial };
 	const ytext = {
 		toString: () => doc.text,
@@ -57,7 +72,7 @@ const setUp = (initial = MAIN) => {
 				change(ytext),
 		},
 		history: { record: () => {} },
-		compiler: null,
+		compiler,
 		log: () => {},
 	});
 	const context = (clientName = 'Claude') => ({ account, username: 'ada', clientName });
@@ -245,6 +260,76 @@ describe('requests to assistants, answered through the API', () => {
 			);
 			// Nothing left for this run's assistant.
 			expect((await request('POST', '/prompts/run', { project: 'p1', key: 'sk-ant-api03-0123456789abcdef' })).json).toEqual({ run: null });
+		} finally {
+			await new Promise((resolve) => server.close(resolve));
+		}
+	});
+
+	// The run's one answer, then its last words.
+	const answering = (id: string, answer: string) => [
+		{
+			stop_reason: 'tool_use',
+			content: [{ type: 'tool_use', id: 't1', name: 'answer_request', input: { project: 'p1', id, answer } }],
+			usage: { input_tokens: 10, output_tokens: 10 },
+		},
+		{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Done.' }], usage: { input_tokens: 5, output_tokens: 5 } },
+	];
+
+	it('compiles its suggestions, and says in its thread which one brings errors', async () => {
+		const compiled: string[] = [];
+		const { doc, mcp } = setUp(MAIN, fakeCompiler(compiled));
+		const id = idOf(doc.text, 'Write one sentence on fluids.');
+		const runner = createPromptRunner({
+			accounts,
+			connector: mcp.local,
+			log: () => {},
+			makeClient: scripted(answering(id, 'Fluids flow at \\SI{3}{m/s}.'), []),
+		});
+		const { server, request } = await serve(runner);
+		try {
+			const started = await request('POST', '/prompts/run', {
+				project: 'p1',
+				key: 'sk-ant-api03-0123456789abcdef',
+				language: 'fr-CA',
+			});
+			const run = await waitFor(request, started.json.run);
+			expect(run).toEqual(expect.objectContaining({ state: 'done', answered: 1, check: { errors: 1, flagged: 1 } }));
+			// As it was, with the suggestion, and without it.
+			expect(compiled).toHaveLength(3);
+			expect(compiled[1]).toContain('\\SI{3}');
+			expect(compiled[2]).toContain('\\prompt{Write one sentence on fluids.}');
+			const [suggestion] = annotationsOf(doc.text).filter((note: { kind: string }) => note.kind === 'review');
+			expect(suggestion.text).toBe('Fluids flow at \\SI{3}{m/s}.');
+			expect(suggestion.responses).toHaveLength(1);
+			expect(suggestion.responses[0].content).toBe(
+				[
+					"Vérification : avec cette suggestion, la compilation donne une erreur que le projet n'avait pas.",
+					'- Undefined control sequence. (ligne 5)',
+				].join('\n'),
+			);
+		} finally {
+			await new Promise((resolve) => server.close(resolve));
+		}
+	});
+
+	it('leaves alone the suggestions that compile, and errors the project had', async () => {
+		const compiled: string[] = [];
+		const { doc, mcp } = setUp(MAIN.replace('\\section{Introduction}', '\\section{At \\SI{1}{s}}'), fakeCompiler(compiled));
+		const id = idOf(doc.text, 'Write one sentence on fluids.');
+		const runner = createPromptRunner({
+			accounts,
+			connector: mcp.local,
+			log: () => {},
+			makeClient: scripted(answering(id, 'Fluids flow.'), []),
+		});
+		const { server, request } = await serve(runner);
+		try {
+			const started = await request('POST', '/prompts/run', { project: 'p1', key: 'sk-ant-api03-0123456789abcdef' });
+			const run = await waitFor(request, started.json.run);
+			expect(run).toEqual(expect.objectContaining({ state: 'done', check: { errors: 0, flagged: 0 } }));
+			expect(compiled).toHaveLength(2);
+			const [suggestion] = annotationsOf(doc.text).filter((note: { kind: string }) => note.kind === 'review');
+			expect(suggestion.responses).toEqual([]);
 		} finally {
 			await new Promise((resolve) => server.close(resolve));
 		}

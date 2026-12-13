@@ -218,6 +218,13 @@ export interface AssistantRun {
 	startedAt: number;
 	endedAt?: number;
 	summary?: string;
+	/** Answers given, the project compiles to check its suggestions. */
+	checking?: boolean;
+	/**
+	 * What compiling showed: errors the project did not have, and the
+	 * suggestions that bring some, which a note in their thread says.
+	 */
+	check?: { errors: number; flagged: number };
 	error?: {
 		code: string;
 		status?: number | null;
@@ -1367,6 +1374,8 @@ class AccountSyncService {
 		key: string;
 		model?: string;
 		name?: string;
+		/** The page's, for the notes of the compile check. */
+		language?: string;
 	}): Promise<string | null> {
 		const userId = this.userId;
 		const session = userId ? this.getSession(userId) : null;

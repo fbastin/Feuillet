@@ -167,6 +167,17 @@ const cleanView = (text) => {
 
 const strip = (text) => cleanView(text).text;
 
+/**
+ * The text with the suggestion `id` rejected: its original back in place of
+ * what it suggests, its tags gone. The other tags stay.
+ */
+const rejected = (text, id) => {
+	const match = scan(text, 'review').find((entry) => entry.id === id);
+	if (!match) return text;
+	const original = decode(match.openTagContent.match(/original:\s*'([^']*)'/)?.[1] ?? '');
+	return text.slice(0, match.openTagStart) + original + text.slice(match.closeTagEnd);
+};
+
 const field = (content, name) => {
 	const encoded = content.match(new RegExp(`${name}64:\\s*'([^']*)'`, 's'));
 	if (encoded) return decode(encoded[1]);
@@ -286,6 +297,7 @@ module.exports = {
 	cleanView,
 	commentTags,
 	newId,
+	rejected,
 	reviewTags,
 	scan,
 	scanAll,

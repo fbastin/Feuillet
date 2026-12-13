@@ -117,6 +117,10 @@ suggestion.
   La clé est chiffrée avec le mot de passe de votre compte et gardée
   seulement dans ce navigateur; le serveur la reçoit chaque fois que Claude
   répond, ne s'en sert que pour ces appels et ne la garde nulle part.
+  Ses réponses données, Feuillet compile le projet tel qu'il était, puis
+  avec elles : si des erreurs apparaissent que le projet n'avait pas, une
+  note dans le fil de chaque suggestion qui en cause le dit, avec les
+  erreurs. Les suggestions restent, à accepter ou à refuser comme les autres.
 
 Pour compiler le projet ailleurs que dans Feuillet (Git, archive), ajoutez
 au projet une copie de `feuillet.sty` : **Ajouter feuillet.sty**, dans la

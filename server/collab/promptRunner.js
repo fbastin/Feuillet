@@ -16,11 +16,19 @@
 //   POST /prompts/run {project, key, model?, name?}
 //        -> 202 {run} (or 200 {run: null} when no request is for it)
 //   GET  /prompts/run?id=RUN  -> the run: {id, state (running, done,
-//        stopped, failed), requests, answered, turns, tokens, error?}
+//        stopped, failed), requests, answered, turns, tokens, checking?,
+//        check?, error?}
 //   POST /prompts/run/stop {id}
 //
 // The account is the one signed in (accounts.identify); a run is seen and
 // stopped by its account only, and forgotten an hour after it ends.
+//
+// As ColTex's agent tries its changes before showing them, a run checks its
+// suggestions by compiling: the project as it was, then with them. When
+// errors appear that it did not have, the project compiles once without
+// each new suggestion, and a note in the thread of each one that brings
+// some says which (check: {errors, flagged}). The suggestions stay: people
+// reject them as any other.
 
 const crypto = require('node:crypto');
 
@@ -41,6 +49,11 @@ const TOOLS = [
 	'compile',
 ];
 const MAX_TURNS = 60;
+// The new suggestions compiled one by one, at most, to find those that
+// bring errors.
+const MAX_CHECKED = 12;
+// The errors a note lists, at most.
+const MAX_LISTED = 3;
 const MAX_TOKENS = 32000;
 const KEEP_MS = 60 * 60 * 1000;
 const MAX_BODY_BYTES = 64 * 1024;
@@ -71,6 +84,57 @@ const echoed = (content) => {
 	return content.filter((block, index) => index >= last || !dropped.has(block.type));
 };
 
+// A compile's errors, counted by what they say, in which file and on what
+// text (TeX's l.N line): the same error lower down is the same error, as an
+// answer moves the lines below it.
+const errorCounts = (summary) => {
+	const counts = new Map();
+	for (const error of summary.errors) {
+		const at = /(?:^|\n)l\.\d+\s?(.*)/.exec(error.context ?? '')?.[1] ?? '';
+		const key = `${error.file ?? ''}\n${error.message}\n${at.trim()}`;
+		const entry = counts.get(key);
+		if (entry) entry.count++;
+		else counts.set(key, { count: 1, error });
+	}
+	return counts;
+};
+
+// The errors of `after` that `before` does not have, as many times as
+// `after` has them more.
+const addedErrors = (before, after) => {
+	const had = errorCounts(before);
+	const added = [];
+	for (const [key, { count, error }] of errorCounts(after)) {
+		for (let i = had.get(key)?.count ?? 0; i < count; i++) added.push({ key, error });
+	}
+	return added;
+};
+
+// The note on a suggestion that brings errors, in the language of the page
+// that started the run.
+const errorNote = (errors, lostPdf, french) => {
+	const lines = [];
+	if (errors.length) {
+		lines.push(
+			french
+				? `Vérification : avec cette suggestion, la compilation donne ${errors.length === 1 ? 'une erreur' : `${errors.length} erreurs`} que le projet n'avait pas.`
+				: `Check: with this suggestion, compiling gives ${errors.length === 1 ? 'an error' : `${errors.length} errors`} the project did not have.`,
+		);
+		for (const { error } of errors.slice(0, MAX_LISTED)) {
+			const at = error.line ? (french ? ` (ligne ${error.line})` : ` (line ${error.line})`) : '';
+			lines.push(`- ${error.message}${at}`);
+		}
+	}
+	if (lostPdf) {
+		lines.push(
+			french
+				? 'Vérification : avec cette suggestion, la compilation ne donne plus de PDF.'
+				: 'Check: with this suggestion, compiling no longer gives a PDF.',
+		);
+	}
+	return lines.join('\n');
+};
+
 const systemPrompt = (project, instructions) =>
 	[
 		instructions,
@@ -78,6 +142,7 @@ const systemPrompt = (project, instructions) =>
 		`You are working in Feuillet on the project ${JSON.stringify(project.name)} (id ${project.id}), and on it alone: every tool works on this project, whatever project it is given.`,
 		'Its people have written requests for you in its LaTeX files, as \\prompt{…}. Call list_requests, then answer each request with answer_request. Read the file around a request first when the answer depends on it, write in the language and the style of the document, and give LaTeX that compiles where the request stands: the answer replaces the request, as a suggestion that its people accept or reject.',
 		"When a request asks a question rather than for text, answer it in answer_request's note, with an empty answer. When a request needs a change elsewhere, such as a package in the preamble, suggest it with edit_file too. When you cannot answer a request, say why in a note and leave its answer empty.",
+		'Once the requests are answered, compile the project: compile includes your suggestions. Fix what they broke, with edit_file on the text you suggested.',
 		'Finish with one short sentence on what you did.',
 	].join('\n');
 
@@ -107,6 +172,8 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 		turns: run.turns,
 		tokens: run.tokens,
 		startedAt: run.startedAt,
+		...(run.checking ? { checking: true } : {}),
+		...(run.check ? { check: run.check } : {}),
 		...(run.endedAt ? { endedAt: run.endedAt } : {}),
 		...(run.summary ? { summary: run.summary } : {}),
 		...(run.error ? { error: run.error } : {}),
@@ -129,8 +196,67 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 		return { code: 'server_error' };
 	};
 
+	// The project compiled as the run's account, pending suggestions
+	// included, or without one of them; null when it cannot be compiled.
+	const compiled = async (run, without) => {
+		try {
+			return await connector.compile(run.context.account, run.project.id, without ? { without } : {});
+		} catch (error) {
+			log('assistant run compile failed', error?.message ?? error);
+			return null;
+		}
+	};
+
+	// The run's new suggestions, compiled (see the top of this file).
+	const checkRun = async (run, baseline, before) => {
+		const made = (await connector.suggestions(run.context.account, run.project.id, run.context)).filter(
+			(suggestion) => !before.has(suggestion.id),
+		);
+		if (!made.length) return null;
+		const after = await compiled(run);
+		if (!after) return null;
+		const added = addedErrors(baseline.summary, after.summary);
+		const lostPdf = Boolean(baseline.result.pdf) && !after.result.pdf;
+		const check = { errors: added.length, flagged: 0 };
+		if (!added.length && !lostPdf) return check;
+		const addedKeys = new Set(added.map((entry) => entry.key));
+		for (const suggestion of made.slice(0, MAX_CHECKED)) {
+			if (run.stopping) break;
+			const without = await compiled(run, suggestion.id);
+			if (!without) continue;
+			const brought = addedErrors(without.summary, after.summary).filter((entry) => addedKeys.has(entry.key));
+			const breaksPdf = lostPdf && Boolean(without.result.pdf);
+			if (!brought.length && !breaksPdf) continue;
+			const outcome = await connector.call(
+				'reply_to_comment',
+				{
+					project: run.project.id,
+					path: suggestion.path,
+					id: suggestion.id,
+					reply: errorNote(brought, breaksPdf, run.french),
+				},
+				run.context,
+			);
+			if (!outcome.isError) check.flagged++;
+		}
+		return check;
+	};
+
 	const execute = async (run, key) => {
 		let Anthropic = null;
+		// The project before the run: its suggestions, and how it compiles,
+		// which goes on while Claude reads.
+		let before = null;
+		let compiling = null;
+		try {
+			before = new Set(
+				(await connector.suggestions(run.context.account, run.project.id)).map((suggestion) => suggestion.id),
+			);
+			compiling = compiled(run);
+		} catch (error) {
+			log('assistant run check unavailable', error?.message ?? error);
+		}
+		let finished = false;
 		try {
 			const made = makeClient(key);
 			const { client } = made;
@@ -199,10 +325,12 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 						.join('\n')
 						.trim()
 						.slice(0, 2000);
-					run.state = 'done';
+					finished = true;
 					break;
 				}
 				messages.push({ role: 'assistant', content: echoed(message.content) });
+				// Nothing changes before the project as it was has compiled.
+				await compiling;
 				const results = [];
 				for (const call of calls) {
 					const args = call.input && typeof call.input === 'object' ? { ...call.input } : {};
@@ -221,6 +349,20 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 					});
 				}
 				messages.push({ role: 'user', content: results });
+			}
+			if (finished) {
+				const baseline = await compiling;
+				if (baseline && before && !run.stopping) {
+					run.checking = true;
+					try {
+						run.check = (await checkRun(run, baseline, before)) ?? undefined;
+					} catch (error) {
+						log('assistant run check failed', error?.message ?? error);
+					} finally {
+						run.checking = false;
+					}
+				}
+				run.state = 'done';
 			}
 		} catch (error) {
 			if (run.stopping) {
@@ -268,6 +410,8 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 			const found = await requestsFor(account, body.project);
 			if (found.project.access === 'view') throw new HttpError(403, 'read_only');
 			const clientName = `${name} (API)`;
+			// The language of the page, for the notes of the check.
+			const french = /^fr\b/i.test(String(body.language ?? ''));
 			const mine = found.requests.filter((request) => connector.agentMatches(request.agent, clientName));
 			if (!mine.length) return [200, { run: null }];
 			prune();
@@ -282,6 +426,7 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 				project: found.project,
 				model,
 				context: { account, username: account.username, clientName },
+				french,
 				state: 'running',
 				requests: mine.length,
 				answered: 0,

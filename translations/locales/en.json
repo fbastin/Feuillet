@@ -4757,5 +4757,21 @@
   "The changes could not be downloaded.": "The changes could not be downloaded.",
   "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files.": "{{count}} changed files are in {{archive}}: unpack it in the folder {{folder}}, replacing its files.",
   "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._one": "{{count}} changed file is in {{archive}}: unpack it in the folder {{folder}}, replacing its file.",
-  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._other": "{{count}} changed files are in {{archive}}: unpack it in the folder {{folder}}, replacing its files."
+  "{count} changed files are in {archive}: unpack it in the folder {folder}, replacing its files._other": "{{count}} changed files are in {{archive}}: unpack it in the folder {{folder}}, replacing its files.",
+  "This document asks for {engine} in its first lines ({magic}): the project now compiles with it. The compile options can change that.": "This document asks for {{engine}} in its first lines ({{magic}}): the project now compiles with it. The compile options can change that.",
+  "This document uses {name}, which pdfLaTeX cannot compile: the project now compiles with {engine}. The compile options can change that.": "This document uses {{name}}, which pdfLaTeX cannot compile: the project now compiles with {{engine}}. The compile options can change that.",
+  "This document needs {engine}: pdfLaTeX cannot compile some of its packages.": "This document needs {{engine}}: pdfLaTeX cannot compile some of its packages.",
+  "Compile with {engine}": "Compile with {{engine}}",
+  "Choose it as the compiler in the compile options.": "Choose it as the compiler in the compile options.",
+  "This package works with XeLaTeX or LuaLaTeX, not with pdfLaTeX: choose one of them as the compiler in the compile options.": "This package works with XeLaTeX or LuaLaTeX, not with pdfLaTeX: choose one of them as the compiler in the compile options.",
+  "The project compiles with them without new errors.": "The project compiles with them without new errors.",
+  "Claude has answered {count} of {total} requests. The project compiles, to check its suggestions…": "Claude has answered {{count}} of {{total}} requests. The project compiles, to check its suggestions…",
+  "Claude has answered {count} of {total} requests. The project compiles, to check its suggestions…_one": "Claude has answered {{count}} of {{total}} requests. The project compiles, to check its suggestions…",
+  "Claude has answered {count} of {total} requests. The project compiles, to check its suggestions…_other": "Claude has answered {{count}} of {{total}} requests. The project compiles, to check its suggestions…",
+  "With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them.": "With them, the compile gives {{count}} new errors: a note says so in the thread of the suggestions that bring them.",
+  "With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them._one": "With them, the compile gives a new error: a note says so in the thread of the suggestion that brings it.",
+  "With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them._other": "With them, the compile gives {{count}} new errors: a note says so in the thread of the suggestions that bring them.",
+  "With them, the compile gives {count} new errors.": "With them, the compile gives {{count}} new errors.",
+  "With them, the compile gives {count} new errors._one": "With them, the compile gives a new error.",
+  "With them, the compile gives {count} new errors._other": "With them, the compile gives {{count}} new errors."
 }

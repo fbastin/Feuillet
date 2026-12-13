@@ -112,7 +112,11 @@ is in the suggestion's thread.
   assistant's name. These calls are billed to your API account. The key is
   encrypted with your account password and kept only in this browser; the
   server receives it each time Claude answers, uses it for those calls
-  alone, and keeps it nowhere.
+  alone, and keeps it nowhere. Once it has answered, Feuillet compiles the
+  project as it was, then with the answers: if errors appear that the
+  project did not have, a note in the thread of each suggestion that brings
+  some says so, with the errors. The suggestions stay, to accept or reject
+  as any other.
 
 To compile the project elsewhere than in Feuillet (Git, an archive), add a
 copy of `feuillet.sty` to the project: **Add feuillet.sty** in the same
