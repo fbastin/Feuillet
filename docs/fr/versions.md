@@ -28,6 +28,25 @@ différences dans l'éditeur. **Arrêter la comparaison** revient au texte.
 Une restauration est elle-même une modification : elle crée une nouvelle
 version, et rien n'est perdu.
 
+## Annuler les modifications d'une version
+
+**Annuler ces modifications** (la flèche ronde d'une version) retire
+seulement ce que cette version a changé, et garde ce qui a été fait depuis,
+comme `git revert` : les modifications d'un collaborateur, un « Tout
+accepter » trop rapide ou une passe de Claude, sans perdre le travail qui a
+suivi.
+
+- Les fichiers qu'elle a modifiés reviennent tels qu'ils étaient avant
+  elle, sauf les passages changés depuis. Un fichier modifié depuis aux
+  mêmes endroits reste tel quel, et il est nommé.
+- Les fichiers qu'elle a supprimés reviennent.
+- Les fichiers qu'elle a ajoutés sont conservés, et nommés : supprimez-les
+  s'ils doivent disparaître.
+
+L'annulation est elle-même une modification, avec sa version, qu'on peut
+annuler à son tour. La plus ancienne version gardée ne peut pas être
+annulée : il n'y a rien avant elle.
+
 ## Télécharger
 
 **Télécharger cette version (.zip)** donne les fichiers de la version, le

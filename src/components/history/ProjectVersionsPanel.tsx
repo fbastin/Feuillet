@@ -29,10 +29,12 @@ import {
 	versionArchiveEntries,
 	versionArchiveName,
 } from '../../utils/versionArchive';
+import { undoText } from '../../utils/versionUndo';
 import {
 	CloseIcon,
 	DownloadIcon,
 	RefreshIcon,
+	ResetIcon,
 	ToolbarLabelIcon,
 	UndoIcon,
 } from '../common/Icons';
@@ -193,6 +195,7 @@ interface VersionActions {
 	download: (version: VersionSummary) => void;
 	startLabel: (versionId: string) => void;
 	restore: (version: VersionSummary) => void;
+	undo: (version: VersionSummary) => void;
 	removeLabel: (label: VersionLabel) => void;
 	openDiff: (version: VersionSummary, change: VersionChange) => void;
 	restoreFile: (version: VersionSummary, change: VersionChange) => void;
@@ -200,6 +203,8 @@ interface VersionActions {
 
 interface VersionItemProps {
 	version: VersionSummary;
+	/** Whether the version before it is kept, to take its changes back. */
+	undoable: boolean;
 	compared: boolean;
 	busy: boolean;
 	readOnly: boolean;
@@ -213,6 +218,7 @@ interface VersionItemProps {
 // ticking one of a thousand versions no longer draws them all.
 const VersionItem = memo(function VersionItem({
 	version,
+	undoable,
 	compared,
 	busy,
 	readOnly,
@@ -255,9 +261,24 @@ const VersionItem = memo(function VersionItem({
 						>
 							<ToolbarLabelIcon />
 						</button>
+						{undoable && (
+							<button
+								type='button'
+								className='button secondary icon-only'
+								data-action='undo-version'
+								disabled={busy}
+								title={t(
+									'Undo these changes: only those of this version, those made since are kept.',
+								)}
+								aria-label={t('Undo these changes')}
+								onClick={() => actions.undo(version)}
+							>
+								<ResetIcon />
+							</button>
+						)}
 						<button
 							type='button'
-							className='button secondary'
+							className='button secondary versions-restore'
 							disabled={busy}
 							title={t(
 								'Restore every file of the project as it was in this version; files added since are kept.',
@@ -402,6 +423,8 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 		[versions, onlyLabelled, labelsOf],
 	);
 	const olderCount = Math.max(0, listedVersions.length - shownCount);
+	// Nothing before it is kept to take its changes back to.
+	const oldestId = versions?.at(-1)?.id;
 
 	const days = useMemo(() => {
 		const groups: Array<{ day: string; versions: VersionSummary[] }> = [];
@@ -602,13 +625,14 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 		);
 	};
 
-	const run = async (task: () => Promise<void>, done: string) => {
+	// A task may say how it went, in place of `done`.
+	const run = async (task: () => Promise<unknown>, done: string) => {
 		setBusy(true);
 		setError(null);
 		setNotice(null);
 		try {
-			await task();
-			setNotice(done);
+			const said = await task();
+			setNotice(typeof said === 'string' && said ? said : done);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
@@ -661,6 +685,139 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 			}
 		}, t('The project was restored to this version.'));
 
+	const checksumOf = (content: string | ArrayBuffer) =>
+		peerFileSyncService.calculateFileChecksum(
+			typeof content === 'string'
+				? (new TextEncoder().encode(content).buffer as ArrayBuffer)
+				: content,
+		);
+
+	// Takes back from a file what changed between `was`, in the version
+	// before, and `now`, in the version: false when it changed since at the
+	// same places, or is gone, and is left as it is.
+	const undoEntry = async (
+		was: VersionEntry,
+		now: VersionEntry & { id?: string },
+	): Promise<boolean> => {
+		const binary = isBinaryFile(now.path);
+		const [before, after] = binary
+			? ['', '']
+			: await Promise.all([
+					projectHistoryService.getText(baseUrl, projectId, was.hash),
+					projectHistoryService.getText(baseUrl, projectId, now.hash),
+				]);
+		const documents = data?.documents ?? [];
+		const isDocument = (id: string | undefined) =>
+			Boolean(id && documents.some((doc) => doc.id === id));
+		const existing = await fileStoreService.getFileByPath(now.path);
+		const documentId = isDocument(now.id)
+			? now.id
+			: isDocument(existing?.documentId)
+				? existing?.documentId
+				: undefined;
+		if (documentId && !binary) {
+			let undone = true;
+			await collabService.updateDocumentContent(
+				projectId,
+				documentId,
+				(current) => {
+					const text = undoText(current, before, after);
+					if (text === null) undone = false;
+					return text ?? current;
+				},
+			);
+			return undone;
+		}
+		if (existing?.type !== 'file' || !existing.content) return false;
+		if (binary) {
+			const hash = await checksumOf(existing.content);
+			if (hash === was.hash) return true;
+			if (hash !== now.hash) return false;
+			await fileStoreService.updateFileContent(
+				existing.id,
+				await projectHistoryService.getContent(baseUrl, projectId, was.hash),
+			);
+			return true;
+		}
+		const current =
+			typeof existing.content === 'string'
+				? existing.content
+				: new TextDecoder().decode(existing.content);
+		const text = undoText(current, before, after);
+		if (text === null) return false;
+		if (text !== current) {
+			await fileStoreService.updateFileContent(existing.id, text);
+		}
+		return true;
+	};
+
+	// The changes of one version taken back, those made since kept, as git
+	// revert: the files it changed merged back, those it deleted brought
+	// back. Those it added stay, as on restoring; those changed since at the
+	// same places are left, and named.
+	const undoVersion = (version: VersionSummary) =>
+		run(async () => {
+			const { current, previous } = await load(version);
+			if (!previous) {
+				throw new Error(
+					t(
+						'This is the oldest version kept: there is no version before it to go back to.',
+					),
+				);
+			}
+			const left: string[] = [];
+			const kept: string[] = [];
+			for (const change of version.changes) {
+				const was = entryAt(previous, change.path);
+				const now = entryAt(current, change.path);
+				if (!was) {
+					kept.push(change.path);
+					continue;
+				}
+				if (!now) {
+					const file = await fileStoreService.getFileByPath(change.path);
+					if (!file) {
+						// As a file of its own: after a renaming, its document
+						// is the other name's.
+						await restoreEntry({ ...was, id: undefined });
+					} else if (
+						!file.content ||
+						(await checksumOf(file.content)) !== was.hash
+					) {
+						left.push(change.path);
+					}
+					continue;
+				}
+				if (!(await undoEntry(was, now))) left.push(change.path);
+			}
+			if (left.length > 0) {
+				setError(
+					t(
+						'Changed since at the same places, these files were left as they are: {paths}.',
+						{ paths: left.join(', ') },
+					),
+				);
+			}
+			const undone = version.changes.length - kept.length - left.length;
+			return [
+				undone > 0
+					? t(
+							'The changes of this version were undone; those made since are kept.',
+						)
+					: '',
+				kept.length > 0
+					? t(
+							'The files this version added are kept: {paths}. Delete them if they should go.',
+							{ paths: kept.join(', ') },
+						)
+					: '',
+			]
+				.filter(Boolean)
+				.join(' ');
+		}, t(
+			'The changes of this version were undone; those made since are kept.',
+		));
+
 	// The rows' actions, the same functions from one render to the next.
 	const actionsRef = useRef<VersionActions | null>(null);
 	actionsRef.current = {
@@ -668,6 +825,7 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 		download: (version) => void downloadVersion(version),
 		startLabel,
 		restore: (version) => void restoreVersion(version),
+		undo: (version) => void undoVersion(version),
 		removeLabel: (label) => void removeLabel(label),
 		openDiff: (version, change) => void openDiff(version, change),
 		restoreFile: (version, change) => void restoreFile(version, change),
@@ -678,6 +836,7 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 			download: (version) => actionsRef.current?.download(version),
 			startLabel: (id) => actionsRef.current?.startLabel(id),
 			restore: (version) => actionsRef.current?.restore(version),
+			undo: (version) => actionsRef.current?.undo(version),
 			removeLabel: (label) => actionsRef.current?.removeLabel(label),
 			openDiff: (version, change) =>
 				actionsRef.current?.openDiff(version, change),
@@ -855,6 +1014,7 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 							<VersionItem
 								key={version.id}
 								version={version}
+								undoable={version.id !== oldestId}
 								compared={compared.includes(version.id)}
 								busy={busy}
 								readOnly={Boolean(readOnly)}

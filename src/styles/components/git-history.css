@@ -968,8 +968,15 @@
 
 .versions-item-head {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--space-sm);
+}
+
+/* In a narrow column, « Restore » goes under the other actions, on the
+   right, rather than being cut. */
+.versions-item-head > .versions-restore {
+	margin-left: auto;
 }
 
 .versions-time {

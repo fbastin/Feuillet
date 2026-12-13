@@ -26,6 +26,22 @@ differences in the editor. **Stop comparing** goes back to the text.
 
 A restore is a change too: it makes a new version, and nothing is lost.
 
+## Undoing the changes of one version
+
+**Undo these changes** (the round arrow of a version) takes back only what
+that version changed, and keeps what was done since, as `git revert` does:
+a collaborator's edits, an « Accept all » too quick, or a pass of Claude,
+without losing the work that followed.
+
+- The files it changed are put back as they were before it, except for the
+  passages changed since. A file changed since at the same places is left
+  as it is, and named.
+- The files it deleted come back.
+- The files it added are kept, and named: delete them if they should go.
+
+The undo is a change too, with its own version, which can be undone in
+turn. The oldest version kept cannot be undone: there is nothing before it.
+
 ## Downloading
 
 **Download this version (.zip)** gives the files of the version, the text

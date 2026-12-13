@@ -5066,5 +5066,11 @@
   "With them, the compile gives {count} new errors._one": "With them, the compile gives a new error.",
   "With them, the compile gives {count} new errors._other": "With them, the compile gives {{count}} new errors.",
   "With them, the compile gives {count} new errors._two": "With them, the compile gives {{count}} new errors.",
-  "With them, the compile gives {count} new errors._zero": "With them, the compile gives {{count}} new errors."
+  "With them, the compile gives {count} new errors._zero": "With them, the compile gives {{count}} new errors.",
+  "Undo these changes": "Undo these changes",
+  "Undo these changes: only those of this version, those made since are kept.": "Undo these changes: only those of this version, those made since are kept.",
+  "This is the oldest version kept: there is no version before it to go back to.": "This is the oldest version kept: there is no version before it to go back to.",
+  "Changed since at the same places, these files were left as they are: {paths}.": "Changed since at the same places, these files were left as they are: {{paths}}.",
+  "The changes of this version were undone; those made since are kept.": "The changes of this version were undone; those made since are kept.",
+  "The files this version added are kept: {paths}. Delete them if they should go.": "The files this version added are kept: {{paths}}. Delete them if they should go."
 }

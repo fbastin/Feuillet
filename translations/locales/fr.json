@@ -4773,5 +4773,11 @@
   "With them, the compile gives {count} new errors: a note says so in the thread of the suggestions that bring them._other": "Avec elles, la compilation donne {{count}} nouvelles erreurs : une note le signale dans le fil des suggestions qui les causent.",
   "With them, the compile gives {count} new errors.": "Avec elles, la compilation donne {{count}} nouvelles erreurs.",
   "With them, the compile gives {count} new errors._one": "Avec elles, la compilation donne une nouvelle erreur.",
-  "With them, the compile gives {count} new errors._other": "Avec elles, la compilation donne {{count}} nouvelles erreurs."
+  "With them, the compile gives {count} new errors._other": "Avec elles, la compilation donne {{count}} nouvelles erreurs.",
+  "Undo these changes": "Annuler ces modifications",
+  "Undo these changes: only those of this version, those made since are kept.": "Annuler ces modifications : seulement celles de cette version ; celles faites depuis restent.",
+  "This is the oldest version kept: there is no version before it to go back to.": "C'est la plus ancienne version gardée : il n'y a pas de version avant elle à laquelle revenir.",
+  "Changed since at the same places, these files were left as they are: {paths}.": "Modifiés depuis aux mêmes endroits, ces fichiers sont restés tels quels : {{paths}}.",
+  "The changes of this version were undone; those made since are kept.": "Les modifications de cette version ont été annulées ; celles faites depuis sont conservées.",
+  "The files this version added are kept: {paths}. Delete them if they should go.": "Les fichiers ajoutés par cette version sont conservés : {{paths}}. Supprimez-les s'ils doivent disparaître."
 }
