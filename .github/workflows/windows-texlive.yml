@@ -44,7 +44,7 @@ jobs:
           $bin = Get-ChildItem "$env:APPDATA\TinyTeX\bin" -Directory | Select-Object -First 1
           $env:PATH = "$($bin.FullName);$env:PATH"
           $bin.FullName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-          tlmgr install latexmk glossaries mfirstuc xfor datatool tracklang etoolbox
+          tlmgr install latexmk makeindex glossaries mfirstuc xfor datatool tracklang etoolbox
           if ($LASTEXITCODE -ne 0) { throw 'tlmgr failed' }
           pdftex --version | Select-Object -First 1
           latexmk --version | Select-Object -First 2

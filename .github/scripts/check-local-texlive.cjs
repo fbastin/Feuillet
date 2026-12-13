@@ -66,14 +66,15 @@ ws.on('message', (data) => {
 		const pdf = reply.output ? Buffer.from(reply.output, 'base64') : null;
 		check(reply.status === 0, `compiles (status ${reply.status})`);
 		check(pdf?.subarray(0, 5).toString() === '%PDF-', `makes a PDF (${pdf?.length ?? 0} bytes)`);
-		check(/makeindex/i.test(reply.log), 'makes the glossary with the rules file');
 		const listed = (reply.artifacts ?? []).find((artifact) => artifact.name === 'output-files.json');
 		const names = listed ? Buffer.from(listed.data, 'base64').toString('utf8') : '';
+		check(
+			names.includes('"main.gls"') && names.includes('"main.acr"'),
+			'makes the glossaries with the rules file (main.gls, main.acr)',
+		);
 		check(names.includes('chapters/one.aux'), 'lists chapters/one.aux');
 		check(!names.includes('\\\\'), 'names files with / only');
-		if (reply.status !== 0) {
-			console.log(reply.log.split('\n').filter((line) => /^!|rror|Latexmk/.test(line)).slice(0, 20).join('\n'));
-		}
+		if (problems.length) console.log(reply.log.split('\n').slice(-60).join('\n'));
 		loopStarted = Date.now();
 		ws.send(
 			JSON.stringify({
