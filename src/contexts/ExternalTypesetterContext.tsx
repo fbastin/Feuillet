@@ -811,6 +811,14 @@ export const ExternalTypesetterProvider: React.FC<
 							t('Pandoc could not convert the project to Word.'),
 					};
 				}
+				// A server from before the Word export converts to Markdown.
+				if (result.mimeType !== DOCX_MIME) {
+					return {
+						error: t(
+							'This TeX Live server cannot make Word documents yet: it needs to be updated.',
+						),
+					};
+				}
 				const fileName = `${mainFileParts(mainFileName).job}.docx`;
 				downloadFile(result.output, fileName, DOCX_MIME);
 				return {
