@@ -33,8 +33,11 @@ import {
 	onLocalEdit,
 	saveOpenDocuments,
 } from '../../utils/autoCompile';
+import { offerEngineSwitch } from '../../utils/engineSwitch';
 import { getFilenameFromPath } from '../../utils/fileUtils';
 import { optionsWith } from '../../utils/projectCompileSettings';
+import { withNeededEngine } from '../../utils/projectEngine';
+import { TEXLIVE_TYPESETTER_ID } from '../../utils/texliveTypesetter';
 import {
 	collectValues,
 	fieldDefault,
@@ -296,7 +299,10 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 	]);
 
 	const runCompile = useCallback(
-		async (navigateToMain: boolean) => {
+		async (
+			navigateToMain: boolean,
+			chosen?: Record<string, string | number | boolean>,
+		) => {
 			if (!effectiveMainFile) return;
 
 			onExpandExternalOutput?.();
@@ -322,7 +328,17 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 				provider.id,
 				effectiveMainFile,
 				resolvedFormat,
-				options,
+				// What was just chosen, which the settings read show only once
+				// the project has it; or else, for a project without a compiler
+				// yet, the one its document needs.
+				chosen
+					? { ...options, ...chosen }
+					: await withNeededEngine(
+							provider.id,
+							effectiveMainFile,
+							options,
+							settings,
+						),
 			);
 		},
 		[
@@ -336,12 +352,30 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 			readValue,
 			provider,
 			compileDocument,
+			settings,
 		],
 	);
 
 	const handleCompile = useCallback(async () => {
 		await runCompile(true);
 	}, [runCompile]);
+
+	// The log viewer's « Compile with XeLaTeX », for those who may change
+	// the project's compiler.
+	useEffect(() => {
+		if (
+			!useSharedSettings ||
+			provider.id !== TEXLIVE_TYPESETTER_ID ||
+			!settings.canEdit ||
+			!settings.isShared('engine')
+		) {
+			return;
+		}
+		return offerEngineSwitch((engine) => {
+			settings.writeShared('engine', engine);
+			void runCompile(false, { engine });
+		});
+	}, [useSharedSettings, provider.id, settings, runCompile]);
 
 	const canStop = provider.capabilities.stop === true;
 	const compileStateRef = useRef({ isCompiling, runCompile });

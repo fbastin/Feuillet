@@ -369,7 +369,13 @@ Feuillet's server; so does **Ctrl+S** (**Cmd+S**), as on Overleaf. The menu next
 - the project's **main document** and **engine** (pdfLaTeX, LaTeX, XeLaTeX
   or LuaLaTeX), the same for every collaborator. As on Overleaf and arXiv,
   **LaTeX** goes through DVI and PostScript (`latex`, `dvips`, then
-  `ps2pdf`): it is the engine for PSTricks, and images are then EPS;
+  `ps2pdf`): it is the engine for PSTricks, and images are then EPS. A
+  project whose engine nobody has chosen yet takes, at its first compile,
+  XeLaTeX or LuaLaTeX if its preamble loads a package pdfLaTeX cannot
+  compile (`fontspec`, `unicode-math`, `xeCJK`, `luacode`…) or asks for it
+  with `% !TEX program = xelatex`; a notice says so. A chosen engine stays:
+  if pdfLaTeX stops at such a package, the **Log** offers **Compile with
+  XeLaTeX** (or LuaLaTeX);
 - the **TeX Live version**, also the project's: **Latest**, the default,
   follows Feuillet's updates; a year stays the same for the project, as
   TeX Live 2025, the one arXiv compiles with. Choosing the latest's year

@@ -1,12 +1,14 @@
 // extras/loggers/latex_visualizer/LaTeXVisualizer.tsx
 import { t } from '@/i18n';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { AssistantIcon } from '@/components/common/Icons';
 import { PluginHeader } from '@/components/common/PluginHeader';
 import type { LoggerProps } from '@/plugins/PluginInterface';
 import { askClaude } from '@/utils/askClaude';
+import { engineSwitch } from '@/utils/engineSwitch';
+import { ENGINE_LABELS, engineNeededByLog } from '@/utils/latexEngine';
 import { formatFileSize } from '@/utils/fileUtils';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './LaTeXVisualizerPlugin';
 import { type ParsedError, parseLatexLog } from './parser';
@@ -25,6 +27,10 @@ const LaTeXVisualizer: React.FC<LoggerProps> = ({ log, onLineClick }) => {
 		const errors = parseLatexLog(log);
 		setParsedErrors(errors);
 	}, [log]);
+
+	// pdfLaTeX stopped at a package that needs XeTeX or LuaTeX.
+	const neededEngine = useMemo(() => engineNeededByLog(log), [log]);
+	const switchEngine = neededEngine ? engineSwitch() : null;
 
 	const filteredErrors = parsedErrors.filter((error) => {
 		if (filter === 'all') return true;
@@ -117,6 +123,32 @@ const LaTeXVisualizer: React.FC<LoggerProps> = ({ log, onLineClick }) => {
 			/>
 
 			<div className='log-visualizer-content'>
+				{neededEngine && (
+					<div
+						className='ui-message'
+						data-tone='warning'
+						data-role='log-engine'
+					>
+						{t(
+							'This document needs {engine}: pdfLaTeX cannot compile some of its packages.',
+							{ engine: ENGINE_LABELS[neededEngine] },
+						)}{' '}
+						{switchEngine ? (
+							<button
+								type='button'
+								className='button secondary'
+								data-action='use-engine'
+								onClick={() => switchEngine(neededEngine)}
+							>
+								{t('Compile with {engine}', {
+									engine: ENGINE_LABELS[neededEngine],
+								})}
+							</button>
+						) : (
+							t('Choose it as the compiler in the compile options.')
+						)}
+					</div>
+				)}
 				{filteredErrors.length === 0 ? (
 					<div className='log-empty-state'>
 						<div className='log-empty-icon'>✓</div>

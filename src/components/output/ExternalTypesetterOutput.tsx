@@ -25,6 +25,7 @@ import type { TypesetterProvider } from '../../types/compilation';
 import type { SourceMapClickMode } from '../../types/sourceMap';
 import { toArrayBuffer } from '../../utils/fileUtils';
 import { gotoEditor } from '../../utils/editorNavigator';
+import { withNeededEngine } from '../../utils/projectEngine';
 import ResizablePanel from '../common/ResizablePanel';
 import ExternalCompileButton from './ExternalCompileButton';
 import OutputFilesMenu from './OutputFilesMenu';
@@ -282,7 +283,12 @@ const ExternalTypesetterOutput: React.FC<ExternalTypesetterOutputProps> = ({
 									projectId,
 								}),
 				);
-				await compileDocument(provider.id, mainFile, format, options);
+				await compileDocument(
+					provider.id,
+					mainFile,
+					format,
+					await withNeededEngine(provider.id, mainFile, options, settings),
+				);
 			}
 		},
 		[

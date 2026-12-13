@@ -398,7 +398,12 @@ serveur de Feuillet; **Ctrl+S** (**Cmd+S**) aussi, comme sur Overleaf. Le menu �
   XeLaTeX ou LuaLaTeX), communs à tous les collaborateurs. Comme sur
   Overleaf et sur arXiv, **LaTeX** passe par le DVI et le PostScript (`latex`,
   `dvips`, puis `ps2pdf`) : c'est le moteur de PSTricks, et les images sont
-  alors en EPS;
+  alors en EPS. Un projet dont personne n'a encore choisi le moteur prend,
+  à sa première compilation, XeLaTeX ou LuaLaTeX si son préambule charge un
+  paquet que pdfLaTeX ne compile pas (`fontspec`, `unicode-math`, `xeCJK`,
+  `luacode`…) ou le demande par `% !TEX program = xelatex`; une notice le
+  dit. Un moteur choisi reste : si pdfLaTeX bute sur un tel paquet, le
+  **Journal** offre **Compiler avec XeLaTeX** (ou LuaLaTeX);
 - la **version de TeX Live**, elle aussi commune : **La plus récente**, par
   défaut, suit les mises à jour de Feuillet; une année reste la même pour le
   projet, comme TeX Live 2025, celle avec laquelle arXiv compile. Choisir

@@ -90,6 +90,15 @@ const RULES: Rule[] = [
 		},
 	},
 	{
+		// fontspec, unicode-math, xeCJK, luacode… with pdfLaTeX (latexEngine.ts).
+		pattern:
+			/requires (?:either )?(?:XeTeX|LuaTeX|Lua\(HB\)\(La\)TeX)|LuaTeX is required|LuaLaTeX required|works only with XeTeX|Cannot be run with pdftex|Unicode-compliant TeX-engines/i,
+		hint: () =>
+			t(
+				'This package works with XeLaTeX or LuaLaTeX, not with pdfLaTeX: choose one of them as the compiler in the compile options.',
+			),
+	},
+	{
 		pattern: /^Missing \$ inserted/,
 		hint: () =>
 			t(

@@ -30,6 +30,39 @@ l.4 ...pspicture}(0,0)(2,1)\\psline[linecolor=red](
         expect(hint).toContain('Choose LaTeX (or XeLaTeX)');
     });
 
+    it('tells a package of XeTeX or LuaTeX to change the compiler', () => {
+        const logs = [
+            `! Fatal Package fontspec Error: The fontspec package requires either XeTeX or
+(fontspec)                      LuaTeX.
+(fontspec)                      
+(fontspec)                      You must change your typesetting engine to,
+(fontspec)                      e.g., "xelatex" or "lualatex" instead of
+(fontspec)                      "latex" or "pdflatex".
+
+Type <return> to continue.
+ ...                                              
+                                                  
+l.101 \msg_fatal:nn {fontspec} {cannot-use-pdftex}`,
+            `! Package unicode-math Error: Cannot be run with pdftex!
+(unicode-math)                Use XeLaTeX or LuaLaTeX instead.
+
+Type <return> to continue.
+ ...                                              
+                                                  
+l.40 \msg_fatal:nn { unicode-math } { pdftex }`,
+            `! Package luacode Error: LuaTeX is required for this package. Aborting..
+
+See the luacode package documentation for explanation.
+Type  H <return>  for immediate help.
+ ...                                              
+                                                  
+l.26 ...e{LuaTeX is required for this package}`,
+        ];
+        for (const log of logs) {
+            expect(hintOf(log)).toContain('choose one of them as the compiler');
+        }
+    });
+
     it('explains math outside math mode', () => {
         expect(hintOf(`! Missing $ inserted.
 <inserted text> 
