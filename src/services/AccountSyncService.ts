@@ -406,6 +406,20 @@ export interface AdminOverview {
 	 */
 	restore?: { time: number; ok: boolean; error: string; backup: string } | null;
 	/**
+	 * The last refresh of the servers' images (deploy/refresh-images.sh):
+	 * null before the first, absent on an older server.
+	 */
+	images?: {
+		time: number;
+		ok: boolean;
+		error: string;
+		/** The previous images run again, after a failed refresh. */
+		rolledBack: boolean;
+		/** The main TeX Live server's year, and a newer one out. */
+		texlive: number | null;
+		newTexlive: number | null;
+	} | null;
+	/**
 	 * The emails telling the administrators what needs them (alerts.js):
 	 * how many have a confirmed address; absent on an older server.
 	 */

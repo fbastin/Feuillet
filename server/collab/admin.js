@@ -5,7 +5,8 @@
 //
 //   GET  /admin          (token) -> {admin}: whether the account is one
 //   GET  /admin/overview (token, admin) -> {you, server, mail, backup,
-//                        restore, alerts, compile, grammar, accounts}: compile, the TeX Live
+//                        restore, images, alerts, compile, grammar,
+//                        accounts}: compile, the TeX Live
 //                        servers' load and what they did since they
 //                        started (server/texlive/server.js, GET /status),
 //                        {ok: false} when they do not answer; grammar,
@@ -42,7 +43,8 @@
 // The backups' state comes from the files deploy/backup.sh writes in
 // BACKUP_STATUS_DIR: backup.json, the last backup made, and
 // backup-failed.json, the last that failed since; restore-check.json, from
-// deploy/restore-check.sh, tells whether the last backup could be restored.
+// deploy/restore-check.sh, tells whether the last backup could be restored;
+// images.json, from deploy/refresh-images.sh, when the images were rebuilt.
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -181,6 +183,26 @@ const restoreState = (dir) => {
 		ok: check.ok === true,
 		error: String(check.error ?? '').slice(0, 500),
 		backup: String(check.backup ?? '').slice(0, 100),
+	};
+};
+
+// What deploy/refresh-images.sh last wrote: when it rebuilt the servers'
+// images on fresh base images, whether that worked, and the year of TeX
+// Live, with a newer one that came out.
+const imagesState = (dir) => {
+	if (!dir) return null;
+	const refresh = readStatus(path.join(dir, 'images.json'));
+	const time = timeOf(refresh?.time);
+	if (time === null) return null;
+	const year = (value) =>
+		Number.isInteger(value) && value > 1990 && value < 3000 ? value : null;
+	return {
+		time,
+		ok: refresh.ok === true,
+		error: String(refresh.error ?? '').slice(0, 500),
+		rolledBack: refresh.rolledBack === true,
+		texlive: year(refresh.texlive),
+		newTexlive: year(refresh.newTexlive),
 	};
 };
 
@@ -333,6 +355,7 @@ const createAdmin = ({
 			mail: mailer ? mailer.stats() : null,
 			backup: backupState(backupStatusDir),
 			restore: restoreState(backupStatusDir),
+			images: imagesState(backupStatusDir),
 			alerts: alertRecipients ? { recipients: alertRecipients() } : null,
 			compile,
 			grammar,
@@ -504,4 +527,4 @@ const createAdmin = ({
 	return { handles, handle, enabled: names.size > 0 };
 };
 
-module.exports = { createAdmin, backupState, restoreState, keyOf };
+module.exports = { createAdmin, backupState, restoreState, imagesState, keyOf };

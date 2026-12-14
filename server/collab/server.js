@@ -103,13 +103,15 @@
 //                       (such as example.org) whose addresses may ask for a
 //                       link to make an account, mailed to them
 //   BACKUP_STATUS_DIR   where deploy/backup.sh tells how the last backup
-//                       went, and deploy/restore-check.sh the last restore
-//                       check, for that page and the alerts
-//   BACKUP_MAX_AGE_HOURS, RESTORE_CHECK_MAX_AGE_DAYS, ALERT_MIN_FREE_GB,
-//   ALERT_MIN_FREE_PERCENT
+//                       went, deploy/restore-check.sh the last restore
+//                       check and deploy/refresh-images.sh the last refresh
+//                       of the images, for that page and the alerts
+//   BACKUP_MAX_AGE_HOURS, RESTORE_CHECK_MAX_AGE_DAYS, IMAGES_MAX_AGE_DAYS,
+//   ALERT_MIN_FREE_GB, ALERT_MIN_FREE_PERCENT
 //                       when the administrators are mailed (alerts.js): no
-//                       backup for 30 hours, no restore check for 40 days,
-//                       less than 2 GB or 5 % free on the disk of the files
+//                       backup for 30 hours, no restore check or refresh of
+//                       the images for 40 days, less than 2 GB or 5 % free
+//                       on the disk of the files
 //   GIT_BRIDGE_DIR      directory for the projects' Git repositories
 //                       (default ./git)
 //   MAX_MESSAGE_BYTES   largest accepted WebSocket message (default 64 MiB)
@@ -375,9 +377,10 @@ const compiler = createCompiler({
 	ticketFor: compileTickets.forAccount,
 });
 
-// Emails to the administrators when the server needs them: a backup or a
-// restore check that failed or is late, a disk nearly full, the TeX Live
-// server or LanguageTool not answering (alerts.js).
+// Emails to the administrators when the server needs them: a backup, a
+// restore check or a refresh of the images that failed or is late, a disk
+// nearly full, the TeX Live server or LanguageTool not answering, a new
+// year of TeX Live (alerts.js).
 const alerts = createAlerts({
 	admins: (process.env.ADMIN_ACCOUNTS || '').split(','),
 	accounts,

@@ -273,7 +273,7 @@ const MESSAGES = {
 					: []),
 				...(problems.length
 					? [
-							"Ce qui dure sera rappelé chaque jour. L'état du serveur est dans « Administration », sous votre nom, en haut à droite :",
+							"Ce qui dure sera rappelé. L'état du serveur est dans « Administration », sous votre nom, en haut à droite :",
 							link,
 							'',
 						]
@@ -478,7 +478,7 @@ const MESSAGES = {
 					: []),
 				...(problems.length
 					? [
-							"What lasts is told again each day. The server's state is under « Administration », below your name, top right:",
+							"What lasts will be told again. The server's state is under Administration, below your name, top right:",
 							link,
 							'',
 						]

@@ -411,6 +411,35 @@ sudo feuillet-restore-check
 sudo feuillet-restore-check /media/usb/feuillet-backups/2026-11-03T043000
 ```
 
+## Keeping the images up to date
+
+Dependabot watches the npm packages of this repository, not the base images
+the servers are built on (Node.js, Debian, Java, TeX Live), whose security
+fixes come only with a rebuild. On the 10th of each month,
+`/etc/cron.d/feuillet-refresh-images` runs `deploy/refresh-images.sh` (as
+`/usr/local/sbin/feuillet-refresh-images`), which:
+
+- rebuilds every server's image on fresh base images (`docker compose build
+  --pull`), which also brings TeX Live's package updates;
+- restarts the servers whose image changed, a few seconds each: open
+  connections reconnect, a compile running then is lost;
+- waits up to five minutes for all of them to be healthy, or else puts the
+  previous images back and restarts the servers on them;
+- then removes the images nothing uses any more (`docker image prune`, on
+  the whole machine: unused images only).
+
+The data is not touched. It needs about 20 GB free for Docker. It never
+changes the year of TeX Live: when `texlive/texlive:latest` has moved to a
+new year, the main TeX Live server keeps its image, the others are rebuilt,
+and the administrators are told each week until it moves to the new year
+(see Years of TeX Live). The administration page shows the last refresh,
+and `/var/log/feuillet-refresh-images.log` tells how each went. To run one
+now:
+
+```
+sudo feuillet-refresh-images
+```
+
 ## Alerts
 
 The collaboration server mails the administrators (`ADMIN_ACCOUNTS`, at
@@ -421,13 +450,17 @@ than waiting for them to open the administration page:
   (`BACKUP_MAX_AGE_HOURS`), or its copy off the machine failed;
 - the last restore check failed, or none was made for 40 days
   (`RESTORE_CHECK_MAX_AGE_DAYS`), once there was one;
+- the last refresh of the images failed, or none was made for 40 days
+  (`IMAGES_MAX_AGE_DAYS`), once there was one; a new year of TeX Live came
+  out (told each week);
 - the disk of the projects' files has less than 2 GB (`ALERT_MIN_FREE_GB`)
   or 5 % (`ALERT_MIN_FREE_PERCENT`) free;
 - the TeX Live server, or LanguageTool when there is one, did not answer
   two checks in a row.
 
 It checks every 15 minutes. A problem is told when it starts, again each day
-it lasts, and when it ends. The settings go in `/etc/feuillet/collab.env`.
+it lasts (each week for a new year of TeX Live, or a refresh undone), and
+when it ends. The settings go in `/etc/feuillet/collab.env`.
 Alerts need emails (SMTP_URL and MAIL_FROM, above) and an administrator with
 a confirmed address: the administration page says how many they reach.
 
@@ -456,8 +489,8 @@ the top right. It shows:
   is left on the disk;
 - the emails sent in the last 24 hours, against `MAIL_DAILY_LIMIT`;
 - the last backup, and whether it failed, is more than a day old or stays
-  on this machine; the last restore check; how many administrators the
-  alerts reach (see Alerts);
+  on this machine; the last restore check; when the images were last
+  refreshed; how many administrators the alerts reach (see Alerts);
 - compiling: each TeX Live server's compiles running and waiting now, and
   since it started its compiles, those with errors, stopped at the time
   limit or refused for lack of room, how long they took and waited; and
@@ -788,7 +821,8 @@ Then what `install.sh` set up, `feuillet.example.org` being the address:
 ```
 sudo rm -f /etc/cron.d/feuillet-backup /usr/local/sbin/feuillet-backup \
   /usr/local/sbin/feuillet-restore /usr/local/sbin/feuillet-compose \
-  /etc/cron.d/feuillet-restore-check /usr/local/sbin/feuillet-restore-check
+  /etc/cron.d/feuillet-restore-check /usr/local/sbin/feuillet-restore-check \
+  /etc/cron.d/feuillet-refresh-images /usr/local/sbin/feuillet-refresh-images
 sudo rm -rf /etc/feuillet /var/lib/feuillet /var/www/feuillet.example.org
 ```
 

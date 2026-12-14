@@ -411,6 +411,18 @@ fi
 exec docker compose --env-file "$SITE_ENV" -f "$HERE/docker-compose.yml" "\$@"
 COMPOSE_COMMAND
 chmod 755 /usr/local/sbin/feuillet-compose
+# Each month, on the 10th, the servers' images rebuilt on fresh base images
+# for their security fixes, the previous ones put back if a server is not
+# healthy after (deploy/refresh-images.sh); never another year of TeX Live.
+install -o root -g root -m 755 "$HERE/refresh-images.sh" /usr/local/sbin/feuillet-refresh-images
+if [ ! -e /etc/cron.d/feuillet-refresh-images ]; then
+	cat >/etc/cron.d/feuillet-refresh-images <<'CRON'
+# Feuillet: each month, the servers' images rebuilt on fresh base images, for
+# their security fixes (deploy/refresh-images.sh).
+45 5 10 * * root /usr/local/sbin/feuillet-refresh-images >>/var/log/feuillet-refresh-images.log 2>&1
+CRON
+	echo "Created /etc/cron.d/feuillet-refresh-images."
+fi
 
 echo "== Collaboration, TeX Live and LanguageTool servers (the first builds download about 3 GB for each year of TeX Live, and 250 MB)"
 install -d -o root -g www-data -m 0750 "$TEXLIVE_SOCKET_DIR"

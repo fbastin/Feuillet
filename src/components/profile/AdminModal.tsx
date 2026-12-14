@@ -150,6 +150,7 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 	const backup = overview?.backup;
 	const last = backup?.last;
 	const restore = overview?.restore;
+	const images = overview?.images;
 	const alerts = overview?.alerts;
 	const now = Date.now();
 
@@ -203,7 +204,47 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 											<dd>{server.unowned}</dd>
 										</>
 									)}
+									{images && (
+										<>
+											<dt>{t('Images refreshed')}</dt>
+											<dd data-role='admin-images-time'>
+												{dayOf(images.time)}
+											</dd>
+										</>
+									)}
 								</dl>
+								{images && !images.ok && (
+									<div
+										className='ui-message'
+										data-tone='error'
+										data-role='admin-images-failed'
+									>
+										{t(
+											'The last refresh of the images failed: {error}. See /var/log/feuillet-refresh-images.log.',
+											{ error: images.error },
+										)}{' '}
+										{images.rolledBack && t('The previous images run again.')}
+									</div>
+								)}
+								{images?.newTexlive && images.texlive && (
+									<div
+										className='ui-message'
+										data-tone='warning'
+										data-role='admin-images-texlive'
+									>
+										{t(
+											'TeX Live {year} is out: the main server stays on {current} until you move to it (deploy/README.md, Years of TeX Live).',
+											{ year: images.newTexlive, current: images.texlive },
+										)}
+									</div>
+								)}
+								{images === null && (
+									<p className='ui-meta' data-role='admin-images-none'>
+										{t(
+											'The images are not refreshed yet: deploy/refresh-images.sh, set up by deploy/install.sh, rebuilds them each month on fresh base images.',
+										)}
+									</p>
+								)}
 							</section>
 
 							<section className='admin-card' data-role='admin-disk'>
@@ -401,7 +442,7 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 									)}
 									<p className='ui-meta'>
 										{t(
-											'Checked every 15 minutes: a backup or restore check that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering. Told when it starts, each day it lasts, and when it ends.',
+											'Checked every 15 minutes: a backup, restore check or refresh of the images that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering, a new year of TeX Live. Told when it starts, again while it lasts, and when it ends.',
 										)}
 									</p>
 								</section>

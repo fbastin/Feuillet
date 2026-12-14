@@ -160,6 +160,55 @@ describe('alerts', () => {
 		expect(mails[1].text).toContain('Réglé depuis le dernier message :');
 	});
 
+	it('tells a failed refresh of the images, daily, or weekly once undone', async () => {
+		const alerts = make();
+		writeStatus('images.json', {
+			time: iso(clock),
+			ok: false,
+			error: 'feuillet-collab is unhealthy with the new images; the previous ones run again',
+			rolledBack: true,
+			texlive: 2026,
+		});
+		await alerts.check();
+		expect(mails[0].text).toContain(
+			'La mise à jour mensuelle des images des serveurs a échoué : feuillet-collab is unhealthy with the new images; the previous ones run again. Les images précédentes ont été remises.',
+		);
+		clock += 25 * HOUR;
+		writeStatus('backup.json', { time: iso(clock), kb: 10, kept: 14, copy: 'done' });
+		await alerts.check();
+		expect(mails).toHaveLength(1);
+		clock += 6 * 24 * HOUR;
+		writeStatus('backup.json', { time: iso(clock), kb: 10, kept: 14, copy: 'done' });
+		await alerts.check();
+		expect(mails).toHaveLength(2);
+	});
+
+	it('tells a new year of TeX Live each week until the server moves to it', async () => {
+		const alerts = make();
+		writeStatus('images.json', { time: iso(clock), ok: true, texlive: 2026, newTexlive: 2027 });
+		await alerts.check();
+		expect(mails[0].text).toContain(
+			'TeX Live 2027 est sorti : le serveur principal reste en 2026',
+		);
+		clock += 2 * 24 * HOUR;
+		writeStatus('backup.json', { time: iso(clock), kb: 10, kept: 14, copy: 'done' });
+		await alerts.check();
+		expect(mails).toHaveLength(1);
+
+		writeStatus('images.json', { time: iso(clock), ok: true, texlive: 2027 });
+		await alerts.check();
+		expect(mails).toHaveLength(2);
+		expect(mails[1].text).toContain('Réglé depuis le dernier message :');
+	});
+
+	it('tells images not refreshed for 40 days', async () => {
+		writeStatus('images.json', { time: iso(clock - 41 * 24 * HOUR), ok: true, texlive: 2026 });
+		await make().check();
+		expect(mails[0].text).toContain(
+			"Les images des serveurs n'ont pas été mises à jour depuis 41 jours.",
+		);
+	});
+
 	it('waits for a second check before telling a server that does not answer', async () => {
 		const alerts = make();
 		compileOk = false;

@@ -80,6 +80,45 @@ describe('the administration page', () => {
 		);
 	});
 
+	it('shows the last refresh of the images, and a new year of TeX Live', async () => {
+		const page = await show(
+			overviewWith({
+				alerts: { recipients: 1 },
+				images: {
+					time: Date.now(),
+					ok: true,
+					error: '',
+					rolledBack: false,
+					texlive: 2026,
+					newTexlive: 2027,
+				},
+			}),
+		);
+		expect(page.querySelector('[data-role="admin-images-time"]')).toBeTruthy();
+		expect(page.querySelector('[data-role="admin-images-texlive"]')?.textContent).toContain(
+			'TeX Live 2027 is out: the main server stays on 2026',
+		);
+		expect(page.querySelector('[data-role="admin-images-failed"]')).toBeNull();
+	});
+
+	it('says a refresh of the images failed and was undone', async () => {
+		const page = await show(
+			overviewWith({
+				images: {
+					time: Date.now(),
+					ok: false,
+					error: 'the build failed',
+					rolledBack: true,
+					texlive: 2026,
+					newTexlive: null,
+				},
+			}),
+		);
+		const message = page.querySelector('[data-role="admin-images-failed"]')?.textContent;
+		expect(message).toContain('the build failed');
+		expect(message).toContain('The previous images run again.');
+	});
+
 	it('shows no alerts card for an older server', async () => {
 		const page = await show(overviewWith({}));
 		expect(page.querySelector('[data-role="admin-alerts"]')).toBeNull();

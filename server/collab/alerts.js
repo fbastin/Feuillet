@@ -8,21 +8,27 @@
 // - restore: the last restore check failed, or none was made for
 //   RESTORE_CHECK_MAX_AGE_DAYS (40 by default), once there was one
 //   (deploy/restore-check.sh, each month);
+// - images: the monthly refresh of the servers' images failed, or none was
+//   made for IMAGES_MAX_AGE_DAYS (40 by default), once there was one
+//   (deploy/refresh-images.sh); a new year of TeX Live came out, told each
+//   week until the main server moves to it;
 // - disk: the disk of the projects' files has less than ALERT_MIN_FREE_GB
 //   (2 by default) or ALERT_MIN_FREE_PERCENT (5 by default) free;
 // - compile, grammar: the TeX Live server, or LanguageTool when there is
 //   one, did not answer two checks in a row.
 //
 // It checks every 15 minutes, the first time two minutes after starting. A
-// problem is told when it starts, again each day it lasts, and when it
-// ends. It goes to the confirmed address of each administrator, in their
-// language, through mail.js; without an administrator with one, or without
-// emails, it only logs. The server itself out of service cannot tell: the
-// uptime workflow (.github/workflows/uptime.yml) checks it from outside.
+// problem is told when it starts, again each day it lasts (each week for a
+// new year of TeX Live, or a refresh undone, the servers running as
+// before), and when it ends. It goes to the confirmed address of each
+// administrator, in their language, through mail.js; without an
+// administrator with one, or without emails, it only logs. The server
+// itself out of service cannot tell: the uptime workflow
+// (.github/workflows/uptime.yml) checks it from outside.
 
 const fs = require('node:fs');
 
-const { backupState, restoreState } = require('./admin');
+const { backupState, imagesState, restoreState } = require('./admin');
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -50,6 +56,7 @@ const createAlerts = ({
 }) => {
 	const backupMaxAge = numberFrom(env.BACKUP_MAX_AGE_HOURS, 30) * HOUR_MS;
 	const restoreMaxAge = numberFrom(env.RESTORE_CHECK_MAX_AGE_DAYS, 40) * DAY_MS;
+	const imagesMaxAge = numberFrom(env.IMAGES_MAX_AGE_DAYS, 40) * DAY_MS;
 	const minFreeBytes = numberFrom(env.ALERT_MIN_FREE_GB, 2) * GB;
 	const minFreeShare = numberFrom(env.ALERT_MIN_FREE_PERCENT, 5) / 100;
 	const startedAt = now();
@@ -62,7 +69,9 @@ const createAlerts = ({
 	// The problems now, each {key, fr, en}: what to say in each language.
 	const problems = async () => {
 		const found = [];
-		const add = (key, fr, en) => found.push({ key, fr, en });
+		// `remindMs`: how often it is told again while it lasts.
+		const add = (key, fr, en, remindMs = DAY_MS) =>
+			found.push({ key, fr, en, remindMs });
 
 		if (backupStatusDir) {
 			const backup = backupState(backupStatusDir);
@@ -107,6 +116,33 @@ const createAlerts = ({
 					'restore-old',
 					`Pas de vérification de restauration depuis ${days} jours.`,
 					`No restore check for ${days} days.`,
+				);
+			}
+			const images = imagesState(backupStatusDir);
+			if (images && !images.ok) {
+				const back = images.rolledBack
+					? [' Les images précédentes ont été remises.', ' The previous images were put back.']
+					: ['', ''];
+				add(
+					'images-failed',
+					`La mise à jour mensuelle des images des serveurs a échoué : ${images.error || 'sans message'}.${back[0]}`,
+					`The monthly refresh of the servers' images failed: ${images.error || 'no message'}.${back[1]}`,
+					images.rolledBack ? 7 * DAY_MS : DAY_MS,
+				);
+			} else if (images && now() - images.time > imagesMaxAge) {
+				const days = Math.round((now() - images.time) / DAY_MS);
+				add(
+					'images-old',
+					`Les images des serveurs n'ont pas été mises à jour depuis ${days} jours.`,
+					`The servers' images were not refreshed for ${days} days.`,
+				);
+			}
+			if (images?.newTexlive && images.texlive) {
+				add(
+					'texlive-year',
+					`TeX Live ${images.newTexlive} est sorti : le serveur principal reste en ${images.texlive} jusqu'à ce que vous passiez à la nouvelle année (deploy/README.md, « Years of TeX Live »).`,
+					`TeX Live ${images.newTexlive} is out: the main server stays on ${images.texlive} until you move to the new year (deploy/README.md, Years of TeX Live).`,
+					7 * DAY_MS,
 				);
 			}
 		}
@@ -201,7 +237,9 @@ const createAlerts = ({
 			.map(([key, entry]) => ({ key, fr: entry.fr, en: entry.en }));
 		const fresh = current.filter((problem) => !open.has(problem.key));
 		const due = current.filter(
-			(problem) => open.has(problem.key) && at - open.get(problem.key).toldAt >= DAY_MS,
+			(problem) =>
+				open.has(problem.key) &&
+				at - open.get(problem.key).toldAt >= problem.remindMs,
 		);
 		if (fresh.length === 0 && due.length === 0 && ended.length === 0) return;
 

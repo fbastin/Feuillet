@@ -5160,7 +5160,12 @@
   "No restore check yet: deploy/restore-check.sh, set up by deploy/install.sh, restores the last backup apart each month to check it.": "No restore check yet: deploy/restore-check.sh, set up by deploy/install.sh, restores the last backup apart each month to check it.",
   "Email alerts": "Email alerts",
   "No administrator has a confirmed email address: alerts reach no one. Confirm yours in your profile.": "No administrator has a confirmed email address: alerts reach no one. Confirm yours in your profile.",
-  "Checked every 15 minutes: a backup or restore check that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering. Told when it starts, each day it lasts, and when it ends.": "Checked every 15 minutes: a backup or restore check that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering. Told when it starts, each day it lasts, and when it ends.",
   "Sent to administrators": "Sent to administrators",
-  "Alerts need the server to send emails (see Emails).": "Alerts need the server to send emails (see Emails)."
+  "Alerts need the server to send emails (see Emails).": "Alerts need the server to send emails (see Emails).",
+  "Images refreshed": "Images refreshed",
+  "The last refresh of the images failed: {error}. See /var/log/feuillet-refresh-images.log.": "The last refresh of the images failed: {{error}}. See /var/log/feuillet-refresh-images.log.",
+  "The previous images run again.": "The previous images run again.",
+  "TeX Live {year} is out: the main server stays on {current} until you move to it (deploy/README.md, Years of TeX Live).": "TeX Live {{year}} is out: the main server stays on {{current}} until you move to it (deploy/README.md, Years of TeX Live).",
+  "The images are not refreshed yet: deploy/refresh-images.sh, set up by deploy/install.sh, rebuilds them each month on fresh base images.": "The images are not refreshed yet: deploy/refresh-images.sh, set up by deploy/install.sh, rebuilds them each month on fresh base images.",
+  "Checked every 15 minutes: a backup, restore check or refresh of the images that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering, a new year of TeX Live. Told when it starts, again while it lasts, and when it ends.": "Checked every 15 minutes: a backup, restore check or refresh of the images that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering, a new year of TeX Live. Told when it starts, again while it lasts, and when it ends."
 }
