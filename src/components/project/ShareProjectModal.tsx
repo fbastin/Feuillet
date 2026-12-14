@@ -254,6 +254,7 @@ const ShareProjectModal: React.FC<ShareProjectModalProps> = ({
 			isOpen={isOpen}
 			onClose={onClose}
 			title={t('Share Project')}
+			help='share'
 			icon={ShareIcon}
 			size='medium'
 		>

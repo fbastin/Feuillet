@@ -53,6 +53,7 @@ function networkFetch(request, init) {
 }
 
 const APP_SHELL_URL = new URL(BASE_PATH + 'index.html', self.location.origin).href;
+const GUIDE_PATH = BASE_PATH + 'guide/';
 const INSTALLED_URL = new URL(BASE_PATH + '__feuillet/offline-installed', self.location.origin).href;
 
 // A file of the build: /assets/name-<8 characters of hash>.ext
@@ -354,6 +355,18 @@ async function fromCaches(request) {
   return (await caches.match(request)) || (await caches.match(request.url));
 }
 
+// A page asked for while offline: a page of the guide, which installing
+// keeps (scripts/guideBuild.ts), or else the app.
+async function offlinePage(request) {
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin && url.pathname.startsWith(GUIDE_PATH)) {
+    const page = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+    const cached = await caches.match(new URL(page, url.origin).href);
+    if (cached) return cached;
+  }
+  return caches.match(APP_SHELL_URL);
+}
+
 async function keep(cacheName, request, response) {
   try {
     const cache = await caches.open(cacheName);
@@ -374,7 +387,7 @@ async function respond(event, cacheName) {
 
   if (forceOfflineMode) {
     const cached = request.mode === 'navigate'
-      ? await caches.match(APP_SHELL_URL)
+      ? await offlinePage(request)
       : await fromCaches(request);
     if (cached) return cached;
     throw new Error('Resource not available offline');
@@ -396,8 +409,8 @@ async function respond(event, cacheName) {
     return response;
   } catch (error) {
     if (request.mode === 'navigate') {
-      const shell = await caches.match(APP_SHELL_URL);
-      if (shell) return shell;
+      const page = await offlinePage(request);
+      if (page) return page;
     }
     const cached = await fromCaches(request);
     if (cached) return cached;

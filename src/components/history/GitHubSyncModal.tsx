@@ -1236,6 +1236,7 @@ const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
 			isOpen={isOpen}
 			onClose={onClose}
 			title={provider.displayName}
+			help='github'
 			icon={ProviderIcon}
 			size='medium'
 		>

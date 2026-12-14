@@ -28,6 +28,7 @@ import {
 	RefreshIcon,
 	TrackChangesIcon,
 } from '../common/Icons';
+import GuideButton from '../common/GuideButton';
 import { tellReview } from '../../utils/reviewNotices';
 
 interface ReviewOverviewPanelProps {
@@ -334,6 +335,7 @@ const ReviewOverviewPanel: React.FC<ReviewOverviewPanelProps> = ({
 					>
 						<RefreshIcon />
 					</button>
+					<GuideButton topic='review' />
 				</div>
 			</div>
 

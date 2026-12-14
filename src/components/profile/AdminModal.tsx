@@ -159,6 +159,7 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 			isOpen={isOpen}
 			onClose={onClose}
 			title={t('Administration')}
+			help='admin'
 			size='large'
 			icon={SettingsIcon}
 		>

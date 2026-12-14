@@ -39,6 +39,7 @@ jest.mock('@src/services/AuthService', () => ({
 
 jest.mock('@src/components/common/Icons', () => ({
 	CloseIcon: () => <span>close</span>,
+	HelpIcon: () => null,
 	ExternalLinkIcon: () => null,
 	KeyIcon: () => null,
 }));

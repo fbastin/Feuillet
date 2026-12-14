@@ -33,6 +33,7 @@ import {
 	TEXLIVE_SERVER_SETTING,
 } from '../../utils/texliveTypesetter';
 import CopyField from '../common/CopyField';
+import { GuideTextLink } from '../common/GuideButton';
 
 type Busy = 'install' | 'uninstall' | 'compiler' | null;
 
@@ -148,7 +149,8 @@ const LocalTexlivePart: React.FC = () => {
 			<div className='ui-meta'>
 				<a href={localTexliveScript()} target='_blank' rel='noreferrer'>
 					{t('Read the script')}
-				</a>
+				</a>{' '}
+				· <GuideTextLink topic='localTexlive' />
 			</div>
 			<div className='ui-toolbar' data-gap='sm'>
 				<button
@@ -251,7 +253,8 @@ const OfflineInstallPanel: React.FC = () => {
 			<div className='ui-meta'>
 				{t(
 					'Your projects are kept in this browser in any case. What follows is downloaded only once you ask for it, and can be removed here.',
-				)}
+				)}{' '}
+				<GuideTextLink topic='offline' />
 			</div>
 
 			<div className='ui-stack' data-gap='md' data-role='offline-install-parts'>

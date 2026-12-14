@@ -69,6 +69,7 @@ import GuestUpgradeBanner from '../auth/GuestUpgradeBanner';
 import GuestUpgradeModal from '../auth/GuestUpgradeModal';
 import { FolderOpenIcon, NewProjectIcon } from '../common/Icons';
 import FooterLinks from '../common/FooterLinks';
+import GuideButton from '../common/GuideButton';
 import ServiceStatusBanner from '../common/ServiceStatusBanner';
 import QuotaBanner from '../common/QuotaBanner';
 import UpdateBanner from '../common/UpdateBanner';
@@ -826,6 +827,7 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 					{!isGuestUser(user) && (
 						<BackupStatusIndicator className='header-backup-indicator' />
 					)}
+					<GuideButton topic='home' variant='header' />
 					<SettingsButton className='header-settings-button' />
 					<UserDropdown
 						username={user?.username || ''}
@@ -964,6 +966,7 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 				isOpen={showCreateModal}
 				onClose={() => setShowCreateModal(false)}
 				title={t('Create New Project')}
+				help='newProject'
 				icon={NewProjectIcon}
 			>
 				{error && (

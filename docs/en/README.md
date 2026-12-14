@@ -15,6 +15,11 @@ The interface is in French or English, as chosen in the settings; this
 guide names the buttons as they read in English. Its examples write the
 server's address `feuillet.example.org`: replace it with yours.
 
+Feuillet shows this guide too: the **?** at the top right of the project
+list and of the editor opens it, and the **?** of a dialog or a panel
+opens it at the section about it. It is at `/guide/` of your server, and
+on GitHub in the `docs` folder.
+
 ## Contents
 
 1. [Getting started](getting-started.md): account, projects, "Open in

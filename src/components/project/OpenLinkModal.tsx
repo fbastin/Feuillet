@@ -318,6 +318,7 @@ const OpenLinkModal: React.FC<OpenLinkModalProps> = ({
 			isOpen
 			onClose={creating ? () => {} : onClose}
 			title={t('Open in {app}', { app: APP_NAME })}
+			help='openLink'
 			icon={LinkIcon}
 			size='medium'
 		>

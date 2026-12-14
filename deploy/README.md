@@ -125,7 +125,7 @@ is a complete example):
 
 | Path | To | Notes |
 | --- | --- | --- |
-| `/` | the files of `/var/www/DOMAIN` (`deploy/publish.sh`) | a missing file answers 404 with `/404.html`; `.mjs` as `text/javascript`; `Cache-Control: public, max-age=31536000, immutable` for the files directly in `/assets/`, `no-cache` for `index.html`, `sw.js`, `manifest.json` and `userdata*.json` |
+| `/` | the files of `/var/www/DOMAIN` (`deploy/publish.sh`) | a missing file answers 404 with `/404.html`; `.mjs` as `text/javascript`; `Cache-Control: public, max-age=31536000, immutable` for the files directly in `/assets/`, `no-cache` for `index.html`, `sw.js`, `manifest.json`, `userdata*.json` and what is under `/guide/` (the user guide) |
 | `/collab/` | `http://127.0.0.1:1234/`, without `/collab` | WebSocket; the client's address appended to `X-Forwarded-For`, of which the server takes the last; requests up to 512 MiB; no time limit on open connections |
 | `/texlive/` | the Unix socket `/var/lib/feuillet/texlive-socket/texlive.sock`, path `/` | WebSocket, with its `Sec-WebSocket-Protocol` header (the compile ticket); the web server's user must be in the group `www-data` to open it |
 | `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` | `http://127.0.0.1:1234`, the path kept | prefixes: `…/oauth-protected-resource/collab/mcp` too |

@@ -7,7 +7,8 @@
 //   build changes sw.js, so browsers install the new worker;
 // - dist/index.html gets the id, in <meta name="feuillet-build">.
 //
-// The list holds what Feuillet needs to open and edit offline, not what
+// The list holds what Feuillet needs to open and edit offline, and its
+// guide (guide/), not what
 // only some people use: the spelling dictionaries of other languages than
 // English and French, the image recognizer's model (ONNX), fonts and
 // grammars, which the worker keeps once loaded.
@@ -29,6 +30,9 @@ export function isPrecached(file: string): boolean {
 		if (file === 'sw.js' || file.startsWith('userdata.local')) return false;
 		return file === 'index.html' || /\.(json|svg|ico|png|sty)$/.test(file);
 	}
+	// The guide's pages (scripts/guideBuild.ts); their style, script and
+	// search are in assets/.
+	if (parts[0] === 'guide') return file.endsWith('.html');
 	if (parts[0] !== 'assets') return false;
 	if (parts.length === 3) {
 		return parts[1] === 'images' || parts[1] === 'math-fonts';

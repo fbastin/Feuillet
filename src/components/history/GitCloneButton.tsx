@@ -137,6 +137,7 @@ const GitCloneButton: React.FC<GitCloneButtonProps> = ({
 					isOpen={isOpen}
 					onClose={() => setIsOpen(false)}
 					title={t('Git')}
+					help='gitClone'
 					icon={GitBranchIcon}
 					size='medium'
 				>

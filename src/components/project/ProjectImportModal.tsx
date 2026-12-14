@@ -382,6 +382,7 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 				isOpen={isOpen}
 				onClose={handleClose}
 				title={t('Import Projects')}
+				help='importProjects'
 				icon={ImportIcon}
 				size='large'
 			>

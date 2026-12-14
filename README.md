@@ -11,7 +11,7 @@ LaTeX and Typst editor that runs in the browser. Feuillet keeps TeXlyre's
 editor and adds a server for projects, accounts, sharing, review, versions
 and compiling with TeX Live.
 
-**User guide: [English](docs/en/README.md) · [Français](docs/fr/README.md).**
+**User guide: [English](docs/en/README.md) · [Français](docs/fr/README.md)**, which Feuillet also shows, behind the **?** at the top of its pages.
 
 ## What Feuillet adds to TeXlyre
 

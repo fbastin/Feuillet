@@ -2,7 +2,8 @@
 import type React from 'react';
 import { useRef, useState } from 'react';
 
-import { APP_SOURCE_URL, UPSTREAM_NAME, docsUrl } from '@/branding';
+import { APP_SOURCE_URL, UPSTREAM_NAME } from '@/branding';
+import { guideUrl, rememberGuideMode } from '@/guide';
 import i18next, { t } from '@/i18n';
 import texlyreLogo from '../../assets/images/TeXlyre_notext.png';
 import { useSettings } from '../../hooks/useSettings';
@@ -38,8 +39,13 @@ const FooterLinks: React.FC<FooterLinksProps> = ({
 					•{' '}
 				</>
 			) : null}
-			<a href={docsUrl(i18next.language)} target='_blank' rel='noreferrer'>
-				{t('Documentation')}
+			<a
+				href={guideUrl('home', i18next.language)}
+				target='_blank'
+				rel='noopener'
+				onClick={rememberGuideMode}
+			>
+				{t('Guide')}
 			</a>{' '}
 			•{' '}
 			<a href={APP_SOURCE_URL} target='_blank' rel='noreferrer'>

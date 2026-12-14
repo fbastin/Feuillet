@@ -6,6 +6,7 @@ import { t } from '@/i18n';
 import { useStorageQuota } from '../../hooks/useStorageQuota';
 import { accountSyncService } from '../../services/AccountSyncService';
 import { formatFileSize } from '../../utils/fileUtils';
+import { openGuide } from '../common/GuideButton';
 import PositionedDropdown from '../common/PositionedDropdown';
 import type { ProfileSettingsTab } from './ProfileSettingsModal';
 import {
@@ -17,6 +18,7 @@ import {
 	LinkIcon,
 	LogoutIcon,
 	SettingsIcon,
+	HelpIcon,
 } from '../common/Icons';
 
 const AdminModal = lazy(() => import('./AdminModal'));
@@ -203,6 +205,19 @@ const UserDropdown: React.FC<UserDropdownProps> = ({
 						<div className='dropdown-separator' />
 					</>
 				)}
+				{!isGuest && <div className='dropdown-separator' />}
+				<button
+					type='button'
+					className='ui-menu-item'
+					data-action='open-guide'
+					onClick={() => {
+						setIsOpen(false);
+						openGuide('home');
+					}}
+				>
+					<HelpIcon />
+					{t('Guide')}
+				</button>
 				<button
 					type='button'
 					className='ui-menu-item'

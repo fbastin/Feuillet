@@ -153,6 +153,7 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 			isOpen={isOpen}
 			onClose={handleClose}
 			title={t('Delete Account')}
+			help='deleteAccount'
 			icon={TrashIcon}
 			size='medium'
 		>

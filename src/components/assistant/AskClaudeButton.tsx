@@ -156,6 +156,7 @@ const AskClaudeButton: React.FC<AskClaudeButtonProps> = ({
 				isOpen={context !== null}
 				onClose={close}
 				title={t('Ask Claude')}
+				help='askClaude'
 				icon={AssistantIcon}
 				size='medium'
 			>

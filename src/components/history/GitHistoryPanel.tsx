@@ -26,6 +26,7 @@ import {
 import type { GitRemoteConfig } from '../../types/gitRemote';
 import { stripAnnotationTagsWithSpans } from '../../utils/annotationTagUtils';
 import { GitRemoteIcon } from '../common/Icons';
+import GuideButton from '../common/GuideButton';
 import GitHistoryActionModal, {
 	type PendingGitAction,
 } from './GitHistoryActionModal';
@@ -870,6 +871,7 @@ const GitHistoryPanel: React.FC<GitHistoryPanelProps> = ({
 				>
 					<GitRemoteIcon />
 				</button>
+				<GuideButton topic='gitHistory' />
 			</div>
 		</div>
 	);

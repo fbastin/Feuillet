@@ -17,6 +17,11 @@ guide nomme les boutons tels qu'ils s'affichent en français. Ses exemples
 écrivent l'adresse du serveur `feuillet.exemple.org` : remplacez-la par
 celle du vôtre.
 
+Feuillet montre aussi ce guide : le **?** en haut à droite de la liste des
+projets et de l'éditeur l'ouvre, et le **?** d'une fenêtre ou d'un panneau
+l'ouvre à la section qui en parle. Il se trouve à l'adresse `/guide/` de
+votre serveur, et sur GitHub dans le dossier `docs`.
+
 ## Sommaire
 
 1. [Premiers pas](demarrer.md) : compte, projets, liens « Ouvrir dans

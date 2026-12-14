@@ -36,6 +36,11 @@ describe('offline build', () => {
 		expect(isPrecached('assets/pdf.worker.min-CHFwMXne.mjs')).toBe(true);
 		expect(isPrecached('assets/hunspell-B7u9vk2r.wasm')).toBe(true);
 		expect(isPrecached('assets/images/feuillet-192.png')).toBe(true);
+		// The guide: its pages, and its style, script and search in assets/.
+		expect(isPrecached('guide/index.html')).toBe(true);
+		expect(isPrecached('guide/fr/collaborer.html')).toBe(true);
+		expect(isPrecached('assets/guide-search-fr-1a2b3c4d.js')).toBe(true);
+		expect(isPrecached('guide/fr/notes.txt')).toBe(false);
 		expect(isPrecached('assets/math-fonts/KaTeX_Main-Regular.woff2')).toBe(
 			true,
 		);

@@ -85,6 +85,7 @@ import { choosesBrowserCompiler } from '../../utils/browserCompilerMigration';
 import { TEXLIVE_TYPESETTER_ID } from '../../utils/texliveTypesetter';
 import { compilerWhileOffline } from '../../utils/offlineCompiler';
 import FooterLinks from '../common/FooterLinks';
+import GuideButton from '../common/GuideButton';
 import ServiceStatusBanner from '../common/ServiceStatusBanner';
 import QuotaBanner from '../common/QuotaBanner';
 import UpdateBanner from '../common/UpdateBanner';
@@ -1007,6 +1008,7 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 							docUrl={docUrl}
 						/>
 					)}
+					<GuideButton topic='home' variant='header' />
 					<SettingsButton className='header-settings-button' />
 					<UserDropdown
 						username={user?.username || ''}

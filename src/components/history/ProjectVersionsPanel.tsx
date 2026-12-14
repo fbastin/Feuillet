@@ -38,6 +38,7 @@ import {
 	ToolbarLabelIcon,
 	UndoIcon,
 } from '../common/Icons';
+import GuideButton from '../common/GuideButton';
 import type { GitDiffView } from './GitDiffViewer';
 
 const REFRESH_MS = 30_000;
@@ -912,15 +913,18 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 						{t('Labels')}
 					</button>
 				</div>
-				<button
-					type='button'
-					className='button secondary icon-only'
-					title={t('Refresh')}
-					aria-label={t('Refresh')}
-					onClick={() => void refresh()}
-				>
-					<RefreshIcon />
-				</button>
+				<div className='ui-toolbar-actions' data-gap='sm'>
+					<button
+						type='button'
+						className='button secondary icon-only'
+						title={t('Refresh')}
+						aria-label={t('Refresh')}
+						onClick={() => void refresh()}
+					>
+						<RefreshIcon />
+					</button>
+					<GuideButton topic='versions' />
+				</div>
 			</div>
 			{!readOnly &&
 				(labelling === 'now' ? (

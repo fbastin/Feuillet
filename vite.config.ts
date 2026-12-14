@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import wasm from 'vite-plugin-wasm';
 
+import { GUIDE_DIR, buildGuide } from './scripts/guideBuild';
 import { writeOfflineBuild } from './scripts/offlineBuild';
 import { writeLocalTexlive } from './scripts/localTexliveBuild';
 
@@ -97,6 +98,50 @@ export default defineConfig({
 		wasm(),
 		react(),
 		...(useHttps ? [basicSsl()] : []),
+		{
+			// Feuillet's guide, from docs/ (scripts/guideBuild.ts), at /guide/:
+			// written with the build, before the offline work's list of files;
+			// made again at each request of the development server.
+			name: 'feuillet-guide',
+			generateBundle() {
+				const guide = buildGuide(
+					path.resolve(import.meta.dirname, 'docs'),
+					appSourceUrl,
+				);
+				for (const [fileName, source] of guide.files) {
+					this.emitFile({ type: 'asset', fileName, source });
+				}
+			},
+			configureServer(server) {
+				server.middlewares.use((request, response, next) => {
+					const address = (request.url ?? '').split(/[?#]/)[0];
+					if (!address.startsWith(basePath)) return next();
+					const file = decodeURIComponent(
+						address.slice(basePath.length),
+					).replace(/\/$/, '/index.html');
+					if (
+						!file.startsWith(`${GUIDE_DIR}/`) &&
+						!file.startsWith('assets/guide-')
+					) {
+						return next();
+					}
+					const content = buildGuide(
+						path.resolve(import.meta.dirname, 'docs'),
+						appSourceUrl,
+					).files.get(file);
+					if (content === undefined) return next();
+					response.setHeader(
+						'Content-Type',
+						file.endsWith('.css')
+							? 'text/css; charset=utf-8'
+							: file.endsWith('.js')
+								? 'text/javascript; charset=utf-8'
+								: 'text/html; charset=utf-8',
+					);
+					response.end(content);
+				});
+			},
+		},
 		{
 			// The build's id and the files offline work installs (sw.js).
 			name: 'feuillet-offline-build',

@@ -192,6 +192,7 @@ const GitHubImportModal: React.FC<GitHubImportModalProps> = ({
 			isOpen={isOpen}
 			onClose={onClose}
 			title={t('Import from {provider}', { provider: provider.displayName })}
+			help='importProjects'
 			icon={ProviderIcon}
 			size='medium'
 		>

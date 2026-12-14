@@ -2,6 +2,7 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 
+import type { GuideTopic } from '@/guide';
 import { t } from '@/i18n';
 import { useAuth } from '../../hooks/useAuth';
 import Modal from '../common/Modal';
@@ -34,6 +35,15 @@ interface ProfileSettingsModalProps {
 	initialTab?: ProfileSettingsTab;
 }
 
+// The guide's page on each tab.
+const HELP_OF_TAB: Record<ProfileSettingsTab, GuideTopic> = {
+	account: 'account',
+	devices: 'devices',
+	data: 'accountData',
+	assistants: 'claude',
+	git: 'gitToken',
+};
+
 const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
 	isOpen,
 	onClose,
@@ -56,6 +66,7 @@ const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
 			title={t('Profile Settings')}
 			size='medium'
 			icon={UserIcon}
+			help={HELP_OF_TAB[tab]}
 		>
 			<div className='ui-tab-list' data-role='panel' data-variant='switcher'>
 				<button

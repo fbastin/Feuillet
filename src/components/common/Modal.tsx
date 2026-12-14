@@ -3,7 +3,9 @@ import type React from 'react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
+import type { GuideTopic } from '@/guide';
 import { t } from '@/i18n';
+import GuideButton from './GuideButton';
 import { CloseIcon } from './Icons';
 
 interface ModalProps {
@@ -16,6 +18,8 @@ interface ModalProps {
 	showCloseButton?: boolean;
 	headerActions?: ReactNode;
 	closeOnClickOutside?: boolean;
+	/** The guide's page on what the dialog does, behind a « ? ». */
+	help?: GuideTopic;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -28,6 +32,7 @@ const Modal: React.FC<ModalProps> = ({
 	showCloseButton = true,
 	headerActions,
 	closeOnClickOutside = true,
+	help,
 }) => {
 	const modalRef = useRef<HTMLDivElement>(null);
 	const IconComponent = icon;
@@ -98,6 +103,7 @@ const Modal: React.FC<ModalProps> = ({
 					</h2>
 					<div className='ui-toolbar-actions' data-gap='sm'>
 						{headerActions}
+						{help && <GuideButton topic={help} />}
 						{showCloseButton && (
 							<button
 								type='button'

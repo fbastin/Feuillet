@@ -87,6 +87,7 @@ jest.mock('@src/services/GitProjectSyncService', () => ({
 
 jest.mock('@src/components/common/Icons', () => ({
 	CloseIcon: () => <span>close</span>,
+	HelpIcon: () => null,
 	ExternalLinkIcon: () => null,
 	GitPushIcon: () => null,
 	DownloadIcon: () => null,
