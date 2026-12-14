@@ -65,10 +65,10 @@ export const AuthContext = createContext<AuthContextType>({
 	getProjectsByTag: async () => {
 		throw new Error('Not implemented');
 	},
-	getProjectsByGroup: async (group: ProjectGroup) => {
+	getProjectsByGroup: async (_group: ProjectGroup) => {
 		throw new Error('Not implemented');
 	},
-	getProjectsByType: async (type: ProjectType) => {
+	getProjectsByType: async (_type: ProjectType) => {
 		throw new Error('Not implemented');
 	},
 	searchProjects: async () => {

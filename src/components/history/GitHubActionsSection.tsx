@@ -194,6 +194,7 @@ const GitHubActionsSection: React.FC<GitHubActionsSectionProps> = ({
 							'{provider} refused the file: the token must be allowed to change workflows (« workflow »). Nothing changed in the project.',
 							{ provider: remoteName },
 						),
+						{ cause: error },
 					);
 				}
 				throw error;

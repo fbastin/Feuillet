@@ -169,7 +169,6 @@ const commentBubblePlugin = ViewPlugin.fromClass(
 				return;
 			}
 
-			const editorRect = this.view.dom.getBoundingClientRect();
 			const scrollLeft =
 				window.pageXOffset || document.documentElement.scrollLeft;
 			const scrollTop =

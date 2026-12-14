@@ -116,7 +116,7 @@ const FRONT_MATTER =
 	/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 const frontMatterField = (markdown: string, field: string): string | null => {
-	const block = FRONT_MATTER.exec(markdown.replace(/^﻿/, ''))?.[1];
+	const block = FRONT_MATTER.exec(markdown.replace(/^\uFEFF/, ''))?.[1];
 	if (!block) return null;
 	const line = new RegExp(`^${field}\\s*:\\s*(.+?)\\s*$`, 'm').exec(block)?.[1];
 	if (!line) return null;
@@ -133,7 +133,7 @@ export const markdownDeclaresLanguage = (markdown: string): boolean =>
 
 /** The text of a Markdown file without its YAML block, to guess its language. */
 export const markdownBody = (markdown: string): string =>
-	markdown.replace(/^﻿/, '').replace(FRONT_MATTER, '');
+	markdown.replace(/^\uFEFF/, '').replace(FRONT_MATTER, '');
 
 const MARKDOWN_FILE = /\.(md|markdown)$/i;
 

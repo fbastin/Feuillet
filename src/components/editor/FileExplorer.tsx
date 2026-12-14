@@ -536,7 +536,7 @@ const FileExplorer: React.FC<FileExplorerProps> = ({
 
 	const handleCreateFileWithTemplate = (
 		fileName: string,
-		extension: string,
+		_extension: string,
 	) => {
 		setCreatingNewItem({ type: 'file', parentPath: fileCreationParentPath });
 		setNewItemName(fileName);
@@ -761,6 +761,7 @@ const FileExplorer: React.FC<FileExplorerProps> = ({
 		} catch (error) {
 			if (error instanceof Error) {
 				if (error.message === 'File operation cancelled by user') {
+					// Cancelled: nothing to tell.
 				} else if (
 					error.message === 'File unlinked. Please try rename again.'
 				) {

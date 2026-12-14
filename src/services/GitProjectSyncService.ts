@@ -550,6 +550,7 @@ class GitProjectSyncService {
 							'{provider} kept receiving other changes while this push was being made. Push again in a moment.',
 							{ provider: provider.displayName },
 						),
+						{ cause: error },
 					);
 				}
 				moduleLog.info(

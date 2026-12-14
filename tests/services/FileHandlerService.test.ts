@@ -523,7 +523,7 @@ describe('FileHandlerService', () => {
 		});
 
 		it('should keep the project version when the merge view is dismissed', async () => {
-			const resolve = mockResolveConflicts.mockResolvedValue(null);
+			mockResolveConflicts.mockResolvedValue(null);
 
 			const adapter = createAdapter(1_000, 'intro\nrewritten entirely\ntail');
 			module.fileHandlerService.attachWorkspace(adapter as never);

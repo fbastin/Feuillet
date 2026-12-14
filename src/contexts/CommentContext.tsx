@@ -38,8 +38,6 @@ interface CommentProviderProps {
 
 export const CommentProvider: React.FC<CommentProviderProps> = ({
 	children,
-	editorContent,
-	onUpdateContent,
 	readOnly = false,
 }) => {
 	const [comments, setComments] = useState<Comment[]>([]);

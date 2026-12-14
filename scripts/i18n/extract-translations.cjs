@@ -179,7 +179,6 @@ function extractTranslations(sourceDir, outputFile) {
 
 	let fileCount = 0;
 	let newCount = 0;
-	let existingCount = 0;
 
 	function processFile(filePath) {
 		const ext = path.extname(filePath);
@@ -210,9 +209,7 @@ function extractTranslations(sourceDir, outputFile) {
 					const text = path.node.value.trim();
 					if (shouldTranslate(text)) {
 						const normalizedText = normalizeText(text);
-						if (translations.has(normalizedText)) {
-							existingCount++;
-						} else {
+						if (!translations.has(normalizedText)) {
 							translations.set(normalizedText, normalizedText);
 							newCount++;
 						}
@@ -227,9 +224,7 @@ function extractTranslations(sourceDir, outputFile) {
 						const text = path.node.value.value;
 						if (shouldTranslate(text)) {
 							const normalizedText = normalizeText(text);
-							if (translations.has(normalizedText)) {
-								existingCount++;
-							} else {
+							if (!translations.has(normalizedText)) {
 								translations.set(normalizedText, normalizedText);
 								newCount++;
 							}

@@ -230,6 +230,7 @@ class AuthService {
 				t(
 					'Failed to create guest session. Please refresh the page and try again',
 				),
+				{ cause: error },
 			);
 		}
 	}
@@ -645,6 +646,7 @@ class AuthService {
 						t(
 							'Accounts on this server are made by invitation: ask a member to invite you to a project, or an administrator for a link to create an account.',
 						),
+						{ cause: error },
 					);
 				}
 				if (error.code === 'sign_up_link_expired') {
@@ -652,6 +654,7 @@ class AuthService {
 						t(
 							'This link to create an account was already used, or has expired. Ask for another one.',
 						),
+						{ cause: error },
 					);
 				}
 				if (error.code === 'username_taken') {
@@ -659,11 +662,13 @@ class AuthService {
 						t(
 							'This username already has an account on the server. Log in with its password instead.',
 						),
+						{ cause: error },
 					);
 				}
 				if (error.code === 'too_many_attempts') {
 					throw new Error(
 						t('Too many attempts. Please try again in a few minutes.'),
+						{ cause: error },
 					);
 				}
 				const provider = link ? PROVIDER_NAMES[link.provider] : '';
@@ -673,6 +678,7 @@ class AuthService {
 							'This {provider} account is already linked to another Feuillet account: sign in with {provider} instead.',
 							{ provider },
 						),
+						{ cause: error },
 					);
 				}
 				if (link && error.code === 'invalid_ticket') {
@@ -681,12 +687,14 @@ class AuthService {
 							'The confirmation from {provider} expired. Sign in with {provider} again.',
 							{ provider },
 						),
+						{ cause: error },
 					);
 				}
 			}
 			if (link) {
 				throw new Error(
 					t('The server could not be reached. Please try again later.'),
+					{ cause: error },
 				);
 			}
 			moduleLog.warn('Account not created on the server:', error);
@@ -720,10 +728,12 @@ class AuthService {
 			const code = error instanceof AccountServerError ? error.code : '';
 			if (code === `${provider}_not_linked`) return 'not-linked';
 			if (code === 'code_required') throw new TwoFactorRequiredError();
-			if (code === 'wrong_code') throw new Error(wrongCodeMessage());
+			if (code === 'wrong_code')
+				throw new Error(wrongCodeMessage(), { cause: error });
 			if (code === 'too_many_attempts') {
 				throw new Error(
 					t('Too many attempts. Please try again in a few minutes.'),
+					{ cause: error },
 				);
 			}
 			if (code === 'invalid_ticket') {
@@ -732,10 +742,12 @@ class AuthService {
 						'The confirmation from {provider} expired. Sign in with {provider} again.',
 						{ provider: PROVIDER_NAMES[provider] },
 					),
+					{ cause: error },
 				);
 			}
 			throw new Error(
 				t('The server could not be reached. Please try again later.'),
+				{ cause: error },
 			);
 		}
 
@@ -785,13 +797,15 @@ class AuthService {
 		} catch (error) {
 			if (error instanceof AccountServerError) {
 				if (error.code === 'wrong_password') {
-					throw new Error(t('Invalid password'));
+					throw new Error(t('Invalid password'), { cause: error });
 				}
 				if (error.code === 'code_required') throw new TwoFactorRequiredError();
-				if (error.code === 'wrong_code') throw new Error(wrongCodeMessage());
+				if (error.code === 'wrong_code')
+					throw new Error(wrongCodeMessage(), { cause: error });
 				if (error.code === 'too_many_attempts') {
 					throw new Error(
 						t('Too many attempts. Please try again in a few minutes.'),
+						{ cause: error },
 					);
 				}
 			}
@@ -1028,6 +1042,7 @@ class AuthService {
 					t(
 						'The password could not be changed on the server. Check your connection and try again.',
 					),
+					{ cause: error },
 				);
 			}
 		}
@@ -1090,7 +1105,9 @@ class AuthService {
 			return `yjs:${projectId}`;
 		} catch (error) {
 			moduleLog.error('Error creating new document:', error);
-			throw new Error(t('Failed to create document for project'));
+			throw new Error(t('Failed to create document for project'), {
+				cause: error,
+			});
 		}
 	}
 

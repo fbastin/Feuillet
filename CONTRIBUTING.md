@@ -7,7 +7,7 @@ Thanks for your interest in contributing! TeXlyre welcomes contributions of all 
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feature-name`
 3. Make your changes
-4. Run `npm run lint` to check code style
+4. Run `npm run lint` and `npm run typecheck`, as the tests on GitHub do
 5. Submit a pull request
 
 ## Development Setup

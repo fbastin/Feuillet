@@ -48,7 +48,7 @@ class ChelysService {
 			if (error instanceof Error && error.message === t('User not found')) {
 				const invalid =
 					validateUsername(username) || validatePassword(password);
-				if (invalid) throw new Error(invalid);
+				if (invalid) throw new Error(invalid, { cause: error });
 				throw new ChelysAccountNotFoundError();
 			}
 			throw error;
@@ -80,7 +80,7 @@ class ChelysService {
 			if (error instanceof Error && error.message === t('User not found')) {
 				const invalid =
 					validateUsername(username) || validatePassword(password);
-				if (invalid) throw new Error(invalid);
+				if (invalid) throw new Error(invalid, { cause: error });
 				throw new ChelysAccountNotFoundError();
 			}
 			throw error;

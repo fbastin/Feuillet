@@ -81,7 +81,7 @@ export class MathEditWidget extends WidgetType {
 		super();
 	}
 
-	eq(other: MathEditWidget): boolean {
+	eq(_other: MathEditWidget): boolean {
 		return false;
 	}
 

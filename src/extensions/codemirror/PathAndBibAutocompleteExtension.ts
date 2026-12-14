@@ -97,7 +97,7 @@ class AutocompleteProcessor {
 		return this.bibliographyHandler.updateCache();
 	}
 
-	update(update: any) {}
+	update(_update: any) {}
 
 	private getMergedTypstCompletions(
 		context: CompletionContext,
@@ -252,6 +252,6 @@ export function setCurrentFilePath(view: EditorView, filePath: string) {
 	}
 }
 
-export function refreshBibliographyCache(view: EditorView) {
+export function refreshBibliographyCache(_view: EditorView) {
 	globalProcessor?.refreshBibliographyCache();
 }

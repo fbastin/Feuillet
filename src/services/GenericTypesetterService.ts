@@ -495,9 +495,10 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 			transport = await this.openTransport(config);
 		} catch (error) {
 			moduleLog.warn(`Could not connect to ${config.name}:`, error);
-			if (error instanceof TransportAuthError) throw new Error(error.message);
+			if (error instanceof TransportAuthError)
+				throw new Error(error.message, { cause: error });
 			checkConnection();
-			throw new Error(unreachableMessage(config.name));
+			throw new Error(unreachableMessage(config.name), { cause: error });
 		}
 		if (!transport.isOpen) {
 			this.closeTransport(config.id);

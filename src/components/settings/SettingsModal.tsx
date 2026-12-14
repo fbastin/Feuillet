@@ -24,7 +24,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 	initialSubcategory,
 }) => {
 	const {
-		getCategories,
 		getSetting,
 		getSettingsByCategory,
 		searchSettings,

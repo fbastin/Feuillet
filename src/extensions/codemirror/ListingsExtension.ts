@@ -313,7 +313,6 @@ function handleShiftEnterInList(view: EditorView, fileType: FileType): boolean {
 	}
 
 	if (!listContext) {
-		const line = view.state.doc.lineAt(pos);
 		listContext = findParentListContext(view, fileType, pos);
 	}
 

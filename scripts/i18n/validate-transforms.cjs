@@ -1,5 +1,4 @@
 const parser = require('@babel/parser');
-const fs = require('node:fs');
 const { parserPlugins } = require('./parser-options.cjs');
 
 function validateTransformedCode(originalCode, transformedCode, filePath) {

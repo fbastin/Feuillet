@@ -42,14 +42,14 @@ l.4 ...pspicture}(0,0)(2,1)\\psline[linecolor=red](
 Type <return> to continue.
  ...                                              
                                                   
-l.101 \msg_fatal:nn {fontspec} {cannot-use-pdftex}`,
+l.101 \\msg_fatal:nn {fontspec} {cannot-use-pdftex}`,
             `! Package unicode-math Error: Cannot be run with pdftex!
 (unicode-math)                Use XeLaTeX or LuaLaTeX instead.
 
 Type <return> to continue.
  ...                                              
                                                   
-l.40 \msg_fatal:nn { unicode-math } { pdftex }`,
+l.40 \\msg_fatal:nn { unicode-math } { pdftex }`,
             `! Package luacode Error: LuaTeX is required for this package. Aborting..
 
 See the luacode package documentation for explanation.

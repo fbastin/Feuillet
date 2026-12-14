@@ -500,7 +500,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
 								className='button danger'
 								onClick={(e) => {
 									e.stopPropagation();
-									onTrash ? onTrash(project, true) : onDelete(project);
+									if (onTrash) onTrash(project, true);
+									else onDelete(project);
 								}}
 								title={onTrash ? t('Move to trash') : t('Delete Project')}
 							>

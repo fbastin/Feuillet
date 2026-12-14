@@ -15,8 +15,7 @@ const ProjectBackupControls: React.FC<ProjectBackupControlsProps> = ({
 	projectId,
 	className = '',
 }) => {
-	const { status, synchronize, exportToFileSystem, importChanges } =
-		useDiskBackup();
+	const { status, exportToFileSystem, importChanges } = useDiskBackup();
 	const [isProjectSyncing, setIsProjectSyncing] = useState(false);
 
 	const handleExport = async () => {

@@ -222,7 +222,6 @@ const EditorContent: React.FC<{
 	documents,
 	onSaveDocument,
 	onSelectDocument,
-	headerVisible = true,
 	toolbarVisible = true,
 	onToolbarToggle,
 }) => {
@@ -1086,7 +1085,6 @@ const Editor: React.FC<EditorComponentProps> = ({
 	mimeType,
 	fileId = '',
 	docUrl,
-	documentSelectionChange = 0,
 	isEditingFile = false,
 	onSelectDocument,
 	onSwitchToDocuments,

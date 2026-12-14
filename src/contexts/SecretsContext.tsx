@@ -252,9 +252,10 @@ export const SecretsProvider: React.FC<SecretsProviderProps> = ({
 				);
 
 				return decoder.decode(decrypted);
-			} catch (_error) {
+			} catch (error) {
 				throw new Error(
 					'Failed to decrypt secret - invalid password or corrupted data',
+					{ cause: error },
 				);
 			}
 		},
@@ -464,7 +465,7 @@ export const SecretsProvider: React.FC<SecretsProviderProps> = ({
 				});
 			} catch (error) {
 				moduleLog.error('Error storing secret:', error);
-				throw new Error('Failed to store secret');
+				throw new Error('Failed to store secret', { cause: error });
 			}
 		},
 		[user, promptForPassword, getSecretId, encryptWithPassword, getStorageKey],
@@ -535,7 +536,9 @@ export const SecretsProvider: React.FC<SecretsProviderProps> = ({
 					return secretValue;
 				} catch (decryptError) {
 					moduleLog.error('Failed to decrypt secret:', decryptError);
-					throw new Error('Invalid password or corrupted secret data');
+					throw new Error('Invalid password or corrupted secret data', {
+						cause: decryptError,
+					});
 				}
 			} catch (error) {
 				moduleLog.error('Error retrieving secret:', error);

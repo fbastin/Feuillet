@@ -55,8 +55,6 @@ const DocumentExplorer: React.FC<FileViewerProps> = ({
 	onSelectDocument,
 	onCreateDocument,
 	onRenameDocument,
-	onUpdateContent,
-	content,
 	docUrl,
 	collabProjectId,
 	docsWithPeers,

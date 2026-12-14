@@ -16,11 +16,7 @@ interface CommentItemProps {
 	onLineClick?: (line: number) => void;
 }
 
-const CommentItem: React.FC<CommentItemProps> = ({
-	comment,
-	view,
-	onLineClick,
-}) => {
+const CommentItem: React.FC<CommentItemProps> = ({ comment }) => {
 	const [newResponse, setNewResponse] = useState('');
 	const [isAddingResponse, setIsAddingResponse] = useState(false);
 	// The comment ('comment') or the reply (its id) being rewritten.

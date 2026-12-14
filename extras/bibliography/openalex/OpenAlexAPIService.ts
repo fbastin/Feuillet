@@ -89,10 +89,7 @@ export { WORK_TYPES };
 export class OpenAlexAPIService {
 	private readonly baseUrl = 'https://api.openalex.org';
 
-	private buildHeaders(
-		apiKey?: string,
-		email?: string,
-	): Record<string, string> {
+	private buildHeaders(apiKey?: string): Record<string, string> {
 		const headers: Record<string, string> = {
 			Accept: 'application/json',
 		};
@@ -149,7 +146,7 @@ export class OpenAlexAPIService {
 			const mailto = this.buildMailtoParam(email);
 			const response = await this.fetchWithRetry(
 				`${this.baseUrl}/works?per_page=1${mailto}`,
-				{ headers: this.buildHeaders(apiKey, email) },
+				{ headers: this.buildHeaders(apiKey) },
 			);
 			return response.ok;
 		} catch {
@@ -166,7 +163,7 @@ export class OpenAlexAPIService {
 		const url = `${this.baseUrl}/authors?search=${encodeURIComponent(query)}&per_page=5${mailto}&select=id,display_name`;
 		try {
 			const response = await this.fetchWithRetry(url, {
-				headers: this.buildHeaders(apiKey, email),
+				headers: this.buildHeaders(apiKey),
 			});
 			if (!response.ok) return [];
 			const data = await response.json();
@@ -193,7 +190,7 @@ export class OpenAlexAPIService {
 		const url = `${this.baseUrl}/works?search=${encodedQuery}&per_page=${perPage}&page=${page}${filterStr}${mailto}&select=id,title,display_name,type,publication_year,publication_date,doi,authorships,primary_location,open_access,biblio,cited_by_count,abstract_inverted_index,concepts,keywords`;
 
 		const response = await this.fetchWithRetry(url, {
-			headers: this.buildHeaders(apiKey, email),
+			headers: this.buildHeaders(apiKey),
 		});
 		if (!response.ok) {
 			throw new Error(
@@ -230,7 +227,7 @@ export class OpenAlexAPIService {
 
 			try {
 				const response = await this.fetchWithRetry(url, {
-					headers: this.buildHeaders(apiKey, email),
+					headers: this.buildHeaders(apiKey),
 				});
 				if (response.ok) {
 					const data = await response.json();

@@ -33,6 +33,12 @@
 		"plugins.config.js",
 		"texlyre.config.ts"
 	],
+	// Loaded by vite.config.ts, and checked with it (tsconfig.node.json).
+	"exclude": [
+		"scripts/guideBuild.ts",
+		"scripts/offlineBuild.ts",
+		"scripts/localTexliveBuild.ts"
+	],
 	"references": [
 		{
 			"path": "./tsconfig.node.json"

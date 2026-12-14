@@ -2013,7 +2013,6 @@ const createAccounts = ({
 		summaries,
 		listedEntries,
 		verifyGitToken,
-		clientAddress,
 		removeAccount,
 		shareProject,
 		unshareProject,

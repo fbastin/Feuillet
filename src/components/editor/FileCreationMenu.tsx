@@ -46,7 +46,6 @@ const FileCreationMenu: React.FC<FileCreationMenuProps> = ({
 	onUpload,
 	triggerElement,
 	projectType,
-	parentPath = '/',
 	mode = 'dropdown',
 }) => {
 	const targetRef = useRef<HTMLElement>(null);

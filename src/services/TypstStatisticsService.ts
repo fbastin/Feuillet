@@ -137,6 +137,7 @@ class TypstStatisticsService {
 				error instanceof Error ? error.message : String(error);
 			throw new Error(
 				this.formatDebugMessage(baseMessage, modifiedSource, verbose),
+				{ cause: error },
 			);
 		}
 	}

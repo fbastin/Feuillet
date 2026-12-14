@@ -98,6 +98,7 @@ export class GitHubAPIService {
 			if (error instanceof Error && error.name === 'AbortError') {
 				throw new Error(
 					`Request timeout after ${this.requestTimeout / 1000} seconds`,
+					{ cause: error },
 				);
 			}
 			throw error;

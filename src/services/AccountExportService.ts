@@ -219,7 +219,7 @@ class AccountExportService {
 			saveAs(zipBlob, fileName);
 		} catch (error) {
 			moduleLog.error('Error exporting:', error);
-			throw new Error(t('Failed to export data'));
+			throw new Error(t('Failed to export data'), { cause: error });
 		}
 	}
 
@@ -417,7 +417,7 @@ class AccountExportService {
 			}
 		} catch (error) {
 			moduleLog.error('Error importing account:', error);
-			throw new Error(t('Failed to import account data'));
+			throw new Error(t('Failed to import account data'), { cause: error });
 		}
 	}
 

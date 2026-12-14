@@ -954,7 +954,6 @@ class GitFileSystem {
 		const privateSignature = await this.privateSignature();
 		const diskHasGit = diskSignature !== 'none';
 		const browserHead = await this.getPrivateHead();
-		const diskHead = await this.getDiskHead();
 
 		if (diskHasGit && !browserHead) {
 			await this.copyDiskToPrivate();

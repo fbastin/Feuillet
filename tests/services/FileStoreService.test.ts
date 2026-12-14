@@ -15,7 +15,7 @@ describe.skip('FileStoreService', () => {
                 await fileStoreService.deleteFile(file.id);
             }
             await fileStoreService.cleanup();
-        } catch (error) {
+        } catch {
             // Ignore cleanup errors.
         }
     });

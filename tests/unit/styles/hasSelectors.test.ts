@@ -5,7 +5,6 @@ import postcss from 'postcss';
 // PostCSS names its nodes with nanoid, an ES module Jest does not load.
 jest.mock('nanoid/non-secure', () => ({ nanoid: () => 'id' }));
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const dropPicoGroupRules = require('../../../scripts/postcss/drop-pico-group-rules.cjs');
 
 const ROOT = path.join(__dirname, '../../..');

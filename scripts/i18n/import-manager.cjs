@@ -82,9 +82,6 @@ function injectImportIntoCode(code) {
 		break;
 	}
 
-	if (!foundFirstNonComment && insertIndex < lines.length) {
-	}
-
 	lines.splice(insertIndex, 0, importStatement);
 
 	return lines.join('\n');

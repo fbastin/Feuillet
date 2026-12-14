@@ -33,7 +33,7 @@ const AuthApp: React.FC<AuthContainerProps> = ({
 	resetToken,
 	onResetClose,
 }) => {
-	const { currentThemePlugin, currentVariant } = useTheme();
+	const { currentThemePlugin } = useTheme();
 	// A link to create an account opens on the form that does.
 	const [activeView, setActiveView] = useState<'login' | 'register' | 'import'>(
 		() => (signUpOf(window.location.hash) ? 'register' : 'login'),

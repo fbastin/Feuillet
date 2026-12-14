@@ -2,7 +2,6 @@
 import type React from 'react';
 
 import { t } from '@/i18n';
-import { useComments } from '../../hooks/useComments';
 
 interface CommentButtonProps {
 	position: { x: number; y: number };
@@ -15,8 +14,6 @@ const CommentButton: React.FC<CommentButtonProps> = ({
 	selection,
 	onCommentAdded,
 }) => {
-	const { addComment } = useComments();
-
 	const handleClick = () => {
 		document.dispatchEvent(
 			new CustomEvent('show-comment-modal', {

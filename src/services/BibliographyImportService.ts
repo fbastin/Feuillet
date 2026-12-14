@@ -1,6 +1,5 @@
 // src/services/BibliographyImportService.ts
 import { t } from '@/i18n';
-import { createNamedLogger } from '@/logging';
 import {
 	applyBibChanges,
 	type BibChange,
@@ -16,8 +15,6 @@ import { fileStoreService } from './FileStoreService';
 import { collabService } from './CollabService';
 import { projectLinkService } from './ProjectLinkService';
 import type { BibEntry } from '../types/bibliography';
-
-const moduleLog = createNamedLogger('BibliographyImportService');
 
 /** A .bib text whose entries are linked to their copies in a reference
  * manager: each gets remote-id (or its external-id, if it has one). */

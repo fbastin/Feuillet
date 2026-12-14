@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- written by scripts/update-sw-version.js */
 // These constants are automatically generated. Do not edit directly.
 // Generated on: 2026-10-25T16:20:42.512Z
 const CACHE_NAME = `texlyre-v0.13.4`;
@@ -16,6 +17,7 @@ const AIRGAP_ALLOWED_PROTOCOLS = [
 	"ws:"
 ];
 // *** End automatic generation ***
+/* eslint-enable @typescript-eslint/no-unused-vars */
 
 // Replaced by the build (scripts/offlineBuild.ts): the build's id, and the
 // files Feuillet needs offline, as [address, bytes].
@@ -223,7 +225,7 @@ async function precache(report) {
             else if (response.status !== 404) failed += 1;
           }
         }
-      } catch (error) {
+      } catch {
         failed += 1;
       }
       done += bytes;
@@ -496,7 +498,7 @@ async function keepFiles(urls, report) {
       const response = await networkFetch(url, { cache: 'no-cache' });
       if (response.ok) await cache.put(url, response);
       else failed += 1;
-    } catch (error) {
+    } catch {
       failed += 1;
     }
     done += 1;

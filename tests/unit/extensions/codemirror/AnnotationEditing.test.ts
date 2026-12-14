@@ -285,7 +285,7 @@ describe('annotation editing integrity', () => {
 		const view = createView('hello world');
 
 		type(view, 5, ' brave');
-		let review = reviewService.parseReviews(view.state.doc.toString())[0];
+		const review = reviewService.parseReviews(view.state.doc.toString())[0];
 		const brave = view.state.doc.toString().indexOf('brave', review.openTagEnd);
 		addComment(view, brave, brave + 5);
 

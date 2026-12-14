@@ -466,6 +466,8 @@ const TypstCompileButton: React.FC<TypstCompileButtonProps> = ({
 		});
 	};
 
+	// For the « Share with collaborators » box, turned off below.
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const handleShareFormat = (checked: boolean) => {
 		if (!useSharedSettings || !changeDoc) return;
 

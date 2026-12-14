@@ -275,7 +275,7 @@ class LinkNavigationPlugin {
 
 export function createLinkNavigationExtension(
 	fileName?: string,
-	content?: string,
+	_content?: string,
 ): Extension {
 	const plugin = ViewPlugin.fromClass(LinkNavigationPlugin);
 

@@ -62,8 +62,6 @@ export class DrawioYjsAdapter {
 			this.handleYtextChange(event, transaction);
 		this.ytext.observe(this.ytextObserver);
 
-		this.setupAwarenessHandlers();
-
 		this.isInitialized = true;
 	}
 
@@ -283,21 +281,6 @@ export class DrawioYjsAdapter {
 		if (!xml) return;
 		this.sendToDrawio({ action: 'merge', xml });
 		this.onContentChange?.(xml);
-	}
-
-	private setupAwarenessHandlers(): void {
-		if (!this.awareness) return;
-
-		this.awareness.on('change', () => {
-			const states = this.awareness!.getStates();
-			let remoteCount = 0;
-
-			states.forEach((state, clientId) => {
-				if (clientId !== this.awareness!.clientID && state.user) {
-					remoteCount++;
-				}
-			});
-		});
 	}
 
 	private sendToDrawio(message: any): void {

@@ -15,7 +15,6 @@ const appName = 'Feuillet';
 const appSourceUrl = 'https://github.com/fbastin/Feuillet';
 const appVersion = process.env.npm_package_version || '1.0.0';
 
-// @ts-expect-error
 export default defineConfig({
 	base: basePath,
 
@@ -172,7 +171,6 @@ export default defineConfig({
 
 	server: {
 		host: true,
-		https: useHttps,
 		hmr: {
 			port: 5173,
 			clientPort: 5173,

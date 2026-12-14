@@ -248,7 +248,6 @@ function buildNestedObject(items, depth = SETTINGS_HIERARCHY_DEPTH) {
 		return flat;
 	}
 
-	const result = {};
 	const processed = new Set();
 
 	function findCommonPrefix(ids) {

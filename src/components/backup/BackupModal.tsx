@@ -63,7 +63,6 @@ const BackupModal: React.FC<BackupModalProps> = ({
 	status,
 	activities = [],
 	onRequestAccess,
-	onSynchronize,
 	onExportToFileSystem,
 	onImportChanges,
 	onDisconnect,

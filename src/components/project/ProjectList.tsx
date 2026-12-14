@@ -57,7 +57,6 @@ const ProjectList: React.FC<ProjectListProps> = ({
 	onLeaveProject,
 	view = 'all',
 	onToggleViewMode,
-	viewMode: externalViewMode = 'grid',
 	itemsPerPage: maxItemsPerPage = 12,
 }) => {
 	const { getProperty, setProperty, registerProperty } = useProperties();

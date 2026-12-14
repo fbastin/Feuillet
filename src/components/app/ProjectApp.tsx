@@ -269,6 +269,7 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 					error instanceof AccountServerError && error.code === 'unreachable'
 						? t('Could not reach the collaboration server.')
 						: t('Could not leave the project.'),
+					{ cause: error },
 				);
 			}
 		}
@@ -294,6 +295,7 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 						error instanceof AccountServerError && error.code === 'unreachable'
 							? t('Could not reach the collaboration server.')
 							: t('Could not delete the project on the server.'),
+						{ cause: error },
 					);
 				}
 			}
@@ -546,6 +548,7 @@ const ProjectApp: React.FC<ProjectManagerProps> = ({
 				error instanceof AccountServerError && error.code === 'unreachable'
 					? t('Could not reach the collaboration server.')
 					: t('Could not copy the project.'),
+				{ cause: error },
 			);
 		}
 		if (!copyId) throw new Error(t('Could not copy the project.'));

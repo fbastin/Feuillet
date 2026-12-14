@@ -34,7 +34,6 @@ const DrawioCollaborativeViewer: React.FC<CollaborativeViewerProps> = ({
 	fileId,
 	docUrl,
 	documentId,
-	isDocumentSelected,
 	onUpdateContent,
 }) => {
 	const { getSetting } = useSettings();

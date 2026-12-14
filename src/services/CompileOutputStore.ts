@@ -38,7 +38,7 @@ export const projectKeyOf = (docUrl: string): string =>
 // databases is never held up.
 const withDatabase = async <T>(
 	projectKey: string,
-	use: (db: IDBPDatabase) => Promise<T>,
+	run: (db: IDBPDatabase) => Promise<T>,
 ): Promise<T> => {
 	const db = await openDB(`texlyre-project-${projectKey}-output`, 2, {
 		async upgrade(database, _oldVersion, _newVersion, transaction) {
@@ -62,7 +62,7 @@ const withDatabase = async <T>(
 		},
 	});
 	try {
-		return await use(db);
+		return await run(db);
 	} finally {
 		db.close();
 	}

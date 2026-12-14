@@ -205,7 +205,9 @@ class FileStoreService {
 		} catch (error) {
 			if (isQuotaExceededError(error)) {
 				quotaService.markStale();
-				throw new Error(t('Not enough browser storage to save these files'));
+				throw new Error(t('Not enough browser storage to save these files'), {
+					cause: error,
+				});
 			}
 			throw error;
 		}

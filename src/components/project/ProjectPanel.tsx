@@ -46,14 +46,12 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
 	onSearch,
 	onFilterByTag,
 	onFilterByType,
-	onFilterByGroup,
 	onOpenProject,
 	view,
 	onChangeView,
 	projects,
 	availableTags,
 	availableTypes,
-	availableGroups,
 }) => {
 	const headerActionsRef = useWheelScroll<HTMLDivElement>();
 	const [searchQuery, setSearchQuery] = useState('');

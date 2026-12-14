@@ -221,6 +221,7 @@ export async function gitRemoteApiRequest<T>({
 		if (error instanceof Error && error.name === 'AbortError') {
 			throw new Error(
 				`${providerName} API request timed out after ${requestTimeout} seconds`,
+				{ cause: error },
 			);
 		}
 		throw error;

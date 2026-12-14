@@ -63,7 +63,9 @@ class TypstService {
 			this.setStatus('ready');
 		} catch (error) {
 			this.setStatus('error');
-			throw new Error(`Failed to initialize Typst worker: ${error}`);
+			throw new Error(`Failed to initialize Typst worker: ${error}`, {
+				cause: error,
+			});
 		}
 	}
 
