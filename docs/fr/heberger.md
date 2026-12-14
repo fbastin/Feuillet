@@ -52,8 +52,8 @@ mises à jour.
    [depuis son propre dépôt](https://docs.docker.com/engine/install/).
    Node.js n'est pas nécessaire : l'application arrive construite de
    GitHub (étape 4). Pour la construire vous-même, par exemple pour une
-   copie modifiée, prenez Node.js 22 ou plus récent, par exemple avec
-   [nvm](https://github.com/nvm-sh/nvm) : `nvm install 22`.
+   copie modifiée, prenez Node.js 24 ou plus récent, par exemple avec
+   [nvm](https://github.com/nvm-sh/nvm) : `nvm install 24`.
 
 2. **Le code**, avec votre compte habituel (pas `root`) :
 
@@ -92,7 +92,7 @@ mises à jour.
    Feuillet, pour les 15 derniers), la vérifie, y met votre adresse et la
    copie dans le dossier du site. La première fois, il télécharge aussi les
    compilateurs qui s'exécutent dans le navigateur (600 Mo), qu'il garde
-   dans `~/.cache/feuillet` tant qu'ils ne changent pas. Avec Node.js 22 ou
+   dans `~/.cache/feuillet` tant qu'ils ne changent pas. Avec Node.js 24 ou
    plus récent sur la machine, il construit plutôt l'application;
    `deploy/publish.sh --download` ou `--build` choisit.
 

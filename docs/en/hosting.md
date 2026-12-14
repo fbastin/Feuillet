@@ -46,8 +46,8 @@ Administration page, backups, alerts, updates.
    otherwise, take Docker
    [from its own repository](https://docs.docker.com/engine/install/).
    Node.js is not needed: the app comes built from GitHub (step 4). To
-   build it yourself, as for a changed copy, take Node.js 22 or newer, for
-   instance with [nvm](https://github.com/nvm-sh/nvm): `nvm install 22`.
+   build it yourself, as for a changed copy, take Node.js 24 or newer, for
+   instance with [nvm](https://github.com/nvm-sh/nvm): `nvm install 24`.
 
 2. **The code**, with your usual account (not `root`):
 
@@ -86,7 +86,7 @@ Administration page, backups, alerts, updates.
    it, sets your address in it and copies it to the site's folder. The
    first time, it also downloads the compilers that run in the browser
    (600 MB), which it keeps in `~/.cache/feuillet` until they change. With
-   Node.js 22 or newer on the machine, it builds the app instead;
+   Node.js 24 or newer on the machine, it builds the app instead;
    `deploy/publish.sh --download` or `--build` chooses.
 
 5. **Your account.** Open `https://feuillet.example.org` and choose **Create

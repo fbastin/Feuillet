@@ -2,7 +2,7 @@
 # compile server. `docker compose build --pull` picks up package updates.
 ARG TEXLIVE_IMAGE=texlive/texlive:latest
 
-FROM node:22-bookworm-slim AS node
+FROM node:24-bookworm-slim AS node
 
 FROM ${TEXLIVE_IMAGE}
 

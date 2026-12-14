@@ -1,4 +1,4 @@
-FROM node:22-slim
+FROM node:24-slim
 
 # Git, for cloning, pulling and pushing projects (git.js).
 RUN apt-get update \

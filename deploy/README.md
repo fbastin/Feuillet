@@ -90,7 +90,7 @@ browser ──https──▶ Apache or nginx ── /                  ▶ /var/
 3. Run `deploy/publish.sh` (no sudo) to publish the application. The
    servers it goes to by default are this address's: it writes them in its
    `userdata.json`, in place of those `texlyre.config.ts` names. With
-   Node.js 22 or newer, it builds the application here (`--build`);
+   Node.js 24 or newer, it builds the application here (`--build`);
    otherwise it downloads it built (`--download`, see "Application
    archives").
 
@@ -605,7 +605,7 @@ and keeps the archives in the pre-release `app-builds` of the repository:
 The archives of the 15 latest commits stay, with the `core/` they need;
 the rest goes.
 
-`deploy/publish.sh --download` (the default without Node.js 22) takes the
+`deploy/publish.sh --download` (the default without Node.js 24) takes the
 archive of the commit checked out (`git rev-parse HEAD`), from the
 repository the copy was cloned from (`origin` on GitHub; elsewhere,
 `FEUILLET_RELEASES=https://…/releases/download/app-builds`), checks both
