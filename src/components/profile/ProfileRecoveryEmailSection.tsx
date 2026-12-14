@@ -36,7 +36,8 @@ const ProfileRecoveryEmailSection: React.FC = () => {
 	const { user, isGuestUser, updateUser } = useAuth();
 	const { getSetting, updateSetting } = useSettings();
 	// Emails about the review, sent to the confirmed address (on by default).
-	const reviewEmails = getSetting('review-email-notifications')?.value !== false;
+	const reviewEmails =
+		getSetting('review-email-notifications')?.value !== false;
 	const [status, setStatus] = useState<AccountSyncStatus>(
 		accountSyncService.getStatus(),
 	);

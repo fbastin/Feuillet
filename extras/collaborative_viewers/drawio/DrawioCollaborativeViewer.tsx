@@ -1,9 +1,9 @@
 // extras/collaborative_viewers/drawio/DrawioCollaborativeViewer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import type * as Y from 'yjs';
 
+import { t } from '@/i18n';
 import { DownloadIcon, SaveIcon, CloseIcon } from '@/components/common/Icons';
 import {
 	PluginControlGroup,
@@ -24,6 +24,7 @@ import DrawioPngExportButton from '../../viewers/drawio/DrawioPngExportButton';
 import DrawioSvgExportButton from '../../viewers/drawio/DrawioSvgExportButton';
 import { DrawioYjsAdapter } from './DrawioYjsAdapter';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('DrawioCollaborativeViewer');
 
 const BASE_PATH = __BASE_PATH__;

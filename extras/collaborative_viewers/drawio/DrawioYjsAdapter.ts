@@ -1,7 +1,9 @@
 // extras/collaborative_viewers/drawio/yjs-integration/DrawioYjsAdapter.ts
 import type * as Y from 'yjs';
 import type { Awareness } from 'y-protocols/awareness';
+
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('DrawioYjsAdapter');
 
 interface DrawioYjsAdapterOptions {

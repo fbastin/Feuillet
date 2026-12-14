@@ -28,6 +28,7 @@ import {
 	zoteroToBibtex,
 	zoteroUpdate,
 } from './zoteroBibtex';
+
 const moduleLog = createNamedLogger('ZoteroService');
 
 /** Why Zotero refused a key, for the user. */

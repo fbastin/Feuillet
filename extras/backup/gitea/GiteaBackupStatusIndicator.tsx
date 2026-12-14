@@ -1,6 +1,7 @@
 // extras/backup/gitea/GiteaBackupStatusIndicator.tsx
-import { t } from '@/i18n';
 import React, { useState } from 'react';
+
+import { t } from '@/i18n';
 import GiteaBackupModal from './GiteaBackupModal';
 import { giteaBackupService } from './GiteaBackupService';
 

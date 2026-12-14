@@ -2,7 +2,9 @@
 import type { RefObject } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import 'pdfjs-dist/web/pdf_viewer.css';
+
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('CanvasRenderer');
 
 const BASE_PATH = __BASE_PATH__;

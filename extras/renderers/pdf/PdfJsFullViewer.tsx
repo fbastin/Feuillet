@@ -22,6 +22,7 @@ import {
 	createLatexPdfInteractionManager,
 } from './latexInteraction';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('PdfJsFullViewer');
 
 type Highlight = {

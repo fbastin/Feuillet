@@ -1,8 +1,8 @@
 // extras/bibliography/openalex/OpenAlexConnectionModal.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useState, useEffect } from 'react';
 
+import { t } from '@/i18n';
 import Modal from '@/components/common/Modal';
 import { OpenAlexIcon } from './Icon';
 

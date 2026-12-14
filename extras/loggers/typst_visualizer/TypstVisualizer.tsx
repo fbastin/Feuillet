@@ -1,8 +1,8 @@
 // extras/loggers/typst_visualizer/TypstVisualizer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 
+import { t } from '@/i18n';
 import { PluginHeader } from '@/components/common/PluginHeader';
 import type { LoggerProps } from '@/plugins/PluginInterface';
 import { formatFileSize } from '@/utils/fileUtils';

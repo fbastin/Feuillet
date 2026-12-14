@@ -60,3 +60,9 @@ jobs:
 
       - name: Lint
         run: npm run lint:check
+
+      - name: Biome
+        run: npm run lint:biome:check
+
+      - name: Import order
+        run: npm run lint:imports:check

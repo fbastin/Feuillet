@@ -4,8 +4,8 @@
 // project compiles; the Markdown file stays beside it, and an archive's
 // other files (its images) with them.
 import { nanoid } from 'nanoid';
-
 import i18next from 'i18next';
+
 import { t } from '@/i18n';
 import type { FileNode } from '../types/files';
 import { isArchiveFile } from '../utils/archiveUtils';

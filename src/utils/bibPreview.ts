@@ -3,7 +3,6 @@
 // authors, the year, the title, where it was published. Pieces, not HTML,
 // so nothing from the file is read as markup.
 import { t } from '@/i18n';
-
 import {
 	type BibDocument,
 	type BibEntry,

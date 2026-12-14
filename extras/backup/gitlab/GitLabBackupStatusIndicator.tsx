@@ -1,6 +1,7 @@
 // extras/backup/gitlab/GitLabBackupStatusIndicator.tsx
-import { t } from '@/i18n';
 import React, { useState } from 'react';
+
+import { t } from '@/i18n';
 import GitLabBackupModal from './GitLabBackupModal';
 import { gitLabBackupService } from './GitLabBackupService';
 

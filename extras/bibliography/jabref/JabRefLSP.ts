@@ -5,6 +5,7 @@ import { bibliographyImportService } from '@/services/BibliographyImportService'
 import type { BibEntry } from '@/types/bibliography';
 import { BibtexParser, type BibtexEntry } from '@/utils/bibtexParser';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('JabRefLSP');
 
 export type JabRefLSPConfig = {

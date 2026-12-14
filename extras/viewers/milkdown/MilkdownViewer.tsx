@@ -33,6 +33,7 @@ import { getEnabledMilkdownPluginIds } from './settings';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './MilkdownViewerPlugin';
 import './styles.css';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('MilkdownViewer');
 
 const MAX_SAFE_MARKDOWN_BYTES = 20 * 1024 * 1024;

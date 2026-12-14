@@ -1,8 +1,8 @@
 // extras/loggers/latex_visualizer/LaTeXVisualizer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { t } from '@/i18n';
 import { AssistantIcon } from '@/components/common/Icons';
 import { PluginHeader } from '@/components/common/PluginHeader';
 import type { LoggerProps } from '@/plugins/PluginInterface';

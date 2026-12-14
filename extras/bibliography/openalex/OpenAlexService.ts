@@ -8,6 +8,7 @@ import type {
 	OpenAlexSearchParams,
 } from './OpenAlexAPIService';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('OpenAlexService');
 
 interface OpenAlexCredentials {

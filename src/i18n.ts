@@ -3,7 +3,6 @@ import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import { APP_NAME, UPSTREAM_NAME } from './branding';
-
 import enTranslations from '../translations/locales/en.json';
 import deTranslations from '../translations/locales/de.json';
 import frTranslations from '../translations/locales/fr.json';

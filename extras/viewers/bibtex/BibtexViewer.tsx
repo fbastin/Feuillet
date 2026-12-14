@@ -36,6 +36,7 @@ import { BibtexTableView } from './BibtexTableView';
 import './styles.css';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './BibtexViewerPlugin';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('BibtexViewer');
 
 const parseContent = (content: string): BibtexEntry[] => {

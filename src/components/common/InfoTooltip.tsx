@@ -3,7 +3,6 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 
 import { t } from '@/i18n';
-
 import { InfoIcon } from './Icons';
 import Popover from './Popover';
 

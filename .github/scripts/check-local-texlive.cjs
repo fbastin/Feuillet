@@ -38,12 +38,17 @@ const check = (ok, what) => {
 	if (!ok) problems.push(what);
 };
 
-const ws = new WebSocket(`ws://127.0.0.1:${port}/`, { headers: { Origin: origin } });
+const ws = new WebSocket(`ws://127.0.0.1:${port}/`, {
+	headers: { Origin: origin },
+});
 let loopStarted = 0;
-const timer = setTimeout(() => {
-	check(false, 'answers within 5 minutes');
-	process.exit(1);
-}, 5 * 60 * 1000);
+const timer = setTimeout(
+	() => {
+		check(false, 'answers within 5 minutes');
+		process.exit(1);
+	},
+	5 * 60 * 1000,
+);
 
 ws.on('error', (error) => {
 	check(false, `connects (${error.message})`);
@@ -65,16 +70,24 @@ ws.on('message', (data) => {
 	if (reply.requestId === 'main') {
 		const pdf = reply.output ? Buffer.from(reply.output, 'base64') : null;
 		check(reply.status === 0, `compiles (status ${reply.status})`);
-		check(pdf?.subarray(0, 5).toString() === '%PDF-', `makes a PDF (${pdf?.length ?? 0} bytes)`);
-		const listed = (reply.artifacts ?? []).find((artifact) => artifact.name === 'output-files.json');
-		const names = listed ? Buffer.from(listed.data, 'base64').toString('utf8') : '';
+		check(
+			pdf?.subarray(0, 5).toString() === '%PDF-',
+			`makes a PDF (${pdf?.length ?? 0} bytes)`,
+		);
+		const listed = (reply.artifacts ?? []).find(
+			(artifact) => artifact.name === 'output-files.json',
+		);
+		const names = listed
+			? Buffer.from(listed.data, 'base64').toString('utf8')
+			: '';
 		check(
 			names.includes('"main.gls"') && names.includes('"main.acr"'),
 			'makes the glossaries with the rules file (main.gls, main.acr)',
 		);
 		check(names.includes('chapters/one.aux'), 'lists chapters/one.aux');
 		check(!names.includes('\\\\'), 'names files with / only');
-		if (problems.length) console.log(reply.log.split('\n').slice(-60).join('\n'));
+		if (problems.length)
+			console.log(reply.log.split('\n').slice(-60).join('\n'));
 		loopStarted = Date.now();
 		ws.send(
 			JSON.stringify({
@@ -88,7 +101,10 @@ ws.on('message', (data) => {
 		setTimeout(() => ws.send(JSON.stringify({ action: 'stop' })), 5000);
 	} else if (reply.requestId === 'loop') {
 		const seconds = (Date.now() - loopStarted) / 1000;
-		check(reply.status !== 0 && seconds < 20, `stops a compile (after ${seconds.toFixed(1)} s)`);
+		check(
+			reply.status !== 0 && seconds < 20,
+			`stops a compile (after ${seconds.toFixed(1)} s)`,
+		);
 		clearTimeout(timer);
 		ws.close();
 		process.exit(problems.length ? 1 : 0);

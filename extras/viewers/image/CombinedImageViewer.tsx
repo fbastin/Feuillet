@@ -1,8 +1,8 @@
 // extras/viewers/image/CombinedImageViewer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
 import {
 	BrightnessDownIcon,
 	BrightnessIcon,
@@ -30,6 +30,7 @@ import { formatFileSize } from '@/utils/fileUtils';
 import './styles.css';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './ImageViewerPlugin';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('CombinedImageViewer');
 
 interface ImageTransform {

@@ -38,6 +38,7 @@ import {
 	PLUGIN_VERSION,
 } from './MilkdownCollaborativeViewerPlugin';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('MilkdownCollaborativeViewer');
 
 const MAX_SAFE_MARKDOWN_BYTES = 20 * 1024 * 1024;

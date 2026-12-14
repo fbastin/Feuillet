@@ -1,6 +1,7 @@
 // extras/viewers/bibtex/Icon.tsx
-import { t } from '@/i18n';
 import type React from 'react';
+
+import { t } from '@/i18n';
 
 export const BibIcon: React.FC = () => (
 	<svg

@@ -1,7 +1,9 @@
 // scripts/lint-import-order.ts
 import { readFile, writeFile } from 'node:fs/promises';
 import { glob } from 'node:fs/promises';
-import { argv, exit } from 'node:process';
+import { relative } from 'node:path';
+import { argv, cwd, exit } from 'node:process';
+import { pathToFileURL } from 'node:url';
 
 type ImportLine = { raw: string; source: string; line: number };
 
@@ -12,6 +14,19 @@ const I18N_HEADER = [
 
 const LOCAL_PREFIXES = ['@/', '@src/', '@chelys', './', '../'];
 
+// The copy of extras/ that `npm run generate:plugins` makes, with its index:
+// the files to check are in extras/.
+const GENERATED = /^src\/plugins\/(.+\/|index\.ts$)/;
+
+const isComment = (line: string): boolean => {
+	const trimmed = line.trim();
+	return (
+		trimmed.startsWith('//') ||
+		trimmed.startsWith('/*') ||
+		trimmed.startsWith('*')
+	);
+};
+
 function parseImports(content: string): {
 	imports: ImportLine[];
 	lines: string[];
@@ -20,6 +35,8 @@ function parseImports(content: string): {
 	const imports: ImportLine[] = [];
 	const sourceRe = /from\s+['"]([^'"]+)['"]/;
 
+	// The last line of the import before, once there is one.
+	let previousEnd = -1;
 	let i = 0;
 	while (i < lines.length) {
 		const line = lines[i];
@@ -33,22 +50,31 @@ function parseImports(content: string): {
 			continue;
 		}
 
-		const startLine = i;
+		// The comment right above an import, after an earlier one, goes
+		// with it when imports move.
+		let startLine = i;
+		if (previousEnd >= 0) {
+			while (startLine - 1 > previousEnd && isComment(lines[startLine - 1])) {
+				startLine--;
+			}
+		}
 		const buffer: string[] = [line];
 		while (!buffer[buffer.length - 1].includes(';') && i + 1 < lines.length) {
 			i++;
 			buffer.push(lines[i]);
 		}
 
-		const raw = buffer.join('\n');
-		const match = raw.match(sourceRe);
+		const code = buffer.join('\n');
+		const raw = lines.slice(startLine, i + 1).join('\n');
+		const match = code.match(sourceRe);
 		if (match) {
 			imports.push({ raw, source: match[1], line: startLine });
-		} else if (/^import\s+['"]([^'"]+)['"]/.test(raw.trim())) {
-			const sideEffect = raw.trim().match(/^import\s+['"]([^'"]+)['"]/);
+		} else {
+			const sideEffect = code.trim().match(/^import\s+['"]([^'"]+)['"]/);
 			if (sideEffect)
 				imports.push({ raw, source: sideEffect[1], line: startLine });
 		}
+		previousEnd = i;
 		i++;
 	}
 	return { imports, lines };
@@ -117,10 +143,11 @@ export function checkFile(path: string, content: string): string[] {
 
 	if (nodeModules.length > 0 && locals.length > 0) {
 		const lastNode = nodeModules[nodeModules.length - 1];
-		const blankLine = lines[lastNode.line + 1];
-		if (blankLine?.trim() !== '') {
+		// The line after the import, which may take several.
+		const after = lastNode.line + lastNode.raw.split('\n').length;
+		if (lines[after]?.trim() !== '') {
 			errors.push(
-				`${path}:${lastNode.line + 2}: expected blank line between node modules and local imports.`,
+				`${path}:${after + 1}: expected blank line between node modules and local imports.`,
 			);
 		}
 	} else if (hasHeader && nodeModules.length === 0 && locals.length > 0) {
@@ -150,6 +177,12 @@ export function fixFile(content: string): string {
 	const lastImport = imports[imports.length - 1];
 	const lastImportEnd = lastImport.line + lastImport.raw.split('\n').length - 1;
 
+	// Code or a loose comment among the imports would be lost: such a file
+	// is left as it is, for a person to order.
+	for (let k = firstImport; k <= lastImportEnd; k++) {
+		if (!importLineSpans.has(k) && lines[k].trim() !== '') return content;
+	}
+
 	let blockEnd = lastImportEnd;
 	while (
 		blockEnd + 1 < lines.length &&
@@ -178,7 +211,9 @@ async function collectFiles(patterns: string[]): Promise<string[]> {
 			if (!entry.isFile()) continue;
 			const name = entry.name;
 			if (!name.endsWith('.ts') && !name.endsWith('.tsx')) continue;
-			out.push(`${entry.parentPath}/${name}`);
+			const path = `${entry.parentPath}/${name}`;
+			if (GENERATED.test(relative(cwd(), path).replaceAll('\\', '/'))) continue;
+			out.push(path);
 		}
 	}
 	return out;
@@ -188,7 +223,9 @@ async function main(): Promise<void> {
 	const args = argv.slice(2);
 	const command = args[0];
 	const patterns = args.slice(1).filter((a) => !a.startsWith('--'));
-	const targets = patterns.length ? patterns : ['src/**/*.ts', 'src/**/*.tsx'];
+	const targets = patterns.length
+		? patterns
+		: ['src/**/*.ts', 'src/**/*.tsx', 'extras/**/*.ts', 'extras/**/*.tsx'];
 	const files = await collectFiles(targets);
 
 	if (command === 'fix' || command === 'apply') {
@@ -232,4 +269,7 @@ async function main(): Promise<void> {
 	console.log(`${files.length} file(s) checked, no issues.`);
 }
 
-void main();
+// Run as a script (npm run lint:imports:*), not when a test imports it.
+if (argv[1] && import.meta.url === pathToFileURL(argv[1]).href) {
+	void main();
+}

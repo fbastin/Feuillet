@@ -9,6 +9,7 @@ import type {
 	MilkdownCollabStrategyOptions,
 } from './MilkdownCollabStrategy';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('TextBridgeStrategy');
 
 const isMissingEditorViewError = (error: unknown): boolean =>

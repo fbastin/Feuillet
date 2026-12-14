@@ -11,6 +11,7 @@ import PluginToolbar, {
 import { milkdownToolbarItems } from './milkdownItems';
 import { isToolbarButton } from './types';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('MilkdownToolbar');
 
 interface MilkdownToolbarProps {

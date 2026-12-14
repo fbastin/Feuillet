@@ -1,9 +1,9 @@
 // extras/viewers/pdf/PdfViewer.tsx
-import { t } from '@/i18n';
 import * as pdfjs from 'pdfjs-dist';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -23,6 +23,7 @@ import './styles.css';
 import { getPdfViewerSettings } from './settings';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './PdfViewerPlugin';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('PdfViewer');
 
 const BASE_PATH = __BASE_PATH__;

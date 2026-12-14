@@ -1,7 +1,8 @@
 // extras/backup/forgejo/ForgejoBackupModal.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+
+import { t } from '@/i18n';
 import {
 	DisconnectIcon,
 	RepositoryIcon,
@@ -24,6 +25,7 @@ import { forgejoGitRemoteProvider } from './ForgejoGitRemoteProvider';
 import { forgejoBackupService } from './ForgejoBackupService';
 import { ForgejoIcon } from './Icon';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('ForgejoBackupModal');
 
 interface ForgejoBackupModalProps {

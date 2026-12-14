@@ -1,6 +1,7 @@
 // extras/backup/forgejo/ForgejoBackupStatusIndicator.tsx
-import { t } from '@/i18n';
 import React, { useState } from 'react';
+
+import { t } from '@/i18n';
 import ForgejoBackupModal from './ForgejoBackupModal';
 import { forgejoBackupService } from './ForgejoBackupService';
 

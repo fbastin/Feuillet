@@ -1,8 +1,8 @@
 // extras/viewers/drawio/DrawioViewer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 
+import { t } from '@/i18n';
 import { DownloadIcon, SaveIcon, CloseIcon } from '@/components/common/Icons';
 import {
 	PluginControlGroup,
@@ -20,6 +20,7 @@ import DrawioSplashScreen from './DrawioSplashScreen';
 import DrawioPngExportButton from './DrawioPngExportButton';
 import DrawioSvgExportButton from './DrawioSvgExportButton';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('DrawioViewer');
 
 const BASE_PATH = __BASE_PATH__;

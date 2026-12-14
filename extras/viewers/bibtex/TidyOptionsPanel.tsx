@@ -1,7 +1,7 @@
 // extras/viewers/bibtex/TidyOptionsPanel.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 
+import { t } from '@/i18n';
 import { TagInput } from '@/components/common/TagInput';
 import { NumberInput } from '@/components/common/NumberInput';
 import { CleanIcon, ResetIcon } from '@/components/common/Icons';

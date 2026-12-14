@@ -1,5 +1,6 @@
 import { createNamedLogger } from '@/logging';
 import type { ZoteroItemSchema } from './zoteroBibtex';
+
 const moduleLog = createNamedLogger('ZoteroAPIService');
 
 // extras/bibliography/zotero/ZoteroAPIService.ts

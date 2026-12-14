@@ -1,8 +1,8 @@
 // extras/bibliography/zotero/ZoteroConnectionModal.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
+import { t } from '@/i18n';
 import { APP_NAME } from '@/branding';
 import Modal from '@/components/common/Modal';
 import { ZoteroIcon } from './Icon';

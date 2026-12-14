@@ -1,10 +1,10 @@
 // extras/collaborative_viewers/tikz/TikzCollaborativeViewer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { nanoid } from 'nanoid';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 
+import { t } from '@/i18n';
 import { DownloadIcon, SaveIcon } from '@/components/common/Icons';
 import {
 	PluginControlGroup,
@@ -23,6 +23,7 @@ import { formatFileSize } from '@/utils/fileUtils';
 import '../../viewers/tikz/styles.css';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './TikzCollaborativeViewerPlugin';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('TikzCollaborativeViewer');
 
 const BASE_PATH = __BASE_PATH__;

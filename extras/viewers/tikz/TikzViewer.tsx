@@ -1,9 +1,9 @@
 // extras/viewers/tikz/TikzViewer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import { nanoid } from 'nanoid';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
 import { DownloadIcon, SaveIcon } from '@/components/common/Icons';
 import {
 	PluginControlGroup,
@@ -20,6 +20,7 @@ import { formatFileSize } from '@/utils/fileUtils';
 import './styles.css';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './TikzViewerPlugin';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('TikzViewer');
 
 const BASE_PATH = __BASE_PATH__;

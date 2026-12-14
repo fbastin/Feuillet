@@ -1,8 +1,8 @@
 // extras/themes/texlyre_mobile/TeXlyreMobileTheme.ts
-import { t } from '@/i18n';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 
+import { t } from '@/i18n';
 import type {
 	ThemeLayout,
 	ThemePlugin,

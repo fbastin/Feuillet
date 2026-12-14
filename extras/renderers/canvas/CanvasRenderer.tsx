@@ -1,5 +1,4 @@
 // extras/renderers/canvas/CanvasRenderer.tsx
-import { t } from '@/i18n';
 import type React from 'react';
 import {
 	useCallback,
@@ -11,6 +10,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
+import { t } from '@/i18n';
 import { PluginHeader } from '@/components/common/PluginHeader';
 import { formatFileSize } from '@/utils/fileUtils';
 import { applyMediaKey } from '@/utils/mediaKeyboardUtils';
@@ -50,6 +50,7 @@ import {
 } from './pdfRenderer';
 import { createNamedLogger } from '@/logging';
 import { steppedPage, usePageNumberArrows } from '../shared/pageNumberInput';
+
 const moduleLog = createNamedLogger('CanvasRenderer');
 
 export interface CanvasRendererHandle {

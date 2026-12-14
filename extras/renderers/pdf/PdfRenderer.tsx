@@ -40,6 +40,7 @@ import { PdfJsFullViewer, type PdfJsFullViewerHandle } from './PdfJsFullViewer';
 import { steppedPage, usePageNumberArrows } from '../shared/pageNumberInput';
 import './styles.css';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('PdfRenderer');
 
 const BASE_PATH = __BASE_PATH__;

@@ -1,5 +1,6 @@
 import { createNamedLogger } from '@/logging';
 import { gitRemoteRequestError, rateLimitResetOf } from '@/utils/gitUtils';
+
 const moduleLog = createNamedLogger('GitHubAPIService');
 
 // extras/backup/github/GitHubAPIService.ts

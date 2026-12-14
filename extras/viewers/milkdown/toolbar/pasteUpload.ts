@@ -10,6 +10,7 @@ import { milkdownToolbarItems } from './milkdownItems';
 import { isToolbarButton } from './types';
 import { setPendingMilkdownImagePath } from './pendingImage';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('pasteUpload');
 
 function runMilkdownCommand(view: EditorView, key: string): boolean {

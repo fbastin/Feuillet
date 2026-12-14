@@ -3,7 +3,6 @@ import React from 'react';
 import type { Awareness } from 'y-protocols/awareness';
 
 import { t } from '@/i18n';
-
 import { useHeaderVisibility } from '../../hooks/useHeaderVisibility';
 import { useWheelScroll } from '../../hooks/useWheelScroll';
 import CollaboratorAvatars, {

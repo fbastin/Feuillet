@@ -32,7 +32,9 @@
 /* The change at the cursor in the editor. */
 .review-item[data-active="true"] {
 	border-color: var(--pico-primary);
-	box-shadow: 0 0 0 1px var(--pico-primary), var(--shadow-md);
+	box-shadow:
+		0 0 0 1px var(--pico-primary),
+		var(--shadow-md);
 }
 
 .review-decision {

@@ -57,6 +57,7 @@ import { BibtexTableView } from '../../viewers/bibtex/BibtexTableView';
 import '../../viewers/bibtex/styles.css';
 import { PLUGIN_NAME, PLUGIN_VERSION } from './BibtexCollaborativeViewerPlugin';
 import { createNamedLogger } from '@/logging';
+
 const moduleLog = createNamedLogger('BibtexCollaborativeViewer');
 
 function getPluginToggleButtons(fileTypes: string[] | undefined) {

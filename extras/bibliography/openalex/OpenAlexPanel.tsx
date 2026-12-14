@@ -1,8 +1,8 @@
 // extras/bibliography/openalex/OpenAlexPanel.tsx
 import { useEffect, useState } from 'react';
 import type React from 'react';
-import { t } from '@/i18n';
 
+import { t } from '@/i18n';
 import type { BibliographyPanelProps } from '@/plugins/PluginInterface';
 import { useSecrets } from '@/hooks/useSecrets';
 import { useBibliography } from '@/hooks/useBibliography';
