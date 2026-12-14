@@ -6,7 +6,9 @@ Feuillet installs on your own machine, at your address, with your accounts
 and your projects: for a lab, a course or a team.
 
 This page gives the steps. Each setting is detailed in
-[`deploy/README.md`](../../deploy/README.md).
+[`deploy/README.md`](../../deploy/README.md). Once the server runs,
+[Administering your server](administering.md) says what to watch: the
+Administration page, backups, alerts, updates.
 
 ## What you need
 

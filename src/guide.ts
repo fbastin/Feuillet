@@ -27,12 +27,12 @@ export const GUIDE_TOPICS = {
 		en: 'getting-started.html#open-in-feuillet',
 	},
 	offline: {
-		fr: 'demarrer.html#hors-ligne',
-		en: 'getting-started.html#offline',
+		fr: 'hors-ligne.html',
+		en: 'offline.html',
 	},
 	localTexlive: {
-		fr: 'demarrer.html#compiler-avec-votre-propre-tex-live',
-		en: 'getting-started.html#compiling-with-your-own-tex-live',
+		fr: 'hors-ligne.html#compiler-avec-votre-propre-tex-live',
+		en: 'offline.html#compiling-with-your-own-tex-live',
 	},
 	share: {
 		fr: 'collaborer.html#partager-un-projet',
@@ -69,8 +69,8 @@ export const GUIDE_TOPICS = {
 		en: 'account.html#deleting',
 	},
 	admin: {
-		fr: 'heberger.html#ce-qui-se-règle-ensuite',
-		en: 'hosting.html#what-to-set-up-next',
+		fr: 'administrer.html',
+		en: 'administering.html',
 	},
 } satisfies Record<string, Record<GuideLanguage, string>>;
 

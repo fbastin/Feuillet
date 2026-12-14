@@ -24,25 +24,39 @@ votre serveur, et sur GitHub dans le dossier `docs`.
 
 ## Sommaire
 
-1. [Premiers pas](demarrer.md) : compte, projets, liens « Ouvrir dans
-   Feuillet », éditeur, compilation.
-2. [Collaborer](collaborer.md) : partager un projet, inviter, rôles, voir
+1. [Premiers pas](demarrer.md) : compte, liste des projets, nouveau
+   projet, depuis un dossier, importer (archive, dépôt, Markdown, Word),
+   liens « Ouvrir dans Feuillet ».
+2. [L'éditeur](editeur.md) : mode visuel et tableaux, images, citations,
+   fiches BibTeX, propositions de paquets et de commandes, orthographe et
+   grammaire, raccourcis, palette de commandes, réglages.
+3. [Compiler](compiler.md) : moteur, version de TeX Live, bibliographie et
+   index, comprendre une erreur, du texte au PDF, présenter.
+4. [Exporter](exporter.md) : arXiv, Word, Markdown.
+5. [Hors ligne](hors-ligne.md) : installer Feuillet dans le navigateur,
+   compiler sans connexion, compiler avec le TeX Live de votre ordinateur.
+6. [Collaborer](collaborer.md) : partager un projet, inviter, rôles, voir
    qui travaille où, discussion.
-3. [Relecture](relecture.md) : commentaires, suivi des modifications,
+7. [Relecture](relecture.md) : commentaires, suivi des modifications,
    accepter ou rejeter.
-4. [Versions](versions.md) : historique du projet, étiquettes, comparer,
+8. [Versions](versions.md) : historique du projet, étiquettes, comparer,
    restaurer.
-5. [GitHub](github.md) : lier un projet à un dépôt, envoyer, récupérer,
+9. [GitHub](github.md) : lier un projet à un dépôt, envoyer, récupérer,
    travailler sur une branche et ouvrir une demande de fusion, compiler sur
-   GitHub à chaque envoi, publier une version avec son PDF, travailler sur son ordinateur, badge
-   « Ouvrir dans Feuillet » pour un README.
-6. [Git](git.md) : cloner un projet avec Git, tirer et pousser, sans GitHub.
-7. [Claude](claude.md) : laisser Claude lire, compiler, commenter et proposer
-   des modifications.
-8. [Compte et confidentialité](compte.md) : appareils, mot de passe,
-   suppression, ce que garde le serveur.
-9. [Installer son serveur](heberger.md) : ce qu'il faut, installer, régler,
-   mettre à jour.
+   GitHub à chaque envoi, publier une version avec son PDF, travailler sur
+   son ordinateur, badge « Ouvrir dans Feuillet » pour un README.
+10. [Git](git.md) : cloner un projet avec Git, tirer et pousser, sans
+    GitHub.
+11. [Claude](claude.md) : laisser Claude lire, compiler, commenter et
+    proposer des modifications.
+12. [Compte et confidentialité](compte.md) : appareils, mot de passe,
+    suppression, ce que garde le serveur.
+13. [Problèmes fréquents](problemes.md) : ce qui coince le plus souvent, et
+    quoi faire.
+14. [Installer son serveur](heberger.md) : ce qu'il faut, installer, régler,
+    mettre à jour.
+15. [Administrer son serveur](administrer.md) : la page Administration, les
+    comptes, les sauvegardes, les alertes, les mises à jour.
 
 ## Ce qui vient de TeXlyre
 

@@ -62,7 +62,7 @@ describe('GuideButton', () => {
 		render(<GuideTextLink topic='offline' />);
 		const link = screen.getByRole('link', { name: 'More in the guide' });
 		expect(link.getAttribute('href')).toBe(
-			'/texlyre/guide/en/getting-started.html#offline',
+			'/texlyre/guide/en/offline.html',
 		);
 		expect(link.getAttribute('target')).toBe('_blank');
 	});

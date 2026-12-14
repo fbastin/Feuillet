@@ -6,7 +6,10 @@ Feuillet s'installe sur votre propre machine, à votre adresse, avec vos
 comptes et vos projets : pour un laboratoire, un cours ou une équipe.
 
 Cette page donne la marche à suivre. Le détail de chaque réglage est dans
-[`deploy/README.md`](../../deploy/README.md), en anglais.
+[`deploy/README.md`](../../deploy/README.md), en anglais. Une fois le
+serveur en marche, [Administrer son serveur](administrer.md) dit quoi
+surveiller : la page Administration, les sauvegardes, les alertes, les
+mises à jour.
 
 ## Ce qu'il faut
 
