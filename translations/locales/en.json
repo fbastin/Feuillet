@@ -4865,6 +4865,9 @@
   "The restore check of {date} failed: {error}. See /var/log/feuillet-restore-check.log.": "The restore check of {{date}} failed: {{error}}. See /var/log/feuillet-restore-check.log.",
   "The last restore check is more than 40 days old: see /var/log/feuillet-restore-check.log.": "The last restore check is more than 40 days old: see /var/log/feuillet-restore-check.log.",
   "No restore check yet: deploy/restore-check.sh, set up by deploy/install.sh, restores the last backup apart each month to check it.": "No restore check yet: deploy/restore-check.sh, set up by deploy/install.sh, restores the last backup apart each month to check it.",
-  "No administrator has a confirmed email address: alerts (a backup that failed, a disk nearly full, a server that does not answer) reach no one. Confirm yours in your profile.": "No administrator has a confirmed email address: alerts (a backup that failed, a disk nearly full, a server that does not answer) reach no one. Confirm yours in your profile.",
-  "Alerts (a backup that failed, a disk nearly full, a server that does not answer) go to the administrators with a confirmed address: {number}.": "Alerts (a backup that failed, a disk nearly full, a server that does not answer) go to the administrators with a confirmed address: {{number}}."
+  "Email alerts": "Email alerts",
+  "No administrator has a confirmed email address: alerts reach no one. Confirm yours in your profile.": "No administrator has a confirmed email address: alerts reach no one. Confirm yours in your profile.",
+  "Checked every 15 minutes: a backup or restore check that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering. Told when it starts, each day it lasts, and when it ends.": "Checked every 15 minutes: a backup or restore check that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering. Told when it starts, each day it lasts, and when it ends.",
+  "Sent to administrators": "Sent to administrators",
+  "Alerts need the server to send emails (see Emails).": "Alerts need the server to send emails (see Emails)."
 }

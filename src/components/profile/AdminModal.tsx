@@ -271,21 +271,6 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 										)}
 									</p>
 								)}
-								{mail && alerts && (
-									<p
-										className={alerts.recipients ? 'ui-meta' : undefined}
-										data-role='admin-alerts'
-									>
-										{alerts.recipients
-											? t(
-													'Alerts (a backup that failed, a disk nearly full, a server that does not answer) go to the administrators with a confirmed address: {number}.',
-													{ number: alerts.recipients },
-												)
-											: t(
-													'No administrator has a confirmed email address: alerts (a backup that failed, a disk nearly full, a server that does not answer) reach no one. Confirm yours in your profile.',
-												)}
-									</p>
-								)}
 							</section>
 
 							<section className='admin-card' data-role='admin-backup'>
@@ -388,6 +373,39 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 									</p>
 								)}
 							</section>
+
+							{alerts !== undefined && (
+								<section className='admin-card' data-role='admin-alerts'>
+									<h3>{t('Email alerts')}</h3>
+									{!mail ? (
+										<div className='ui-message' data-tone='warning'>
+											{t('Alerts need the server to send emails (see Emails).')}
+										</div>
+									) : alerts?.recipients ? (
+										<dl>
+											<dt>{t('Sent to administrators')}</dt>
+											<dd data-role='admin-alerts-recipients'>
+												{alerts.recipients}
+											</dd>
+										</dl>
+									) : (
+										<div
+											className='ui-message'
+											data-tone='warning'
+											data-role='admin-alerts-none'
+										>
+											{t(
+												'No administrator has a confirmed email address: alerts reach no one. Confirm yours in your profile.',
+											)}
+										</div>
+									)}
+									<p className='ui-meta'>
+										{t(
+											'Checked every 15 minutes: a backup or restore check that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering. Told when it starts, each day it lasts, and when it ends.',
+										)}
+									</p>
+								</section>
+							)}
 
 							<AdminCompile
 								compile={overview.compile}
