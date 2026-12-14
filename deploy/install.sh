@@ -365,7 +365,7 @@ if ! public=$(sed -n 's/^COMPILE_TICKET_KEY=//p' /etc/feuillet/collab.env | tail
 fi
 set_site COMPILE_TICKET_PUBLIC_KEY "$public"
 
-echo "== Backups (deploy/backup.sh, each night at 4:30, in /var/backups/feuillet)"
+echo "== Backups (deploy/backup.sh, each night at 4:30, in /var/backups/feuillet; restore check each month)"
 # Root's own copies: cron runs no file that another account may change.
 install -o root -g root -m 755 "$HERE/backup.sh" /usr/local/sbin/feuillet-backup
 install -o root -g root -m 755 "$HERE/restore.sh" /usr/local/sbin/feuillet-restore
@@ -378,6 +378,18 @@ if [ ! -e /etc/cron.d/feuillet-backup ]; then
 30 4 * * * root /usr/local/sbin/feuillet-backup >>/var/log/feuillet-backup.log 2>&1
 CRON
 	echo "Created /etc/cron.d/feuillet-backup."
+fi
+# Each month, after the backup of the 3rd, a check that the last one can be
+# restored, apart (deploy/restore-check.sh); the administrators are mailed
+# when it fails or is late (server/collab/alerts.js).
+install -o root -g root -m 755 "$HERE/restore-check.sh" /usr/local/sbin/feuillet-restore-check
+if [ ! -e /etc/cron.d/feuillet-restore-check ]; then
+	cat >/etc/cron.d/feuillet-restore-check <<'CRON'
+# Feuillet: each month, a check that the last backup can be restored, in a
+# folder apart, without touching the server (deploy/restore-check.sh).
+15 5 3 * * root /usr/local/sbin/feuillet-restore-check >>/var/log/feuillet-restore-check.log 2>&1
+CRON
+	echo "Created /etc/cron.d/feuillet-restore-check."
 fi
 # Before an update, as it is.
 if docker inspect feuillet-collab >/dev/null 2>&1; then

@@ -26,6 +26,8 @@ import AdminSignUps from './AdminSignUps';
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A backup each night: one older than this one was missed.
 const STALE_MS = 26 * 60 * 60 * 1000;
+// A restore check each month (deploy/restore-check.sh).
+const RESTORE_STALE_MS = 40 * DAY_MS;
 
 type Sort = 'created' | 'used' | 'space' | 'name';
 
@@ -147,6 +149,8 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 	const mail = overview?.mail;
 	const backup = overview?.backup;
 	const last = backup?.last;
+	const restore = overview?.restore;
+	const alerts = overview?.alerts;
 	const now = Date.now();
 
 	return (
@@ -267,6 +271,21 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 										)}
 									</p>
 								)}
+								{mail && alerts && (
+									<p
+										className={alerts.recipients ? 'ui-meta' : undefined}
+										data-role='admin-alerts'
+									>
+										{alerts.recipients
+											? t(
+													'Alerts (a backup that failed, a disk nearly full, a server that does not answer) go to the administrators with a confirmed address: {number}.',
+													{ number: alerts.recipients },
+												)
+											: t(
+													'No administrator has a confirmed email address: alerts (a backup that failed, a disk nearly full, a server that does not answer) reach no one. Confirm yours in your profile.',
+												)}
+									</p>
+								)}
 							</section>
 
 							<section className='admin-card' data-role='admin-backup'>
@@ -332,6 +351,40 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 								{last?.copy === 'done' && (
 									<p className='ui-meta'>
 										{t('Each one is also copied off this machine.')}
+									</p>
+								)}
+								{restore?.ok && (
+									<p className='ui-meta' data-role='admin-restore-ok'>
+										{t(
+											'Restore check of {date}: the backup {backup} was restored apart, and the server started on it.',
+											{ date: dateOf(restore.time), backup: restore.backup },
+										)}
+									</p>
+								)}
+								{restore && !restore.ok && (
+									<div
+										className='ui-message'
+										data-tone='error'
+										data-role='admin-restore-failed'
+									>
+										{t(
+											'The restore check of {date} failed: {error}. See /var/log/feuillet-restore-check.log.',
+											{ date: dateOf(restore.time), error: restore.error },
+										)}
+									</div>
+								)}
+								{restore?.ok && now - restore.time > RESTORE_STALE_MS && (
+									<div className='ui-message' data-tone='warning'>
+										{t(
+											'The last restore check is more than 40 days old: see /var/log/feuillet-restore-check.log.',
+										)}
+									</div>
+								)}
+								{restore === null && last && (
+									<p className='ui-meta' data-role='admin-restore-none'>
+										{t(
+											'No restore check yet: deploy/restore-check.sh, set up by deploy/install.sh, restores the last backup apart each month to check it.',
+										)}
 									</p>
 								)}
 							</section>

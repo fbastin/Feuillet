@@ -401,6 +401,16 @@ export interface AdminOverview {
 		failed?: { time: number; error: string };
 	} | null;
 	/**
+	 * The last restore check (deploy/restore-check.sh): null before the
+	 * first, absent on an older server.
+	 */
+	restore?: { time: number; ok: boolean; error: string; backup: string } | null;
+	/**
+	 * The emails telling the administrators what needs them (alerts.js):
+	 * how many have a confirmed address; absent on an older server.
+	 */
+	alerts?: { recipients: number } | null;
+	/**
 	 * The TeX Live servers (server/texlive/server.js, GET /status): null when
 	 * the collaboration server does not reach them, ok false when they do
 	 * not answer.

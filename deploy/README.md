@@ -383,6 +383,61 @@ went, in `/var/lib/feuillet/backup-status/` (`backup.json`, and
 `backup-failed.json` after a failure), which the collaboration server reads
 through a read-only mount.
 
+### Restore check
+
+A backup is only worth what its restore is. On the 3rd of each month,
+`/etc/cron.d/feuillet-restore-check` runs `deploy/restore-check.sh` (as
+`/usr/local/sbin/feuillet-restore-check`) on the latest backup, without
+touching the server or its data:
+
+- each archive must be whole, and its copy in `BACKUP_COPY_TO`, when that
+  is a folder, the same byte for byte (a copy on another host is not
+  checked);
+- its volumes are put back in a folder apart, in `/var/backups/feuillet`,
+  removed after;
+- the collaboration server's own image, cut off from the network, reads
+  every document of the database there, every JSON file (accounts, project
+  links, versions, assistant connections), and checks each stored file
+  against the hash that names it;
+- then a copy of the server starts on them, still cut off and without its
+  settings (no email), and must answer within a minute.
+
+It needs room for the backup unpacked. The administration page shows the
+last check, and `/var/log/feuillet-restore-check.log` tells how each went.
+To run one now, or on another backup:
+
+```
+sudo feuillet-restore-check
+sudo feuillet-restore-check /media/usb/feuillet-backups/2026-11-03T043000
+```
+
+## Alerts
+
+The collaboration server mails the administrators (`ADMIN_ACCOUNTS`, at
+their confirmed addresses, in their language) when it needs them, rather
+than waiting for them to open the administration page:
+
+- the last backup failed, or none was made for 30 hours
+  (`BACKUP_MAX_AGE_HOURS`), or its copy off the machine failed;
+- the last restore check failed, or none was made for 40 days
+  (`RESTORE_CHECK_MAX_AGE_DAYS`), once there was one;
+- the disk of the projects' files has less than 2 GB (`ALERT_MIN_FREE_GB`)
+  or 5 % (`ALERT_MIN_FREE_PERCENT`) free;
+- the TeX Live server, or LanguageTool when there is one, did not answer
+  two checks in a row.
+
+It checks every 15 minutes. A problem is told when it starts, again each day
+it lasts, and when it ends. The settings go in `/etc/feuillet/collab.env`.
+Alerts need emails (SMTP_URL and MAIL_FROM, above) and an administrator with
+a confirmed address: the administration page says how many they reach.
+
+The server cannot tell when it is down itself. The workflow
+`.github/workflows/uptime.yml` checks the site from outside each hour: the
+page, `/collab/health`, `/texlive/health`, and that the TLS certificate has
+more than 14 days left. GitHub mails its failures to whoever last changed
+its schedule (Settings > Notifications > Actions on GitHub). Another site
+sets the repository variable `FEUILLET_SITE` to its address.
+
 ## Administration
 
 As Overleaf Server's admin panel, a page for the accounts named in
@@ -401,7 +456,8 @@ the top right. It shows:
   is left on the disk;
 - the emails sent in the last 24 hours, against `MAIL_DAILY_LIMIT`;
 - the last backup, and whether it failed, is more than a day old or stays
-  on this machine;
+  on this machine; the last restore check; how many administrators the
+  alerts reach (see Alerts);
 - compiling: each TeX Live server's compiles running and waiting now, and
   since it started its compiles, those with errors, stopped at the time
   limit or refused for lack of room, how long they took and waited; and
@@ -731,7 +787,8 @@ Then what `install.sh` set up, `feuillet.example.org` being the address:
 
 ```
 sudo rm -f /etc/cron.d/feuillet-backup /usr/local/sbin/feuillet-backup \
-  /usr/local/sbin/feuillet-restore /usr/local/sbin/feuillet-compose
+  /usr/local/sbin/feuillet-restore /usr/local/sbin/feuillet-compose \
+  /etc/cron.d/feuillet-restore-check /usr/local/sbin/feuillet-restore-check
 sudo rm -rf /etc/feuillet /var/lib/feuillet /var/www/feuillet.example.org
 ```
 

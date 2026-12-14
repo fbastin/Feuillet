@@ -7,7 +7,8 @@
 // change to how one's account is signed in to or recovered (the password,
 // two-factor authentication, recovery codes, its address, Google or ORCID,
 // a Git token), so that a change its owner did not make does not go
-// unseen.
+// unseen; and to the administrators, what needs them on the server
+// (alerts.js).
 // They go through the SMTP server given by SMTP_URL (such as
 // smtps://user:password@smtp.example.org:465), from MAIL_FROM (such as
 // "Feuillet <noreply@example.org>"). Without both, Feuillet sends none and
@@ -35,6 +36,8 @@ const DAILY_LIMIT = 200;
 const PER_RECIPIENT = 10;
 const REVIEW_PER_RECIPIENT = 5;
 const SECURITY_PER_RECIPIENT = 5;
+// Alerts to an administrator (alerts.js), apart from their own emails.
+const ALERT_PER_RECIPIENT = 8;
 
 // Some of a comment in an email: as written, line breaks kept, not too long.
 const excerpt = (text, max = 600) => {
@@ -246,6 +249,38 @@ const MESSAGES = {
 							`${inviter} n'a pas accepté votre demande de ${role === 'editor' ? 'modifier' : 'relire'} le projet « ${project} ». Vous gardez l'accès que vous aviez.`,
 						].join('\n'),
 					},
+		// To the administrators (alerts.js): what needs them on the server.
+		alert: ({ name, problems, ended, link }) => ({
+			subject: problems.length
+				? `Feuillet : ${problems.length === 1 ? 'un problème' : `${problems.length} problèmes`} sur le serveur`
+				: 'Feuillet : le serveur va bien',
+			text: [
+				`Bonjour ${name},`,
+				'',
+				...(problems.length
+					? [
+							'Le serveur de Feuillet a besoin de vous :',
+							...problems.map((problem) => `- ${problem.fr}`),
+							'',
+						]
+					: []),
+				...(ended.length
+					? [
+							'Réglé depuis le dernier message :',
+							...ended.map((problem) => `- ${problem.fr}`),
+							'',
+						]
+					: []),
+				...(problems.length
+					? [
+							"Ce qui dure sera rappelé chaque jour. L'état du serveur est dans « Administration », sous votre nom, en haut à droite :",
+							link,
+							'',
+						]
+					: []),
+				'Vous recevez ce message parce que votre compte administre ce serveur (ADMIN_ACCOUNTS).',
+			].join('\n'),
+		}),
 	},
 	en: {
 		confirm: ({ name, link }) => ({
@@ -420,6 +455,37 @@ const MESSAGES = {
 							`${inviter} did not grant your request to ${role === 'editor' ? 'edit' : 'review'} the project "${project}". You keep the access you had.`,
 						].join('\n'),
 					},
+		alert: ({ name, problems, ended, link }) => ({
+			subject: problems.length
+				? `Feuillet: ${problems.length === 1 ? 'a problem' : `${problems.length} problems`} on the server`
+				: 'Feuillet: the server is fine',
+			text: [
+				`Hello ${name},`,
+				'',
+				...(problems.length
+					? [
+							"Feuillet's server needs you:",
+							...problems.map((problem) => `- ${problem.en}`),
+							'',
+						]
+					: []),
+				...(ended.length
+					? [
+							'Solved since the last message:',
+							...ended.map((problem) => `- ${problem.en}`),
+							'',
+						]
+					: []),
+				...(problems.length
+					? [
+							"What lasts is told again each day. The server's state is under « Administration », below your name, top right:",
+							link,
+							'',
+						]
+					: []),
+				'You receive this message because your account administers this server (ADMIN_ACCOUNTS).',
+			].join('\n'),
+		}),
 	},
 };
 
@@ -454,6 +520,7 @@ const createMailer = ({
 	const sentTo = new Map();
 	const reviewTo = new Map();
 	const securityTo = new Map();
+	const alertTo = new Map();
 	const startedAt = now();
 
 	const prune = (map, since) => {
@@ -471,6 +538,7 @@ const createMailer = ({
 		prune(sentTo, since);
 		prune(reviewTo, since);
 		prune(securityTo, since);
+		prune(alertTo, since);
 		const recipient = crypto
 			.createHash('sha256')
 			.update(String(to).toLowerCase())
@@ -483,7 +551,9 @@ const createMailer = ({
 			? reviewTo
 			: kind === 'security'
 				? securityTo
-				: sentTo;
+				: kind === 'alert'
+					? alertTo
+					: sentTo;
 		const toThem = perAddress.get(recipient) ?? [];
 		const ofKinds = (...kinds) =>
 			sent.filter((entry) => kinds.includes(entry.kind)).length;
@@ -500,8 +570,10 @@ const createMailer = ({
 			(kind === 'security' && ofKinds('security') >= Math.floor(limit / 4));
 		const perLimit = notice
 			? REVIEW_PER_RECIPIENT
-				: kind === 'security'
-					? SECURITY_PER_RECIPIENT
+			: kind === 'security'
+				? SECURITY_PER_RECIPIENT
+				: kind === 'alert'
+					? ALERT_PER_RECIPIENT
 					: PER_RECIPIENT;
 		if (full || toThem.length >= perLimit) {
 			const which = toThem.length >= perLimit ? 'to one address' : 'a day';
@@ -532,6 +604,8 @@ const createMailer = ({
 			how,
 			provider,
 			label,
+			problems,
+			ended,
 		},
 	) => {
 		const french = /^fr\b/i.test(String(language ?? ''));
@@ -553,6 +627,8 @@ const createMailer = ({
 			how,
 			provider,
 			label,
+			problems: Array.isArray(problems) ? problems : [],
+			ended: Array.isArray(ended) ? ended : [],
 		});
 		take(kind, to);
 		try {

@@ -1,0 +1,57 @@
+# Checks the live site from outside, each hour: what the server's own
+# alerts (server/collab/alerts.js) cannot tell, since they stop with it.
+# The page, the collaboration server and the TeX Live server must answer,
+# and the TLS certificate must have more than 14 days left (its renewal
+# failing goes unseen otherwise). A failed run is mailed by GitHub to whoever
+# last changed this schedule (Settings > Notifications > Actions).
+# The site is the repository variable FEUILLET_SITE, or Feuillet's own.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    # Not on forks, which have their own sites.
+    if: github.repository == 'fbastin/Feuillet' || vars.FEUILLET_SITE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: ${{ vars.FEUILLET_SITE || 'https://feuillet.slashbin.net' }}
+    steps:
+      - name: Check the site, its servers and its certificate
+        run: |
+          set -u
+          host=${SITE#https://}
+          host=${host%%/*}
+          check() {
+            problems=()
+            curl -fsS --max-time 20 "$SITE/" | grep -qi '<title>' ||
+              problems+=("the page does not answer")
+            for server in collab texlive; do
+              curl -fsS --max-time 20 "$SITE/$server/health" | grep -q '"status":"ok"' ||
+                problems+=("$server/health does not answer ok")
+            done
+            end=$(echo | openssl s_client -connect "$host:443" -servername "$host" 2>/dev/null |
+              openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+            if [ -z "$end" ]; then
+              problems+=("no TLS certificate read")
+            else
+              days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+              echo "TLS certificate: $days days left"
+              [ "$days" -gt 14 ] || problems+=("the TLS certificate expires in $days days")
+            fi
+          }
+          # Three tries, a minute apart: a restart is not an outage.
+          for try in 1 2 3; do
+            check
+            [ "${#problems[@]}" -eq 0 ] && { echo "$SITE is up."; exit 0; }
+            printf 'Try %s: %s\n' "$try" "${problems[*]}"
+            [ "$try" -lt 3 ] && sleep 60
+          done
+          for problem in "${problems[@]}"; do echo "::error::$problem"; done
+          exit 1

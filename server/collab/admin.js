@@ -5,7 +5,7 @@
 //
 //   GET  /admin          (token) -> {admin}: whether the account is one
 //   GET  /admin/overview (token, admin) -> {you, server, mail, backup,
-//                        compile, grammar, accounts}: compile, the TeX Live
+//                        restore, alerts, compile, grammar, accounts}: compile, the TeX Live
 //                        servers' load and what they did since they
 //                        started (server/texlive/server.js, GET /status),
 //                        {ok: false} when they do not answer; grammar,
@@ -41,7 +41,8 @@
 //
 // The backups' state comes from the files deploy/backup.sh writes in
 // BACKUP_STATUS_DIR: backup.json, the last backup made, and
-// backup-failed.json, the last that failed since.
+// backup-failed.json, the last that failed since; restore-check.json, from
+// deploy/restore-check.sh, tells whether the last backup could be restored.
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -168,6 +169,21 @@ const backupState = (dir) => {
 	};
 };
 
+// What deploy/restore-check.sh last wrote: when it restored the last backup
+// apart and checked it, and whether that worked.
+const restoreState = (dir) => {
+	if (!dir) return null;
+	const check = readStatus(path.join(dir, 'restore-check.json'));
+	const time = timeOf(check?.time);
+	if (time === null) return null;
+	return {
+		time,
+		ok: check.ok === true,
+		error: String(check.error ?? '').slice(0, 500),
+		backup: String(check.backup ?? '').slice(0, 100),
+	};
+};
+
 const createAdmin = ({
 	admins = [],
 	accounts,
@@ -182,6 +198,8 @@ const createAdmin = ({
 	// The TeX Live servers' load and LanguageTool's state, or null.
 	compileStatus = null,
 	grammarStatus = null,
+	// How many administrators the alerts reach (alerts.js), or null.
+	alertRecipients = null,
 	log,
 }) => {
 	const names = new Set(
@@ -314,6 +332,8 @@ const createAdmin = ({
 			},
 			mail: mailer ? mailer.stats() : null,
 			backup: backupState(backupStatusDir),
+			restore: restoreState(backupStatusDir),
+			alerts: alertRecipients ? { recipients: alertRecipients() } : null,
 			compile,
 			grammar,
 			// Never their ids.
@@ -484,4 +504,4 @@ const createAdmin = ({
 	return { handles, handle, enabled: names.size > 0 };
 };
 
-module.exports = { createAdmin, backupState, keyOf };
+module.exports = { createAdmin, backupState, restoreState, keyOf };
