@@ -96,6 +96,44 @@ describe('guide pages', () => {
 	});
 });
 
+describe('a film of the guide', () => {
+	it('plays its film, with its still, and both go with the page', () => {
+		const page = renderPage(
+			[
+				'# Relecture',
+				'',
+				'[![Une modification acceptée](media/relecture.jpg)](media/relecture.mp4)',
+				'',
+				'![Un tableau](media/tableau.png) et [le film](media/relecture.mp4).',
+			].join('\n'),
+			'fr',
+			'relecture.md',
+			SOURCE,
+		);
+		expect(page.body).toContain(
+			'<video class="guide-film" src="media/relecture.mp4" poster="media/relecture.jpg" aria-label="Une modification acceptée" title="Une modification acceptée" controls muted loop playsinline preload="none"></video>',
+		);
+		expect(page.body).toContain('<img src="media/tableau.png" alt="Un tableau"');
+		expect(page.body).toContain('<a href="media/relecture.mp4">le film</a>');
+		expect([...page.media].sort()).toEqual([
+			'docs/fr/media/relecture.jpg',
+			'docs/fr/media/relecture.mp4',
+			'docs/fr/media/tableau.png',
+		]);
+	});
+
+	it("serves the guide's films and stills beside its pages", () => {
+		const films = guide.pages.flatMap((page) => page.media);
+		expect(films).toContain('docs/fr/media/relecture-accepter.mp4');
+		expect(films).toContain('docs/en/media/review-accept.jpg');
+		for (const media of films) {
+			const file = guide.files.get(`guide/${media.slice('docs/'.length)}`);
+			expect(file).toBeInstanceOf(Uint8Array);
+			expect((file as Uint8Array).length).toBeGreaterThan(1000);
+		}
+	});
+});
+
 describe("Feuillet's guide", () => {
 	it('has each page in both languages, each linked to the other', () => {
 		const counts = GUIDE_LANGUAGES.map(

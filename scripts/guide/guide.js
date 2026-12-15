@@ -308,6 +308,40 @@
 		});
 	};
 
+	// The films (scripts/guideBuild.ts) play by themselves while in view,
+	// as a moving picture would, unless the system asks for less motion
+	// or the reader stopped one.
+	const films = () => {
+		const all = document.querySelectorAll('video.guide-film');
+		if (all.length === 0 || !('IntersectionObserver' in window)) return;
+		const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+		const leaving = new WeakSet();
+		const stopped = new WeakSet();
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const { target: film, isIntersecting } of entries) {
+					if (isIntersecting) {
+						if (!still.matches && !stopped.has(film)) {
+							film.play().catch(() => {});
+						}
+					} else if (!film.paused) {
+						leaving.add(film);
+						film.pause();
+					}
+				}
+			},
+			{ threshold: 0.6 },
+		);
+		for (const film of all) {
+			film.addEventListener('pause', () => {
+				if (leaving.has(film)) leaving.delete(film);
+				else stopped.add(film);
+			});
+			film.addEventListener('play', () => stopped.delete(film));
+			observer.observe(film);
+		}
+	};
+
 	if (root.hasAttribute('data-guide-choose')) {
 		choose();
 		return;
@@ -316,5 +350,6 @@
 		menu();
 		follow();
 		search();
+		films();
 	});
 })();

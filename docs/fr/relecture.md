@@ -40,6 +40,8 @@ Le texte ajouté apparaît souligné en vert, le texte retiré barré en rouge.
 
 ## Accepter ou rejeter
 
+[![Une modification acceptée, puis une autre rejetée, avec la barre qui apparaît au-dessus quand on clique dessus](media/relecture-accepter.jpg)](media/relecture-accepter.mp4)
+
 - **Dans le texte** : cliquez sur une modification. Une petite barre
   **Accepter / Rejeter** apparaît juste au-dessus, et le panneau
   **Modifications** s'ouvre sur sa carte. La barre disparaît quand vous tapez.

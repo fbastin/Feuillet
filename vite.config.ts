@@ -15,6 +15,20 @@ const appName = 'Feuillet';
 const appSourceUrl = 'https://github.com/fbastin/Feuillet';
 const appVersion = process.env.npm_package_version || '1.0.0';
 
+// What the development server says the guide's files are.
+const GUIDE_TYPES: Record<string, string> = {
+	css: 'text/css; charset=utf-8',
+	js: 'text/javascript; charset=utf-8',
+	jpg: 'image/jpeg',
+	jpeg: 'image/jpeg',
+	png: 'image/png',
+	webp: 'image/webp',
+	svg: 'image/svg+xml',
+	gif: 'image/gif',
+	mp4: 'video/mp4',
+	webm: 'video/webm',
+};
+
 export default defineConfig({
 	base: basePath,
 
@@ -129,13 +143,10 @@ export default defineConfig({
 						appSourceUrl,
 					).files.get(file);
 					if (content === undefined) return next();
+					const extension = path.extname(file).slice(1);
 					response.setHeader(
 						'Content-Type',
-						file.endsWith('.css')
-							? 'text/css; charset=utf-8'
-							: file.endsWith('.js')
-								? 'text/javascript; charset=utf-8'
-								: 'text/html; charset=utf-8',
+						GUIDE_TYPES[extension] ?? 'text/html; charset=utf-8',
 					);
 					response.end(content);
 				});

@@ -7,12 +7,16 @@
 //   guide/<fr|en>/<page>.html           each of its other pages
 //   assets/guide-<hash>.css, .js        their look, menu and search
 //   assets/guide-search-<fr|en>-<hash>.js   what the search looks through
+//   guide/<fr|en>/media/                the pictures and films of the pages
 //
 // The pages list the guide's pages, in the order of the README's contents,
 // with the sections of the one being read. Links from page to page become
 // links between the web pages, and links to the repository's other files go
 // to GitHub. Headings get the ids GitHub gives them, so that a link to a
 // section works in both places (src/guide.ts opens the guide at one).
+// A film is written as a still that links to it, [![what it shows](media/
+// x.jpg)](media/x.mp4): GitHub shows the still, the guide a player
+// (scripts/guideClips.ts films them).
 // The style and the script carry a hash of their content, as the build's
 // other files, so that publishing and offline work treat them alike.
 import { createHash } from 'node:crypto';
@@ -148,6 +152,8 @@ export interface GuidePage {
 	sections: GuideSection[];
 	ids: Set<string>;
 	links: GuideLink[];
+	/** The pictures and films it shows, from docs/<language>/media. */
+	media: string[];
 }
 
 interface Target {
@@ -156,7 +162,14 @@ interface Target {
 	/** For a page of the guide: `<language>/<file>`, and the section's id. */
 	page?: string;
 	id?: string;
+	/** For a picture or a film of the guide: its path in the repository. */
+	media?: string;
 }
+
+/** The pictures and films the guide serves, beside its pages. */
+const MEDIA =
+	/^docs\/(fr|en)\/media\/[\w.-]+\.(jpe?g|png|webp|svg|gif|mp4|webm)$/;
+const FILM = /\.(mp4|webm)$/;
 
 /** Where a link of docs/<language>/<source> goes, from its web page. */
 export function targetOf(
@@ -196,6 +209,10 @@ export function targetOf(
 	}
 	if (repoPath === 'docs/README.md') {
 		return { href: '../index.html', external: false };
+	}
+	// guide/<language> is laid out as docs/<language>.
+	if (MEDIA.test(repoPath)) {
+		return { href: `${file}${hash}`, external: false, media: repoPath };
 	}
 	// The site serves public/ at its root.
 	if (repoPath.startsWith('public/')) {
@@ -238,6 +255,7 @@ export function renderPage(
 	const ids = new Set<string>();
 	const idOf = new Map<Token, string>();
 	const links: GuideLink[] = [];
+	const media = new Set<string>();
 	const from = `${language}/${pageFileOf(source)}`;
 	const inline = new Marked({ gfm: true });
 	const plainOf = (heading: Tokens.Heading) =>
@@ -267,6 +285,20 @@ export function renderPage(
 			},
 			link(token) {
 				const target = targetOf(token.href, language, source, sourceUrl);
+				if (target.media) media.add(target.media);
+				// A film: its still, linked to it.
+				const [still] = token.tokens;
+				if (
+					target.media &&
+					FILM.test(target.media) &&
+					token.tokens.length === 1 &&
+					still.type === 'image'
+				) {
+					const poster = targetOf(still.href, language, source, sourceUrl);
+					if (poster.media) media.add(poster.media);
+					const label = escapeHtml((still as Tokens.Image).text);
+					return `<video class="guide-film" src="${escapeHtml(target.href)}" poster="${escapeHtml(poster.href)}" aria-label="${label}" title="${label}" controls muted loop playsinline preload="none"></video>`;
+				}
 				if (target.page) {
 					links.push({ from, to: target.page, id: target.id ?? '' });
 				}
@@ -276,6 +308,7 @@ export function renderPage(
 			},
 			image(token) {
 				const target = targetOf(token.href, language, source, sourceUrl);
+				if (target.media) media.add(target.media);
 				return `<img src="${escapeHtml(target.href)}" alt="${escapeHtml(token.text)}" loading="lazy">`;
 			},
 			// Markup written in the text shows as text, as GitHub's filter
@@ -331,6 +364,7 @@ export function renderPage(
 		sections,
 		ids,
 		links,
+		media: [...media],
 	};
 }
 
@@ -526,7 +560,7 @@ function searchOf(pages: GuidePage[]): [string, string, string, string][] {
 
 export interface Guide {
 	/** Its files, by path from the site's root. */
-	files: Map<string, string>;
+	files: Map<string, string | Uint8Array>;
 	pages: GuidePage[];
 }
 
@@ -536,7 +570,7 @@ export function buildGuide(
 	sourceUrl: string,
 	scriptDir: string = path.join(path.dirname(docsDir), 'scripts', 'guide'),
 ): Guide {
-	const files = new Map<string, string>();
+	const files = new Map<string, string | Uint8Array>();
 	const css = readFileSync(path.join(scriptDir, 'guide.css'), 'utf8');
 	const js = readFileSync(path.join(scriptDir, 'guide.js'), 'utf8');
 	const shared = {
@@ -561,6 +595,13 @@ export function buildGuide(
 				`${GUIDE_DIR}/${language}/${page.file}`,
 				pageHtml(pages, page, assets, sourceUrl),
 			);
+			for (const media of page.media) {
+				const relative = media.slice('docs/'.length);
+				files.set(
+					`${GUIDE_DIR}/${relative}`,
+					readFileSync(path.join(docsDir, relative)),
+				);
+			}
 		}
 		all.push(...pages);
 	}

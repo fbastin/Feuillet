@@ -41,6 +41,8 @@ describe('offline build', () => {
 		expect(isPrecached('guide/fr/collaborer.html')).toBe(true);
 		expect(isPrecached('assets/guide-search-fr-1a2b3c4d.js')).toBe(true);
 		expect(isPrecached('guide/fr/notes.txt')).toBe(false);
+		expect(isPrecached('guide/fr/media/relecture-accepter.jpg')).toBe(true);
+		expect(isPrecached('guide/fr/media/relecture-accepter.mp4')).toBe(false);
 		expect(isPrecached('assets/math-fonts/KaTeX_Main-Regular.woff2')).toBe(
 			true,
 		);

@@ -460,6 +460,16 @@ h4:hover > .guide-anchor,
 	vertical-align: middle;
 }
 
+.guide-text .guide-film {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 1rem 0;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--bg-soft);
+}
+
 .guide-text hr {
 	border: 0;
 	border-top: 1px solid var(--border);

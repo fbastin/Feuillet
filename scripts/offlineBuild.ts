@@ -30,9 +30,9 @@ export function isPrecached(file: string): boolean {
 		if (file === 'sw.js' || file.startsWith('userdata.local')) return false;
 		return file === 'index.html' || /\.(json|svg|ico|png|sty)$/.test(file);
 	}
-	// The guide's pages (scripts/guideBuild.ts); their style, script and
-	// search are in assets/.
-	if (parts[0] === 'guide') return file.endsWith('.html');
+	// The guide's pages (scripts/guideBuild.ts), and the stills of its
+	// films, not the films; their style, script and search are in assets/.
+	if (parts[0] === 'guide') return /\.(html|jpg)$/.test(file);
 	if (parts[0] !== 'assets') return false;
 	if (parts.length === 3) {
 		return parts[1] === 'images' || parts[1] === 'math-fonts';

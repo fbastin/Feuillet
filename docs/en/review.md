@@ -37,6 +37,8 @@ Added text shows underlined in green, removed text struck through in red.
 
 ## Accepting or rejecting
 
+[![A change accepted, then another rejected, with the bar that shows above a change when you click it](media/review-accept.jpg)](media/review-accept.mp4)
+
 - **In the text**: click a change. A small **Accept / Reject** bar appears
   just above it, and the **Changes** panel opens at its card. The bar goes
   away when you type.
