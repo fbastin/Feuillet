@@ -1,4 +1,12 @@
 // src/types/editorTabs.ts
+import type { CitationFormat } from '../utils/citationFormats';
+
+/** A citation to write where a document's cursor is, once it shows. */
+export interface PendingCite {
+	key: string;
+	format: CitationFormat;
+}
+
 export interface EditorTab {
 	id: string;
 	title: string;
@@ -27,7 +35,8 @@ export interface EditorTabsContextType {
 	closeTabsToLeft: (currentTabId: string) => void;
 	closeTabsToRight: (currentTabId: string) => void;
 	closeTab: (tabId: string) => void;
-	switchToTab: (tabId: string) => void;
+	/** With `cite`, the citation is written where the tab's cursor was. */
+	switchToTab: (tabId: string, cite?: PendingCite) => void;
 	updateTabState: (
 		tabId: string,
 		editorState: EditorTab['editorState'],

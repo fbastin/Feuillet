@@ -2914,5 +2914,7 @@
   "Zoom Level": "缩放级别",
   "Zoom Out": "缩小",
   "Zotero": "Zotero",
-  "Zotero Integration:": "Zotero 集成："
+  "Zotero Integration:": "Zotero 集成：",
+  "Cite": "引用",
+  "Cite this entry in {file}, where its cursor was": "在 {{file}} 中光标所在处引用此条目"
 }

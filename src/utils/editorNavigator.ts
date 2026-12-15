@@ -1,4 +1,6 @@
 // src/utils/editorNavigator.ts
+import type { PendingCite } from '../types/editorTabs';
+
 export type EditorTarget =
 	| { kind: 'file'; fileId: string }
 	| { kind: 'document'; documentId: string };
@@ -8,6 +10,8 @@ interface GotoOptions {
 	position?: number;
 	column?: number;
 	tabId?: string;
+	/** A citation to write at `position`. */
+	cite?: PendingCite;
 }
 
 function dispatchGoto(target: EditorTarget | null, opts: GotoOptions): void {
@@ -67,6 +71,22 @@ export function gotoEditor(
 	};
 
 	document.addEventListener('editor-ready', handler);
+}
+
+/** « Cite » in a .bib's entries: the tab shows, and its document cites. */
+export const CITE_IN_TAB_EVENT = 'editor-cite-in-tab';
+
+export interface CiteInTabDetail {
+	tabId: string;
+	cite: PendingCite;
+}
+
+export function citeInTab(tabId: string, cite: PendingCite): void {
+	document.dispatchEvent(
+		new CustomEvent<CiteInTabDetail>(CITE_IN_TAB_EVENT, {
+			detail: { tabId, cite },
+		}),
+	);
 }
 
 export function clickWhenReady(

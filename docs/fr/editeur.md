@@ -58,7 +58,14 @@ titre, de leur année ou de leur revue, dans n'importe quel ordre et sans
 `Schr{\"o}dinger`. **Entrée** remplace les mots par la clé choisie; après
 une virgule, on cherche la référence suivante.
 
-[![Deux références citées depuis \cite{…} par des mots de leurs fiches, puis les fiches du .bib, qui les comptent dans la colonne Citations](media/citer.jpg)](media/citer.mp4)
+Depuis les [fiches](#les-fiches-bibtex) d'un `.bib`, **Citer** écrit la
+citation de l'entrée choisie dans le dernier document affiché, là où était
+son curseur, et y revient : `~\cite{clé}` après un mot, avec la commande que
+le document emploie le plus (`\citep`, `\parencite`…); dans une citation ou
+juste après, la clé s'y ajoute (`\cite{a,b}`). En Typst, c'est `@clé`; en
+Markdown, `[@clé]`. Avec le suivi des modifications, c'est une suggestion.
+
+[![Une référence citée depuis \cite{…} par des mots de sa fiche, puis une autre depuis les fiches du .bib, avec Citer](media/citer.jpg)](media/citer.mp4)
 
 ## Les fiches BibTeX
 
@@ -76,7 +83,8 @@ choisit pour le fichier. En biblatex, `journal` vaut `journaltitle`,
 lit. Chaque changement (une valeur, un champ ajouté ou retiré, la clé, le
 type, une entrée nouvelle ou supprimée) se fait dans le texte à sa place,
 comme s'il était tapé : le reste du fichier reste tel qu'il était écrit, les
-collaborateurs le voient aussitôt, et **Texte** le montre; **Dans le texte**
+collaborateurs le voient aussitôt, et **Texte** le montre; **Citer** la cite
+dans le dernier document affiché ([Citer](#citer)); **Dans le texte**
 mène à l'entrée dans le texte et, en sens inverse, les fiches s'ouvrent sur
 celle où était le curseur. Une entrée à laquelle manque un champ obligatoire,
 dont la clé est celle d'une autre, ou qui ne se lit pas jusqu'au bout est

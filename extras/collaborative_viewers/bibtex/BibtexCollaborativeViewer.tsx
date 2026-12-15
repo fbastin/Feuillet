@@ -4,7 +4,14 @@ import { Trans } from 'react-i18next';
 import { tidy } from 'bib-editor';
 import { EditorView } from '@codemirror/view';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 import type { Awareness } from 'y-protocols/awareness';
 
 import {
@@ -21,6 +28,7 @@ import { usePluginFileInfo } from '@/hooks/usePluginFileInfo';
 import { useSettings } from '@/hooks/useSettings';
 import { useProperties } from '@/hooks/useProperties';
 import { BibliographyProvider } from '@/contexts/BibliographyContext';
+import { EditorTabsContext } from '@/contexts/EditorTabsContext';
 import { useEditorView } from '@/hooks/editor/useEditorView';
 import { useCollab } from '@/hooks/useCollab';
 import BibliographyToggleButton from '@/components/bibliography/BibliographyToggleButton';
@@ -32,6 +40,8 @@ import { bibliographyImportService } from '@/services/BibliographyImportService'
 import { formatFileSize } from '@/utils/fileUtils';
 import { detectFileType } from '@/utils/fileUtils';
 import { computeReplacementChange } from '@/utils/textDiffUtils';
+import { citationFormatOf } from '@/utils/citationFormats';
+import { citeInTab } from '@/utils/editorNavigator';
 import { BibtexParser, type BibtexEntry } from '@/utils/bibtexParser';
 import {
 	appendEntryChanges,
@@ -538,6 +548,27 @@ const BibtexCollaborativeViewer: React.FC<CollaborativeViewerProps> = ({
 		}
 		setCurrentView(next);
 	};
+
+	// « Cite » writes in the document shown last, where its cursor was.
+	const editorTabs = useContext(EditorTabsContext);
+	const citeIn = useMemo(() => {
+		if (!editorTabs || readOnlyProject) return null;
+		const [tab] = editorTabs.tabs
+			.filter(
+				(other) =>
+					other.id !== editorTabs.activeTabId &&
+					other.editorState.cursorPosition !== undefined &&
+					citationFormatOf(other.filePath ?? other.title),
+			)
+			.sort((a, b) => b.lastAccessed - a.lastAccessed);
+		const path = tab && (tab.filePath ?? tab.title);
+		const format = path && citationFormatOf(path);
+		if (!path || !format) return null;
+		return {
+			file: path.replace(/^\//, ''),
+			onCite: (key: string) => citeInTab(tab.id, { key, format }),
+		};
+	}, [editorTabs, readOnlyProject]);
 
 	/** The text view, the entry selected in it. */
 	const showInText = (from: number, to: number) => {
@@ -1087,6 +1118,7 @@ const BibtexCollaborativeViewer: React.FC<CollaborativeViewerProps> = ({
 											onDialectChange={handleDialectChange}
 											onEdit={handleEntriesEdit}
 											onShowInText={showInText}
+											citeIn={citeIn}
 											cursor={handover}
 											citations={citations}
 											onRenameCitations={readOnly ? undefined : renameCitations}

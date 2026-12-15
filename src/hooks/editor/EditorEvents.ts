@@ -11,7 +11,9 @@ import {
 	resolveAllReviews,
 } from '../../extensions/codemirror/ReviewExtension';
 import { skipTagProtection } from '../../extensions/codemirror/annotations/tagProtection';
+import type { PendingCite } from '../../types/editorTabs';
 import { locateAnnotationTags } from '../../utils/annotationTagUtils';
+import { citeInsertion } from '../../utils/citeInsertion';
 
 const moduleLog = createNamedLogger('EditorEvents');
 
@@ -282,6 +284,7 @@ export const registerEditorEventHandlers = (
 			fileId?: string;
 			documentId?: string;
 			tabId?: string;
+			cite?: PendingCite;
 		}>;
 
 		if (!viewRef.current) return;
@@ -292,6 +295,7 @@ export const registerEditorEventHandlers = (
 				fileId,
 				documentId: eventDocId,
 				tabId,
+				cite,
 			} = customEvent.detail;
 			const view = viewRef.current;
 			const doc = view.state.doc;
@@ -318,6 +322,23 @@ export const registerEditorEventHandlers = (
 						CMEditorView.scrollIntoView(validPosition, { y: 'center' }),
 					],
 				});
+
+				// « Cite » in a .bib's entries: written as if typed, so that
+				// tracked changes suggest it.
+				if (cite && !isViewOnly) {
+					const { from, to, insert, caret } = citeInsertion(
+						doc.toString(),
+						validPosition,
+						cite.key,
+						cite.format,
+					);
+					view.dispatch({
+						...(insert ? { changes: { from, to, insert } } : {}),
+						selection: { anchor: caret },
+						userEvent: 'input.cite',
+						scrollIntoView: true,
+					});
+				}
 
 				view.focus();
 			}

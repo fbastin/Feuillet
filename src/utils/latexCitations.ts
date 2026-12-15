@@ -18,6 +18,8 @@ export interface Citation {
 	/** Where the key is written, inside the braces. */
 	from: number;
 	to: number;
+	/** The command that cites it, without its backslash: citep, parencite. */
+	command?: string;
 	/** In a % comment. */
 	commented: boolean;
 }
@@ -131,7 +133,12 @@ export function scanCitations(source: string): CitationScan {
 	};
 
 	/** The keys between the braces of a group, at `from`…`to`. */
-	const readKeys = (from: number, to: number, commented: boolean) => {
+	const readKeys = (
+		from: number,
+		to: number,
+		commented: boolean,
+		command?: string,
+	) => {
 		let depth = 0;
 		let start = from + 1;
 		const pieces: Array<[number, number]> = [];
@@ -159,6 +166,7 @@ export function scanCitations(source: string): CitationScan {
 				from: keyFrom,
 				to: keyFrom + key.length,
 				commented,
+				...(command ? { command } : {}),
 			});
 		}
 	};
@@ -213,7 +221,7 @@ export function scanCitations(source: string): CitationScan {
 			if (text[open] !== '{') break;
 			const end = groupEnd(open, limit);
 			if (end < 0) break;
-			readKeys(open, end, commented);
+			readKeys(open, end, commented, name);
 			found = true;
 			position = end;
 			if (!multiple) break;

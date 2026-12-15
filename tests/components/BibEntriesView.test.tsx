@@ -73,6 +73,45 @@ describe('BibEntriesView', () => {
 		expect(onEdit).not.toHaveBeenCalled();
 	});
 
+	it('cites the entry in the document shown last, when there is one', () => {
+		const onCite = jest.fn();
+		const { rerender } = render(
+			<BibEntriesView
+				text={TEXT}
+				active
+				readOnly
+				chosenDialect={null}
+				latexDialect={null}
+				onDialectChange={jest.fn()}
+				onEdit={jest.fn()}
+				onShowInText={jest.fn()}
+				citeIn={{ file: 'chapitres/intro.tex', onCite }}
+			/>,
+		);
+		// Reviewers too: in the document, it is a suggestion.
+		const cite = screen.getByRole('button', { name: 'Cite' });
+		expect(cite).toHaveAttribute(
+			'title',
+			'Cite this entry in chapitres/intro.tex, where its cursor was',
+		);
+		fireEvent.click(cite);
+		expect(onCite).toHaveBeenCalledWith('ein05');
+		rerender(
+			<BibEntriesView
+				text={TEXT}
+				active
+				readOnly
+				chosenDialect={null}
+				latexDialect={null}
+				onDialectChange={jest.fn()}
+				onEdit={jest.fn()}
+				onShowInText={jest.fn()}
+				citeIn={null}
+			/>,
+		);
+		expect(screen.queryByRole('button', { name: 'Cite' })).not.toBeInTheDocument();
+	});
+
 	describe('with the project’s LaTeX files', () => {
 		const BIB = `${TEXT}
 @book{Knuth84,

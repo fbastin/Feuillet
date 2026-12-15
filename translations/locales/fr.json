@@ -4877,5 +4877,7 @@
   "Checked every 15 minutes: a backup, restore check or refresh of the images that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering, a new year of TeX Live. Told when it starts, again while it lasts, and when it ends.": "Vérifié toutes les 15 minutes : une sauvegarde, une vérification de restauration ou une mise à jour des images ratée ou en retard, moins de 2 Go ou 5 % de libre sur le disque, le serveur TeX Live ou LanguageTool qui ne répond pas, une nouvelle année de TeX Live. Signalé quand cela commence, rappelé tant que cela dure, et quand c'est réglé.",
   "Guide": "Guide",
   "Help in the guide": "Aide dans le guide",
-  "More in the guide": "En savoir plus dans le guide"
+  "More in the guide": "En savoir plus dans le guide",
+  "Cite": "Citer",
+  "Cite this entry in {file}, where its cursor was": "Citer cette entrée dans {{file}}, là où était son curseur"
 }

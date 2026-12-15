@@ -2797,5 +2797,7 @@
   "Zoom Level": "Zoomstufe",
   "Zoom Out": "Verkleinern",
   "Zotero": "Zotero",
-  "Zotero Integration:": "Zotero-Integration:"
+  "Zotero Integration:": "Zotero-Integration:",
+  "Cite": "Zitieren",
+  "Cite this entry in {file}, where its cursor was": "Diesen Eintrag in {{file}} zitieren, an der Stelle des Cursors"
 }

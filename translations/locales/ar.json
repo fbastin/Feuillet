@@ -3029,5 +3029,7 @@
   "Zoom Level": "مستوى التكبير",
   "Zoom Out": "تصغير",
   "Zotero": "Zotero",
-  "Zotero Integration:": "تكامل Zotero:"
+  "Zotero Integration:": "تكامل Zotero:",
+  "Cite": "استشهد",
+  "Cite this entry in {file}, where its cursor was": "استشهد بهذا المدخل في {{file}} حيث كان المؤشر"
 }

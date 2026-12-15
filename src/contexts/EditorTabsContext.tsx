@@ -10,7 +10,11 @@ import {
 } from 'react';
 
 import { useProperties } from '../hooks/useProperties';
-import type { EditorTab, EditorTabsContextType } from '../types/editorTabs';
+import type {
+	EditorTab,
+	EditorTabsContextType,
+	PendingCite,
+} from '../types/editorTabs';
 import { type EditorTarget, gotoEditor } from '../utils/editorNavigator';
 import { withMovedTabs } from '../utils/editorTabUtils';
 import { FILE_MOVED_EVENT, type FileMovedDetail } from '../utils/fileEvents';
@@ -38,9 +42,11 @@ export const EditorTabsProvider: React.FC<EditorTabsProviderProps> = ({
 	const [activeTabId, setActiveTabId] = useState<string | null>(null);
 	const [propertiesLoaded, setPropertiesLoaded] = useState(false);
 	const propertiesRegistered = useRef(false);
-	const pendingGotoRef = useRef<{ tabId: string; position: number } | null>(
-		null,
-	);
+	const pendingGotoRef = useRef<{
+		tabId: string;
+		position: number;
+		cite?: PendingCite;
+	} | null>(null);
 	const lastActiveTabIdRef = useRef<string | null>(null);
 
 	const getCurrentProjectId = useCallback(() => {
@@ -271,17 +277,30 @@ export const EditorTabsProvider: React.FC<EditorTabsProviderProps> = ({
 	);
 
 	const switchToTab = useCallback(
-		(tabId: string) => {
+		(tabId: string, cite?: PendingCite) => {
 			const tab = tabs.find((t) => t.id === tabId);
 			if (!tab) return;
 
 			setActiveTabId(tabId);
+			// The tab last shown is the one a citation from the .bib goes to.
+			setTabs((prevTabs) =>
+				prevTabs.map((other) =>
+					other.id === tabId ? { ...other, lastAccessed: Date.now() } : other,
+				),
+			);
 
-			if (tab.editorState.cursorPosition) {
-				pendingGotoRef.current = {
-					tabId: tabId,
-					position: tab.editorState.cursorPosition,
-				};
+			const position = tab.editorState.cursorPosition;
+			if (position !== undefined && (position > 0 || cite)) {
+				const pending = { tabId, position, cite };
+				pendingGotoRef.current = pending;
+				// A document that never shows does not cite later, by surprise.
+				if (cite) {
+					setTimeout(() => {
+						if (pendingGotoRef.current === pending) {
+							pendingGotoRef.current = { tabId, position };
+						}
+					}, 15_000);
+				}
 			}
 		},
 		[tabs],
@@ -310,7 +329,11 @@ export const EditorTabsProvider: React.FC<EditorTabsProviderProps> = ({
 					? { kind: 'document', documentId: tab.documentId }
 					: { kind: 'file', fileId: tab.fileId! };
 
-				gotoEditor(target, { position: pendingGoto.position, tabId: tab.id });
+				gotoEditor(target, {
+					position: pendingGoto.position,
+					tabId: tab.id,
+					cite: pendingGoto.cite,
+				});
 				pendingGotoRef.current = null;
 			}
 		};
@@ -332,6 +355,8 @@ export const EditorTabsProvider: React.FC<EditorTabsProviderProps> = ({
 
 		const activeTab = tabs.find((t) => t.id === activeTabId);
 		if (!activeTab || !activeTab.editorState.cursorPosition) return;
+		// switchToTab's, which may cite, is already there.
+		if (pendingGotoRef.current?.tabId === activeTabId) return;
 
 		pendingGotoRef.current = {
 			tabId: activeTabId,

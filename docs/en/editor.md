@@ -54,7 +54,14 @@ and whatever the accents: `\cite{einstein 1905`, or `\cite{schrodinger` for
 `Schr{\"o}dinger`. **Enter** replaces the words with the chosen key; after a
 comma, you search for the next reference.
 
-[![Two references cited from \cite{…} by words of their entries, then the entries of the .bib, which count them in the Citations column](media/cite.jpg)](media/cite.mp4)
+From a `.bib`'s [entries](#bibtex-entries), **Cite** writes the chosen
+entry's citation in the document shown last, where its cursor was, and goes
+back to it: `~\cite{key}` after a word, with the command the document uses
+most (`\citep`, `\parencite`…); in a citation or just after one, the key
+joins it (`\cite{a,b}`). In Typst it is `@key`; in Markdown, `[@key]`. With
+track changes on, it is a suggestion.
+
+[![A reference cited from \cite{…} by words of its entry, then another from the entries of the .bib, with Cite](media/cite.jpg)](media/cite.mp4)
 
 ## BibTeX entries
 
@@ -71,7 +78,8 @@ for the file. In biblatex, `journal` stands for `journaltitle`, `address` for
 (a value, a field added or removed, the key, the type, a new or deleted
 entry) is made in the text where it belongs, as if typed: the rest of the
 file stays as it was written, collaborators see it at once, and **Text**
-shows it; **In the text** goes to the entry there, and the other way, the
+shows it; **Cite** cites it in the document shown last ([Citing](#citing));
+**In the text** goes to the entry there, and the other way, the
 entries open on the one the cursor was in. An entry missing a required
 field, with a key another one has, or that cannot be read to its end is
 marked in the list; viewers and reviewers only read.

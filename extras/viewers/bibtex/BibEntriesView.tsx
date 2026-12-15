@@ -22,6 +22,7 @@ import {
 	FileTextIcon,
 	PlusIcon,
 	SearchIcon,
+	ToolbarCitationIcon,
 	TrashIcon,
 } from '@/components/common/Icons';
 import { BIBTEX_FIELD_DOCS } from '@/extensions/codemirror/languageDocs/bibtexDocsData';
@@ -78,6 +79,8 @@ interface BibEntriesViewProps {
 	/** Makes an edit; throws a BibEditError when it is refused. */
 	onEdit: (edit: BibEdit) => void;
 	onShowInText: (from: number, to: number) => void;
+	/** Where « Cite » writes the entry's citation: the document shown last. */
+	citeIn?: { file: string; onCite: (key: string) => void } | null;
 	/** Where the text editor's cursor was, to open on the entry there. */
 	cursor?: { at: number } | null;
 	/** What the project's documents cite, once read. */
@@ -495,6 +498,7 @@ export const BibEntriesView: React.FC<BibEntriesViewProps> = ({
 	onDialectChange,
 	onEdit: onEditText,
 	onShowInText,
+	citeIn,
 	cursor,
 	citations,
 	onRenameCitations,
@@ -1186,6 +1190,20 @@ export const BibEntriesView: React.FC<BibEntriesViewProps> = ({
 						/>
 					</label>
 					<div className='bib-detail-actions'>
+						{citeIn && (
+							<button
+								type='button'
+								className='button'
+								disabled={!entry.key}
+								onClick={() => citeIn.onCite(entry.key)}
+								title={t('Cite this entry in {file}, where its cursor was', {
+									file: citeIn.file,
+								})}
+							>
+								<ToolbarCitationIcon />
+								{t('Cite')}
+							</button>
+						)}
 						<button
 							type='button'
 							className='button'

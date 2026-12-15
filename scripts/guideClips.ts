@@ -55,6 +55,7 @@ const WORDS = {
 		collapse: 'Replier',
 		accept: 'Accepter',
 		reject: 'Rejeter',
+		cite: 'Citer',
 	},
 	en: {
 		locale: 'en-US',
@@ -68,6 +69,7 @@ const WORDS = {
 		collapse: 'Collapse',
 		accept: 'Accept',
 		reject: 'Reject',
+		cite: 'Cite',
 	},
 } satisfies Record<Language, Record<string, string>>;
 type Words = (typeof WORDS)[Language];
@@ -196,7 +198,7 @@ ${CITE_TEXT[language].sentence}
 `,
 		files: { 'refs.bib': REFERENCES },
 		prepare: (page, language) => caretAfter(page, CITE_TEXT[language].before),
-		async play(film) {
+		async play(film, words) {
 			const { page } = film;
 			const list = page.locator('.cm-tooltip-autocomplete');
 			const type = (text: string) => page.keyboard.type(text, { delay: 80 });
@@ -209,27 +211,31 @@ ${CITE_TEXT[language].sentence}
 			film.still();
 			await film.pause(700);
 			await page.keyboard.press('Enter');
-			await film.pause(900);
-			// After a comma, the next one; the accents do not matter.
-			await type(',schrodinger');
-			await list.waitFor();
-			await film.pause(1300);
-			await page.keyboard.press('Enter');
-			await film.pause(1200);
-			// The entries, cited.
+			await film.pause(1100);
+			// The entries of the .bib, searched without the accents.
 			await film.moveTo(
 				page.locator('.editor-tabs .tab-title', { hasText: 'refs.bib' }),
 			);
 			await film.click();
-			await film.pause(1600);
+			await film.pause(1200);
+			await film.moveTo(page.locator('.bib-search input'));
+			await film.click();
+			await type('schrodinger');
+			await film.pause(700);
 			await film.moveTo(
 				page
 					.locator('.bib-entry-table tr', { hasText: 'schrodinger1935' })
 					.locator('td')
-					.last(),
+					.nth(2),
 			);
 			await film.click();
-			await film.pause(2400);
+			await film.pause(900);
+			// Cited where the cursor was: in the same \cite.
+			await film.moveTo(
+				page.locator('.bib-detail-actions button', { hasText: words.cite }),
+			);
+			await film.click();
+			await film.pause(2600);
 		},
 	},
 	// docs/<language>/relecture.md, review.md: « Accepter ou rejeter ».

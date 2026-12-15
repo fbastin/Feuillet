@@ -10,6 +10,10 @@ import { useWheelScroll } from '../../hooks/useWheelScroll';
 import { pluginRegistry } from '../../plugins/PluginRegistry';
 import type { EditorTab } from '../../types/editorTabs';
 import {
+	CITE_IN_TAB_EVENT,
+	type CiteInTabDetail,
+} from '../../utils/editorNavigator';
+import {
 	CloseIcon,
 	FileTextIcon,
 	FileIcon,
@@ -156,6 +160,17 @@ const EditorTabs: React.FC<EditorTabsProps> = ({ onTabSwitch }) => {
 		},
 		[switchToTab, onTabSwitch],
 	);
+
+	// « Cite » in a .bib's entries: as a click on the tab, then the citation.
+	useEffect(() => {
+		const onCite = (event: Event) => {
+			const { tabId, cite } = (event as CustomEvent<CiteInTabDetail>).detail;
+			switchToTab(tabId, cite);
+			onTabSwitch?.(tabId);
+		};
+		document.addEventListener(CITE_IN_TAB_EVENT, onCite);
+		return () => document.removeEventListener(CITE_IN_TAB_EVENT, onCite);
+	}, [switchToTab, onTabSwitch]);
 
 	const handleCloseClick = useCallback(
 		(e: React.MouseEvent, tabId: string) => {
