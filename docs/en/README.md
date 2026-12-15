@@ -58,8 +58,8 @@ on GitHub in the `docs` folder.
 ## What comes from TeXlyre
 
 These features are described in
-[TeXlyre's documentation](https://texlyre.org/docs/intro): Typst, language
-servers (LSP), the bibliography with Zotero and OpenAlex, draw.io and TikZ
+[TeXlyre's documentation](https://texlyre.org/docs/intro): Typst, the
+bibliography with Zotero and OpenAlex, draw.io and TikZ
 diagrams, the MathLive formula editor, themes and editing keybindings (Vim,
 Emacs).
 

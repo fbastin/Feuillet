@@ -4,24 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 
 import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
-import { SharedToolsProvider } from '../../contexts/SharedToolsContext';
 import { useCollab } from '../../hooks/useCollab';
 import { useFileSync } from '../../hooks/useFileSync';
 import { useOffline } from '../../hooks/useOffline';
-import { useSharedTools } from '../../hooks/useSharedTools';
 import { collabService } from '../../services/CollabService';
 import {
 	ChevronDownIcon,
 	FileIcon,
 	OfflineIcon,
-	ShareIcon,
 	SyncIcon,
 	UsersIcon,
 } from '../common/Icons';
 import PositionedDropdown from '../common/PositionedDropdown';
 import CollabModal from './CollabModal';
 import FileSyncModal from './FileSyncModal';
-import SharedToolsModal from './SharedToolsModal';
 
 const moduleLog = createNamedLogger('CollabStatusIndicator');
 
@@ -38,11 +34,9 @@ const CollabStatusIndicatorContent: React.FC<CollabStatusIndicatorProps> = ({
 	const { isOfflineMode, isCollabOfflineMode } = useOffline();
 	const { isEnabled: isFileSyncEnabled, isSyncing: isFileSyncing } =
 		useFileSync();
-	const sharedTools = useSharedTools();
 	const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 	const [showCollabModal, setShowCollabModal] = useState(false);
 	const [showFileSyncModal, setShowFileSyncModal] = useState(false);
-	const [showSharedToolsModal, setShowSharedToolsModal] = useState(false);
 	const [isSyncing, setIsSyncing] = useState(false);
 	const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -203,24 +197,6 @@ const CollabStatusIndicatorContent: React.FC<CollabStatusIndicatorProps> = ({
 						<FileIcon />
 						{t('Files')}
 					</div>
-
-					<div
-						className='ui-menu-item'
-						data-density='compact'
-						onClick={() => {
-							setShowSharedToolsModal(true);
-							setIsDropdownOpen(false);
-						}}
-					>
-						<span className='ui-menu-indicator' />
-						<ShareIcon />
-						{t('Tools')}
-						{sharedTools.pendingCount > 0 && (
-							<span className='ui-menu-meta'>
-								{sharedTools.pendingCount} {t('new')}
-							</span>
-						)}
-					</div>
 				</PositionedDropdown>
 			</div>
 
@@ -237,25 +213,12 @@ const CollabStatusIndicatorContent: React.FC<CollabStatusIndicatorProps> = ({
 				isOpen={showFileSyncModal}
 				onClose={() => setShowFileSyncModal(false)}
 			/>
-
-			<SharedToolsModal
-				isOpen={showSharedToolsModal}
-				onClose={() => setShowSharedToolsModal(false)}
-				offers={sharedTools.offers}
-				sharedByMe={sharedTools.sharedByMe}
-				projectShareEnabled={sharedTools.projectShareEnabled}
-				onProjectShareChange={sharedTools.setProjectShareEnabled}
-				onAccept={sharedTools.accept}
-				onIgnore={sharedTools.ignore}
-			/>
 		</>
 	);
 };
 
 const CollabStatusIndicator: React.FC<CollabStatusIndicatorProps> = (props) => (
-	<SharedToolsProvider docUrl={props.docUrl}>
-		<CollabStatusIndicatorContent {...props} />
-	</SharedToolsProvider>
+	<CollabStatusIndicatorContent {...props} />
 );
 
 export default CollabStatusIndicator;

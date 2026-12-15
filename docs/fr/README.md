@@ -62,7 +62,7 @@ votre serveur, et sur GitHub dans le dossier `docs`.
 
 Ces fonctions sont décrites dans la
 [documentation de TeXlyre](https://texlyre.org/docs/intro), en anglais :
-Typst, serveurs de langage (LSP), bibliographie avec Zotero et OpenAlex,
+Typst, bibliographie avec Zotero et OpenAlex,
 diagrammes draw.io et TikZ, éditeur de formules MathLive, thèmes et
 raccourcis d'édition (Vim, Emacs).
 

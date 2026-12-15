@@ -58,7 +58,6 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ChelysProvider } from './contexts/ChelysContext';
 import { EditorProvider } from './contexts/EditorContext';
 import { LSPConfigProvider } from './contexts/LSPConfigContext';
-import { SharedToolPreferencesProvider } from './contexts/SharedToolPreferencesContext';
 import { TypesetterConfigProvider } from './contexts/TypesetterConfigContext';
 import { typesetterRegistryService } from './services/TypesetterRegistryService';
 import { FileSystemBackupProvider } from './contexts/DiskBackupContext';
@@ -139,11 +138,9 @@ function App() {
 												<FileSystemBackupProvider>
 													<LSPConfigProvider>
 														<TypesetterConfigProvider>
-															<SharedToolPreferencesProvider>
-																<EditorProvider>
-																	<AppContent />
-																</EditorProvider>
-															</SharedToolPreferencesProvider>
+															<EditorProvider>
+																<AppContent />
+															</EditorProvider>
 														</TypesetterConfigProvider>
 													</LSPConfigProvider>
 												</FileSystemBackupProvider>
