@@ -23,7 +23,7 @@ La page d'un projet a trois parties :
 
 ## Le mode visuel et les tableaux
 
-En mode visuel, comme dans l'éditeur de tableaux d'Overleaf, un clic dans un
+En mode visuel, un clic dans un
 tableau sélectionne une cellule et montre sa barre d'outils : lignes,
 colonnes, alignement, bordures, fusion et légende. Un double clic édite la
 cellule. **Maj** avec un clic ou les flèches sélectionne plusieurs cellules
@@ -43,15 +43,14 @@ ce qui y renvoie : une figure pour une image, `\input` pour un fichier
 
 Le bouton **Figure** de la barre de l'éditeur prend l'image parmi les
 fichiers du projet, depuis l'ordinateur, depuis un autre projet ou depuis
-une URL, comme sur Overleaf; les deux dernières gardent leur source, pour
+une URL; les deux dernières gardent leur source, pour
 être rafraîchies comme les autres fichiers importés. Le curseur au début
 d'une ligne (sur `\end{document}`, par exemple), la figure se place avant
 elle.
 
 ## Citer
 
-Dans `\cite{…}` (et `\citep`, `\parencite`…), comme la recherche avancée de
-références d'Overleaf, l'éditeur propose les entrées des fichiers `.bib` du
+Dans `\cite{…}` (et `\citep`, `\parencite`…), l'éditeur propose les entrées des fichiers `.bib` du
 projet d'après n'importe quels mots de leur clé, de leurs auteurs, de leur
 titre, de leur année ou de leur revue, dans n'importe quel ordre et sans
 égard aux accents : `\cite{einstein 1905`, ou `\cite{schrodinger` pour
@@ -160,7 +159,7 @@ et un seul « annuler » dans **Texte** les défait.
 ## Paquets, commandes et options proposés
 
 Dans `\usepackage{…}`, `\documentclass{…}`, `\bibliographystyle{…}` et les
-thèmes de Beamer (`\usetheme{…}`…), l'éditeur propose, comme Overleaf, tous
+thèmes de Beamer (`\usetheme{…}`…), l'éditeur propose tous
 les paquets, classes, styles BibTeX et thèmes de TeX Live, et d'abord ceux du
 projet (ses fichiers `.sty`, `.cls` et `.bst`). À côté du nom paraît le paquet
 de TeX Live qui le fournit, s'il s'appelle autrement (`tikz` vient de `pgf`),
@@ -209,7 +208,7 @@ dictionnaire**; le compte les emporte sur vos autres appareils.
 
 ## La grammaire et le style
 
-Comme le fait Writefull sur Overleaf, la grammaire et le style sont aussi
+La grammaire et le style sont aussi
 vérifiés, avec LanguageTool sur le serveur de Feuillet, dans les mêmes
 langues : les fautes sont soulignées en bleu (l'orthographe reste en rouge).
 Le survol d'une faute montre l'explication et les corrections, à choisir d'un
@@ -221,7 +220,7 @@ coupe dans **Paramètres**, **Vérification grammaticale et stylistique**.
 
 ## Écrire à plusieurs endroits
 
-Comme sur Overleaf, on peut écrire à plusieurs endroits à la fois.
+On peut écrire à plusieurs endroits à la fois.
 **Ctrl+Alt+→** (**Cmd+Alt+→** sur Mac) sélectionne le mot sous le curseur,
 puis, à chaque nouvel appui, son occurrence suivante, et **Ctrl+Alt+←** la
 précédente; **Ctrl+Alt+↑** et **Ctrl+Alt+↓** ajoutent un curseur à la ligne
@@ -232,11 +231,11 @@ mêmes colonnes sur plusieurs lignes. Ce qu'on tape va à chaque curseur, les
 boutons de la barre d'outils (gras, italique…) agissent sur chaque
 sélection, une annulation défait le tout, et le suivi des modifications
 propose un changement par endroit. **Échap** revient au seul curseur
-principal. **Ctrl+D** (**Cmd+D**) supprime la ligne, comme sur Overleaf.
+principal. **Ctrl+D** (**Cmd+D**) supprime la ligne.
 
 ## Raccourcis clavier
 
-Les autres raccourcis d'Overleaf y sont aussi : **Ctrl+/** commente ou
+D'autres raccourcis encore : **Ctrl+/** commente ou
 décommente les lignes, **Ctrl+U** et **Ctrl+Maj+U** mettent la sélection
 (ou le mot sous le curseur) en majuscules ou en minuscules, **Ctrl+Maj+L**
 va à une ligne, **Ctrl+J** affiche ou masque le panneau de relecture et
@@ -246,7 +245,7 @@ besoin derrière le bouton **⋯**).
 
 ## Le menu du clic droit
 
-Un clic droit dans le texte ouvre le menu de l'éditeur, comme sur Overleaf :
+Un clic droit dans le texte ouvre le menu de l'éditeur :
 **Couper**, **Copier**, **Coller**, **Tout sélectionner**; **Aller à cet
 endroit dans le PDF** une fois le projet compilé; **Ajouter un
 commentaire** sur la sélection; pour qui peut décider, accepter ou rejeter
@@ -258,7 +257,7 @@ d'orthographe, et Maj+clic droit le menu du navigateur.
 ## Le mode concentration
 
 **Ctrl+Maj+M** (**Cmd+Maj+M**), ou le bouton aux quatre coins à côté du
-bouton de compilation, active le mode concentration, comme sur Overleaf :
+bouton de compilation, active le mode concentration :
 l'éditeur et le PDF seuls, sans la barre de menus, le panneau latéral, la
 barre d'outils de l'éditeur ni le bas de la page. Le nom du projet, la
 compilation et le bouton restent; les mêmes touches, ou le bouton, le
@@ -266,7 +265,7 @@ désactivent, de même qu'ouvrir le panneau de recherche (**Ctrl+Maj+F**).
 
 ## La palette de commandes
 
-**Ctrl+P** (**Cmd+P**) ouvre la palette de commandes, comme sur Overleaf, en
+**Ctrl+P** (**Cmd+P**) ouvre la palette de commandes, en
 mode concentration aussi : tapez quelques lettres d'une commande ou du nom
 d'un fichier, dans n'importe quel ordre (`meth chap` trouve
 `chapitres/methode.tex`), puis **Entrée**. Elle offre la compilation, aller
@@ -282,11 +281,11 @@ ferme. Avec les raccourcis Vim ou Emacs, dont le Ctrl+P monte d'une ligne,
 
 ## Les réglages de l'éditeur
 
-Comme dans les réglages d'Overleaf, **Paramètres** règle l'**Interligne** de
+**Paramètres** règle l'**Interligne** de
 l'éditeur (serré, normal ou large, dans **Apparence**), sa **Police**, dont
 **OpenDyslexic Mono**, conçue pour les lecteurs dyslexiques, un **Curseur
 clignotant** ou fixe, et la **Fermeture automatique des parenthèses** : quand elle est coupée, taper `{`, `[` ou
-`$` n'écrit pas le caractère fermant. En LaTeX, comme sur Overleaf, `$`
+`$` n'écrit pas le caractère fermant. En LaTeX, `$`
 s'écrit par paire (`$|$`), une `(` seule et les guillemets ne se ferment
 pas, et rien ne se ferme après une barre oblique inverse (`\$`, `\{`).
 

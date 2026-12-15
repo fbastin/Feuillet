@@ -13,7 +13,7 @@ name and password brings back your projects.
 
 A **guest session** lets you try Feuillet without an account, but it has no
 account on the server: nobody can invite it, and it cannot share by
-invitation. As on Overleaf, its own projects do not compile on the server,
+invitation. Its own projects do not compile on the server,
 but in the browser; a project opened by its owner's link does.
 
 Depending on the server, creating an account may take an invitation: to a
@@ -23,8 +23,8 @@ it accepts, to which it mails a link.
 ## The project list
 
 The left column sorts projects: **All Projects**, **Your Projects**,
-**Shared with You**, **Archived Projects** and **Trash**. As on Overleaf,
-each card says when the project was last changed, and by whom ("by you" for
+**Shared with You**, **Archived Projects** and **Trash**.
+Each card says when the project was last changed, and by whom ("by you" for
 yourself), from its last version. It also offers:
 
 - **Open**;
@@ -40,8 +40,8 @@ yourself), from its last version. It also offers:
 - for a project shared with you, **Leave project**
   (see [Collaborating](collaborating.md)).
 
-The tags given to projects (in **Edit Project**) filter the list. As on
-Overleaf, each tag can have a color: the palette button next to **All tags**
+The tags given to projects (in **Edit Project**) filter the list.
+Each tag can have a color: the palette button next to **All tags**
 offers nine, any other, or none. The colors follow your account to your
 other devices.
 
@@ -86,18 +86,17 @@ The `.bbl` and the index come with the sources.
 **Import** creates a project from:
 
 - a folder of the computer (see above);
-- a `.zip` archive, such as a project downloaded from Overleaf;
+- a `.zip` archive, such as a project downloaded from another online editor;
 - a GitHub, GitLab, Gitea or Forgejo repository (see also
   [GitHub](github.md));
 - a web address (a repository or an archive);
 - TeXlyre's template gallery;
-- a Markdown file (`.md`), or a `.zip` archive with one and its images, as
-  Overleaf's "Import Markdown": Pandoc, on Feuillet's server, makes a LaTeX
+- a Markdown file (`.md`), or a `.zip` archive with one and its images:
+  Pandoc, on Feuillet's server, makes a LaTeX
   document of it (`main.tex`, beside the Markdown), in its language, with its
   title, sections, emphasis, lists, links, tables, math and images. For
   accounts;
-- a Word document (`.docx`), as Overleaf's import of Word documents: see
-  below.
+- a Word document (`.docx`): see below.
 
 ### From a Word document
 
@@ -131,16 +130,15 @@ accounts.
 
 ### Open in Feuillet
 
-As "Open in Overleaf", a link or a form on another page creates a project in
-Feuillet. The address is the server's followed by `/docs`
-(`https://feuillet.example.org/docs`), with the same fields as Overleaf's
-(`https://www.overleaf.com/docs`): replacing one with the other is enough.
+A link or a form on another page creates a project in Feuillet. The
+address is the server's followed by `/docs`
+(`https://feuillet.example.org/docs`), with these fields:
 
 - `snip_uri`: the address of a file (`.tex`, `.bib`, image…) or of a `.zip`
   archive, or a `data:` address. Several files:
   `snip_uri[]=…&snip_uri[]=…`;
 - `snip` or `encoded_snip`: LaTeX code, as is or encoded
-  (`encodeURIComponent`). Without `\documentclass`, it goes into Overleaf's
+  (`encodeURIComponent`). Without `\documentclass`, it goes into a simple
   preamble (12 pt article, `amsmath`, `tikz`);
 - `snip_name` (or `snip_name[]`): each file's name, in order;
 - `engine`: `pdflatex`, `latex_dvipdf` (the LaTeX engine), `xelatex` or

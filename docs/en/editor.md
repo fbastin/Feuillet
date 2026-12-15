@@ -22,7 +22,7 @@ A project's page has three parts:
 
 ## Visual mode and tables
 
-In visual mode, as in Overleaf's table editor, a click in a table selects a
+In visual mode, a click in a table selects a
 cell and shows its toolbar: rows, columns, alignment, borders, merging and
 caption. A double click edits the cell. **Shift** with a click or the arrows
 selects several cells of a row; **Merge cells** joins them (`\multicolumn`),
@@ -40,15 +40,14 @@ figure for an image, `\input` for a `.tex` file, `\bibliography` (or
 `#bibliography` in Typst, else its path.
 
 The **Figure** button of the editor's toolbar takes the image from the
-project's files, the computer, another project or a URL, as on Overleaf;
+project's files, the computer, another project or a URL;
 the last two keep their source, to be refreshed as other imported files.
 With the cursor at the start of a line (on `\end{document}`, say), the
 figure goes before it.
 
 ## Citing
 
-In `\cite{…}` (and `\citep`, `\parencite`…), as Overleaf's advanced
-reference search, the editor offers the entries of the project's `.bib` files
+In `\cite{…}` (and `\citep`, `\parencite`…), the editor offers the entries of the project's `.bib` files
 from any words of their key, authors, title, year or journal, in any order
 and whatever the accents: `\cite{einstein 1905`, or `\cite{schrodinger` for
 `Schr{\"o}dinger`. **Enter** replaces the words with the chosen key; after a
@@ -150,7 +149,7 @@ one undo in **Text** takes them back.
 ## Packages, commands and options offered
 
 In `\usepackage{…}`, `\documentclass{…}`, `\bibliographystyle{…}` and
-Beamer's themes (`\usetheme{…}`…), the editor offers, as Overleaf does, every
+Beamer's themes (`\usetheme{…}`…), the editor offers every
 package, class, BibTeX style and theme of TeX Live, the project's own first
 (its `.sty`, `.cls` and `.bst` files). Next to the name stands the TeX Live
 package that provides it, when it is called otherwise (`tikz` comes from
@@ -195,7 +194,7 @@ to the dictionary**; your account takes them to your other devices.
 
 ## Grammar and style
 
-As Writefull does on Overleaf, grammar and style are checked too, with
+Grammar and style are checked too, with
 LanguageTool on Feuillet's server, in the same languages: mistakes are
 underlined in blue (spelling stays red). Hovering a mistake shows the
 explanation and the corrections, one click away; **Ignore** puts it aside,
@@ -207,7 +206,7 @@ account signed in to the server, and is turned off in **Settings**,
 
 ## Writing in several places
 
-As on Overleaf, you can write in several places at once. **Ctrl+Alt+→**
+You can write in several places at once. **Ctrl+Alt+→**
 (**Cmd+Alt+→** on a Mac) selects the word under the cursor, then, at each
 press, its next occurrence, and **Ctrl+Alt+←** the previous one;
 **Ctrl+Alt+↑** and **Ctrl+Alt+↓** add a cursor on the line above or below; **Ctrl+click** (**Cmd+click**) adds one where
@@ -216,11 +215,11 @@ selects a rectangle, the same columns on several lines. What you type goes
 to every cursor, the toolbar buttons (bold, italic…) act on each selection,
 one undo takes it all back, and track changes suggests one change per
 place. **Escape** goes back to the main cursor alone. **Ctrl+D**
-(**Cmd+D**) deletes the line, as on Overleaf.
+(**Cmd+D**) deletes the line.
 
 ## Keyboard shortcuts
 
-Overleaf's other shortcuts are there too: **Ctrl+/** comments or
+Other shortcuts are there too: **Ctrl+/** comments or
 uncomments the lines, **Ctrl+U** and **Ctrl+Shift+U** put the selection (or
 the word under the cursor) in upper or lower case, **Ctrl+Shift+L** goes to
 a line, **Ctrl+J** shows or hides the review panel and **Ctrl+Shift+A**
@@ -229,7 +228,7 @@ page (behind the **⋯** button when needed).
 
 ## The right-click menu
 
-A right-click in the text opens the editor's menu, as on Overleaf: **Cut**,
+A right-click in the text opens the editor's menu: **Cut**,
 **Copy**, **Paste**, **Select all**; **Jump to location in PDF** once the
 project is compiled; **Add comment** on the selection; for those who may
 decide, accepting or rejecting the tracked changes of the selection, and
@@ -240,7 +239,7 @@ and Shift+right-click the browser's own menu.
 ## Focus mode
 
 **Ctrl+Shift+M** (**Cmd+Shift+M**), or the button with four corners next
-to the compile button, turns on focus mode, as on Overleaf: the editor and
+to the compile button, turns on focus mode: the editor and
 the PDF alone, without the menu bar, the side panel, the editor's toolbar
 and the bottom of the page. The project's name, compiling and the button
 stay; the same keys, or the button, turn it off, and so does opening the
@@ -248,7 +247,7 @@ search panel (**Ctrl+Shift+F**).
 
 ## The command palette
 
-**Ctrl+P** (**Cmd+P**) opens the command palette, as on Overleaf, in focus
+**Ctrl+P** (**Cmd+P**) opens the command palette, in focus
 mode too: type a few letters of a command or of a file's name, in any order
 (`meth chap` finds `chapitres/methode.tex`), then **Enter**. It offers
 compiling, going to a line, finding, changing case, formatting, what the
@@ -262,12 +261,12 @@ moves up a line, **Ctrl+Shift+P** opens it from the editor.
 
 ## Editor settings
 
-As in Overleaf's settings, **Settings** sets the editor's **Line height**
+**Settings** sets the editor's **Line height**
 (compact, normal or wide, under **Appearance**), its font, among which
 **OpenDyslexic Mono**, a font made for dyslexic readers, a **Blinking
 cursor** or a still one, and **Auto-close brackets**:
 when it is off, typing `{`, `[` or `$` does not write the closing one. In
-LaTeX, as on Overleaf, `$` comes in pairs (`$|$`), a lone `(` and quotes are
+LaTeX, `$` comes in pairs (`$|$`), a lone `(` and quotes are
 not closed, and nothing is closed after a backslash (`\$`, `\{`).
 
 When the window is narrow, the least used tools of the editor's toolbar go

@@ -24,7 +24,7 @@ make an account with that name and administer the server.
 
 ## The Administration page
 
-As Overleaf Server's admin panel, it shows:
+It shows:
 
 - **Server**: since when it runs, open documents and connections, projects
   (and those **Without an owner**), when the servers' images were last
@@ -61,7 +61,7 @@ them again. One claimed or listed meanwhile stays.
 
 ## Who may create an account
 
-By default, anyone may create an account, as on overleaf.com. For a lab, a
+By default, anyone may create an account. For a lab, a
 course or a team, keep that to invitations, in `/etc/feuillet/collab.env`:
 
 ```

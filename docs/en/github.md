@@ -2,7 +2,7 @@
 
 *[Français](../fr/github.md)*
 
-A Feuillet project can be linked to a GitHub repository, as on Overleaf: you
+A Feuillet project can be linked to a GitHub repository: you
 push your changes to GitHub and pull those made there. GitLab, Gitea and
 Forgejo work the same way.
 
@@ -219,6 +219,6 @@ or link a project to the repository (see above).
   `archive/refs/heads/BRANCH.zip`.
 - Feuillet's server downloads the archive without your GitHub token: the
   badge only works for a public repository.
-- The link follows the "Open in Overleaf" format: other options (LaTeX code
-  in the link, several files, engine, main document) are described in
+- Other options of the link (LaTeX code in the link, several files,
+  engine, main document) are described in
   [Open in Feuillet](getting-started.md#open-in-feuillet).

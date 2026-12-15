@@ -2,7 +2,7 @@
 
 *[Français](../fr/git.md)*
 
-A Feuillet project can be cloned with Git, as on Overleaf, without going
+A Feuillet project can be cloned with Git, without going
 through GitHub: you work on it on your computer, with your usual tools or
 with [Claude Code](claude.md), and what you push appears in Feuillet at
 once, for your collaborators too.

@@ -2,7 +2,7 @@
 
 *[English](../en/git.md)*
 
-Un projet Feuillet se clone avec Git, comme sur Overleaf, sans passer par
+Un projet Feuillet se clone avec Git, sans passer par
 GitHub : vous y travaillez sur votre ordinateur, avec vos outils habituels
 ou avec [Claude Code](claude.md), et ce que vous poussez apparaît aussitôt
 dans Feuillet, pour vos collaborateurs aussi.

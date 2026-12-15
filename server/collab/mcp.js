@@ -1087,7 +1087,7 @@ const createMcp = ({ oauth, shares, files, history, compiler, notices = null, lo
 	}
 
 	const INSTRUCTIONS = [
-		'Feuillet is a collaborative LaTeX editor, like Overleaf. These tools work on the projects of the account that connected, with its role in each project.',
+		'Feuillet is a collaborative LaTeX editor that runs in the browser. These tools work on the projects of the account that connected, with its role in each project.',
 		'Start with list_projects, then list_files and read_file; search finds text across a project.',
 		"edit_file proposes changes as suggestions (tracked changes) by default, which the project's people accept or reject in Feuillet; keep each edit to the passage that changes. add_comment and reply_to_comment work as in Feuillet's review panel; list_review lists what is open.",
 		'compile runs TeX Live on the project and reports errors with their files and lines; use it to check changes.',

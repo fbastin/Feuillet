@@ -126,7 +126,7 @@ const ProfileSignInSection: React.FC<{ provider: SignInProvider }> = ({
 			<h3>{t('Sign in with {provider}', { provider })}</h3>
 			<p>
 				{t(
-					'Link your {provider} account to sign in with it, as on Overleaf. Feuillet keeps only what recognizes that account, neither its address nor its name; your password still opens your account.',
+					'Link your {provider} account to sign in with it. Feuillet keeps only what recognizes that account, neither its address nor its name; your password still opens your account.',
 					{ provider },
 				)}
 			</p>

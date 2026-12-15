@@ -2,13 +2,13 @@
 
 *[Français](../fr/relecture.md)*
 
-As on Overleaf, you can comment on a passage, and track changes so that
-they are accepted or rejected.
+You can comment on a passage, and track changes so that they are
+accepted or rejected.
 
 ## Commenting
 
 Select a passage: an **Add Comment** button appears next to it (shortcut
-**Alt+C**, or **Ctrl+Shift+C** as on Overleaf). Write the comment, then **Add Comment**. The comments button
+**Alt+C**, or **Ctrl+Shift+C**). Write the comment, then **Add Comment**. The comments button
 (the speech bubble, with their number), in the editor's toolbar, opens the
 panel where comments are answered (**Add response**) and marked as
 resolved. Readers do not comment; editors and reviewers do.
@@ -31,7 +31,7 @@ The track changes button (the pen) turns tracking on for you (shortcut
 **Ctrl+Shift+A**; **Ctrl+J** shows or hides the panel). Its arrow
 opens the **Tracking Options**: track the changes of **Everyone**, or of
 chosen people. This setting holds for the whole project and for all its
-collaborators, as on Overleaf.
+collaborators.
 
 Added text shows underlined in green, removed text struck through in red.
 

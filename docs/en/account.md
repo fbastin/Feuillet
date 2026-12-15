@@ -10,7 +10,7 @@ projects, the projects themselves and the words added to your dictionary. An
 account made before Feuillet had a server is linked to it from the profile,
 or from **Share** when inviting.
 
-As on Overleaf, your preferences follow your account too: the interface's
+Your preferences follow your account too: the interface's
 language, the theme variant (light or dark), the colors of your project
 tags, the editor's settings (font, size, line height, cursor, keybindings, spelling…), those of compiling and of the PDF, your full
 name, your Git commit email and your color. A change made on one device reaches the others
@@ -20,7 +20,7 @@ offline mode) stay with each browser.
 
 ## Sign in with Google
 
-As on Overleaf, **Sign in with Google** opens your account in one click, on
+**Sign in with Google** opens your account in one click, on
 any device, once your account is linked to a Google account:
 
 - from the sign-in page: if that Google account is linked to no Feuillet
@@ -38,7 +38,7 @@ first time it needs it.
 
 ## Sign in with ORCID
 
-As on Overleaf, **Sign in with ORCID** does the same with your ORCID iD,
+**Sign in with ORCID** does the same with your ORCID iD,
 handy among researchers: from the sign-in page, which also offers **Sign up
 with ORCID**, or from the profile (**Link ORCID**, **Unlink ORCID**). One
 Feuillet account may be linked to both a Google account and an ORCID
@@ -59,7 +59,7 @@ Your account menu, at the top right, opens the profile:
   password (see below). Under the address, **Review emails** says whether
   Feuillet writes to you when someone replies in a comment thread you wrote
   in, or mentions you (see [Review](review.md));
-- **Full name**: the name Feuillet gives you to others, as Overleaf's first
+- **Full name**: the name Feuillet gives you to others, first
   and last names. The emails sent for you (invitations, access requests,
   replies and mentions in the review) give it instead of your username, and
   greet you by it. It cannot hold an address, a link or a domain name;
@@ -78,7 +78,7 @@ Your account menu, at the top right, opens the profile:
 
 ## Two-factor authentication
 
-As on Overleaf, signing in may take, besides the password, the code that an
+Signing in may take, besides the password, the code that an
 app on your phone shows: Ente Auth, Google Authenticator, Aegis, FreeOTP,
 or a password manager. In the profile, **Account** tab, **Set up two-factor
 authentication** asks for your password, then shows a QR code to scan with
@@ -103,7 +103,7 @@ without the server, it says so.
 
 ## Being told of changes
 
-As on Overleaf, when the way your account is signed in to changes, Feuillet
+When the way your account is signed in to changes, Feuillet
 tells you at your account email (see below), in the language of your
 interface: a new password (changed in the profile, through a link for a
 forgotten password or with a recovery code), two-factor authentication
@@ -118,7 +118,7 @@ that sends no emails, nothing is sent.
 
 Two ways, to prepare in your profile, **Account** tab:
 
-- **Account email**: as on Overleaf, the address given when signing up, or
+- **Account email**: the address given when signing up, or
   later in the profile, receives a link that confirms it, for 24 hours; it
   serves only once confirmed. If you forget your password, **Forgot your
   password?**, on the sign-in page, asks for your name or that address, and

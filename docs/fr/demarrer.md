@@ -14,7 +14,7 @@ vous retrouvez vos projets.
 
 Une **session invitée** permet d'essayer Feuillet sans compte, mais elle n'a
 pas de compte sur le serveur : on ne peut ni y être invité ni partager par
-invitation. Comme sur Overleaf, ses propres projets ne se compilent pas sur
+invitation. Ses propres projets ne se compilent pas sur
 le serveur, mais dans le navigateur; un projet ouvert par le lien de son
 propriétaire, si.
 
@@ -25,8 +25,8 @@ domaine qu'il accepte, à laquelle il envoie un lien.
 ## La liste des projets
 
 La colonne de gauche classe les projets : **Tous les projets**, **Mes
-projets**, **Partagés avec moi**, **Archivés** et **Corbeille**. Comme sur
-Overleaf, chaque carte dit quand le projet a été modifié en dernier, et par
+projets**, **Partagés avec moi**, **Archivés** et **Corbeille**. Chaque
+carte dit quand le projet a été modifié en dernier, et par
 qui (« par vous » pour vous-même), d'après sa dernière version. Elle offre
 aussi :
 
@@ -44,7 +44,7 @@ aussi :
   (voir [Collaborer](collaborer.md)).
 
 Les étiquettes données aux projets (dans **Modifier le projet**) filtrent la
-liste. Comme sur Overleaf, chaque étiquette peut avoir une couleur : le
+liste. Chaque étiquette peut avoir une couleur : le
 bouton palette à côté de **Toutes les étiquettes** en propose neuf, une
 autre au choix, ou aucune. Les couleurs suivent votre compte sur vos autres
 appareils.
@@ -93,18 +93,17 @@ nouveau. Le `.bbl` et l'index suivent les sources.
 **Importer** crée un projet à partir :
 
 - d'un dossier de l'ordinateur (voir plus haut);
-- d'une archive `.zip`, par exemple un projet téléchargé d'Overleaf;
+- d'une archive `.zip`, par exemple un projet téléchargé d'un autre éditeur en ligne;
 - d'un dépôt GitHub, GitLab, Gitea ou Forgejo (voir aussi [GitHub](github.md));
 - d'une adresse web (dépôt ou archive);
 - de la galerie de modèles de TeXlyre;
 - d'un fichier Markdown (`.md`), ou d'une archive `.zip` qui en contient un
-  et ses images, comme « Import Markdown » d'Overleaf : Pandoc, sur le
+  et ses images : Pandoc, sur le
   serveur de Feuillet, en fait un document LaTeX (`main.tex`, à côté du
   Markdown), dans sa langue, avec son titre, ses sections, l'emphase, les
   listes, les liens, les tableaux, les mathématiques et les images. Pour les
   comptes;
-- d'un document Word (`.docx`), comme l'import de documents Word
-  d'Overleaf : voir ci-dessous.
+- d'un document Word (`.docx`) : voir ci-dessous.
 
 ### Depuis un document Word
 
@@ -139,18 +138,16 @@ reprise : c'est celle de LaTeX. Pour les comptes.
 
 ### Ouvrir dans Feuillet
 
-Comme « Open in Overleaf », un lien ou un formulaire d'une autre page crée un
-projet dans Feuillet. L'adresse est celle du serveur suivie de `/docs`
-(`https://feuillet.exemple.org/docs`), avec les mêmes champs que celle
-d'Overleaf (`https://www.overleaf.com/docs`) : remplacer l'une par l'autre
-suffit.
+Un lien ou un formulaire d'une autre page crée un projet dans Feuillet.
+L'adresse est celle du serveur suivie de `/docs`
+(`https://feuillet.exemple.org/docs`), avec ces champs :
 
 - `snip_uri` : l'adresse d'un fichier (`.tex`, `.bib`, image…) ou d'une
   archive `.zip`, ou une adresse `data:`. Plusieurs fichiers :
   `snip_uri[]=…&snip_uri[]=…`;
 - `snip` ou `encoded_snip` : du code LaTeX, tel quel ou encodé
-  (`encodeURIComponent`). Sans `\documentclass`, il est placé dans le
-  préambule d'Overleaf (article 12 pt, `amsmath`, `tikz`);
+  (`encodeURIComponent`). Sans `\documentclass`, il est placé dans un
+  préambule simple (article 12 pt, `amsmath`, `tikz`);
 - `snip_name` (ou `snip_name[]`) : le nom de chaque fichier, dans l'ordre;
 - `engine` : `pdflatex`, `latex_dvipdf` (le moteur LaTeX), `xelatex` ou
   `lualatex`;

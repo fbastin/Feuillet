@@ -715,9 +715,7 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 					{useSharedSettings && (
 						<label
 							className='ui-menu-item checkbox-control'
-							title={t(
-								'Compiles a moment after you stop typing, as on Overleaf.',
-							)}
+							title={t('Compiles a moment after you stop typing.')}
 						>
 							<input
 								type='checkbox'

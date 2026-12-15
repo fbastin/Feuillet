@@ -176,7 +176,7 @@ l'application précédente restent une semaine, pour ces onglets.
 
 ## Avant d'ouvrir votre serveur à d'autres
 
-- **Qui compile.** Comme sur Overleaf, le serveur TeX Live ne compile que
+- **Qui compile.** Le serveur TeX Live ne compile que
   pour un compte : celui qui est connecté, ou celui à qui appartient un
   projet ouvert par son lien. Le serveur de collaboration signe pour cela
   un jeton que TeX Live vérifie; `install.sh` en fait la clé. Connaître

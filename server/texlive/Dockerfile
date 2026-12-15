@@ -7,10 +7,10 @@ FROM node:24-bookworm-slim AS node
 FROM ${TEXLIVE_IMAGE}
 
 # Ghostscript converts EPS figures (epstopdf); Python runs minted's
-# latexminted and PythonTeX (with Pygments); as on Overleaf, documents may run
+# latexminted and PythonTeX (with Pygments); documents may run
 # Inkscape (the svg package) and gnuplot (gnuplottex), the server having no
 # network (server.js, docker-compose.yml). Pandoc converts projects to
-# Markdown and Markdown files to LaTeX, as Overleaf's export and import,
+# Markdown and Markdown files to LaTeX,
 # projects to Word (docx.lua, which draws PDF and EPS figures with
 # Ghostscript and SVG ones with Inkscape), and Word documents to LaTeX
 # (word-import.lua, which makes PDF of their EMF and WMF drawings with

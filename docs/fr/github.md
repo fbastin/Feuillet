@@ -2,7 +2,7 @@
 
 *[English](../en/github.md)*
 
-Un projet Feuillet peut être lié à un dépôt GitHub, comme dans Overleaf : on
+Un projet Feuillet peut être lié à un dépôt GitHub : on
 envoie ses modifications vers GitHub et on récupère celles qui y ont été
 faites. GitLab, Gitea et Forgejo fonctionnent de la même façon.
 
@@ -228,6 +228,6 @@ dans la liste des projets) ou liez un projet au dépôt (voir plus haut).
   `archive/refs/heads/BRANCHE.zip`.
 - Le serveur de Feuillet télécharge l'archive sans votre jeton GitHub : le
   badge ne fonctionne que pour un dépôt public.
-- Le lien suit le format « Open in Overleaf » : d'autres possibilités (code
-  LaTeX dans le lien, plusieurs fichiers, moteur, document principal) sont
-  décrites dans [Ouvrir dans Feuillet](demarrer.md#ouvrir-dans-feuillet).
+- D'autres possibilités du lien (code LaTeX dans le lien, plusieurs
+  fichiers, moteur, document principal) sont décrites dans
+  [Ouvrir dans Feuillet](demarrer.md#ouvrir-dans-feuillet).

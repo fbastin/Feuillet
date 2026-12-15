@@ -10,7 +10,7 @@ retrouvez la liste de vos projets, vos projets eux-mêmes et les mots ajoutés
 à votre dictionnaire. Un compte créé avant que Feuillet ait un serveur se lie
 à celui-ci depuis le profil, ou depuis **Partager** quand on veut inviter.
 
-Comme sur Overleaf, vos préférences suivent aussi votre compte : la langue de
+Vos préférences suivent aussi votre compte : la langue de
 l'interface, la variante du thème (clair ou sombre), les couleurs de vos
 étiquettes de projets, les réglages de l'éditeur (police, taille,
 interligne, curseur, raccourcis clavier, orthographe…), ceux de la
@@ -23,7 +23,7 @@ stockage, mode hors ligne) restent propres à chaque navigateur.
 
 ## Se connecter avec Google
 
-Comme sur Overleaf, **Se connecter avec Google** ouvre votre compte d'un
+**Se connecter avec Google** ouvre votre compte d'un
 clic, sur n'importe quel appareil, une fois votre compte associé à un compte
 Google :
 
@@ -43,7 +43,7 @@ votre mot de passe la première fois qu'il en a besoin.
 
 ## Se connecter avec ORCID
 
-Comme sur Overleaf, **Se connecter avec ORCID** fait de même avec votre
+**Se connecter avec ORCID** fait de même avec votre
 identifiant ORCID, pratique entre chercheurs : depuis la page de connexion,
 qui propose aussi d'**S'inscrire avec ORCID**, ou depuis le profil
 (**Associer un compte ORCID**, **Dissocier ORCID**). Un même compte Feuillet
@@ -66,7 +66,7 @@ Le menu de votre compte, en haut à droite, ouvre le profil :
   commentaires où vous avez écrit, ou qu'on vous mentionne (voir
   [Relecture](relecture.md));
 - **Nom complet** : le nom sous lequel Feuillet vous présente aux autres,
-  comme Overleaf avec le prénom et le nom. Les courriels envoyés pour vous
+  prénom et nom. Les courriels envoyés pour vous
   (invitations, demandes d'accès, réponses et mentions en relecture) le
   donnent à la place de votre nom d'utilisateur, et vous saluent par lui.
   Il ne peut pas contenir d'adresse, de lien ni de nom de domaine;
@@ -86,7 +86,7 @@ Le menu de votre compte, en haut à droite, ouvre le profil :
 
 ## Double authentification
 
-Comme sur Overleaf, se connecter peut demander, en plus du mot de passe, le
+Se connecter peut demander, en plus du mot de passe, le
 code que montre une application de votre téléphone : Ente Auth, Google
 Authenticator, Aegis, FreeOTP, ou un gestionnaire de mots de passe. Dans le profil, onglet
 **Compte**, **Mettre en place la double authentification** demande votre
@@ -113,7 +113,7 @@ lent, et ne se connecte pas hors ligne : sans le serveur, il le dit.
 
 ## Être prévenu des changements
 
-Comme sur Overleaf, quand la façon d'ouvrir votre compte change, Feuillet
+Quand la façon d'ouvrir votre compte change, Feuillet
 vous prévient au courriel de votre compte (voir plus bas), dans la langue
 de votre interface : un nouveau mot de passe (changé dans le profil, par un
 lien pour un mot de passe oublié ou avec un code de récupération), la
@@ -130,7 +130,7 @@ n'est envoyé.
 
 Deux moyens, à préparer dans votre profil, onglet **Compte** :
 
-- **Courriel du compte** : comme sur Overleaf, l'adresse donnée à
+- **Courriel du compte** : l'adresse donnée à
   l'inscription, ou plus tard dans le profil, reçoit un lien qui la
   confirme, valable 24 heures; elle ne sert qu'une fois confirmée. Si vous
   oubliez votre mot de passe, **Mot de passe oublié?**, sur la page de

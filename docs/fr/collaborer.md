@@ -22,7 +22,7 @@ une adresse courriel, et choisissez un rôle :
 
 Un compte invité par son nom voit le projet apparaître dans sa liste. Pour
 une adresse courriel, Feuillet envoie lui-même une invitation personnelle,
-comme Overleaf, si le courriel de votre compte est confirmé (voir
+si le courriel de votre compte est confirmé (voir
 [Compte](compte.md)); sinon, il ouvre votre logiciel de courriel avec
 l'invitation. L'invitation vous nomme par le **Nom complet** de votre
 profil, ou à défaut par votre nom d'utilisateur; **Partager** le rappelle
@@ -32,7 +32,7 @@ le reprendre avant; **Renvoyer** l'envoie de nouveau.
 Seul le propriétaire du projet invite. Le projet appartient à qui l'a créé;
 pour un projet plus ancien, **Devenir propriétaire** le réclame.
 
-Le propriétaire peut céder le projet, comme sur Overleaf : **Rendre
+Le propriétaire peut céder le projet : **Rendre
 propriétaire**, à côté d'un membre dans **Partager**. Ce membre devient
 propriétaire, et l'ancien propriétaire en reste éditeur; il peut ensuite le
 quitter.
@@ -48,7 +48,7 @@ changement d'elles-mêmes.
 
 ### Demander plus d'accès
 
-Comme sur Overleaf, qui lit un projet, par un lien en lecture seule ou comme
+Qui lit un projet, par un lien en lecture seule ou comme
 lecteur, peut demander à son propriétaire de le relire ou de le modifier, et
 un réviseur de le modifier : **Demander l'accès**, à côté de « Lecture
 seule » dans l'en-tête, ouvre la fenêtre **Partager**, avec **Demander à

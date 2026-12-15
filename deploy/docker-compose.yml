@@ -109,7 +109,7 @@ services:
   # Compiles documents written by anyone who can open Feuillet: each
   # connection under its own uid, bounded in memory, processes and disk, and
   # keeping nothing between runs but each project's files, a week at most
-  # (FILE_CACHE_DIR above). As on Overleaf, documents may run programs
+  # (FILE_CACHE_DIR above). Documents may run programs
   # (shell escape): the container has no network at all, not even this
   # machine's, and is reached through its Unix socket, in a directory the
   # compiles cannot open. Its server refuses full shell escape if it finds a

@@ -69,7 +69,7 @@ has **Export to Word** too.
 ## Markdown
 
 In the same menu, **Markdown (.md)** converts the project to GitHub
-Markdown with Pandoc, as Overleaf's export, then downloads it: the
+Markdown with Pandoc, then downloads it: the
 sections, emphasis, lists, links, tables, footnotes and math (`$…$`), the
 files the main document includes, and the citations written out from the
 project's bibliography, followed by the references, in the document's

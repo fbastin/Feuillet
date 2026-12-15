@@ -71,7 +71,7 @@ peuvent priver le document de numéros. La palette de commandes (**Ctrl+P**) off
 ## Markdown
 
 Dans le même menu, **Markdown (.md)** convertit le projet en Markdown
-GitHub avec Pandoc, comme l'exportation d'Overleaf, puis le télécharge : les
+GitHub avec Pandoc, puis le télécharge : les
 sections, l'emphase, les listes, les liens, les tableaux, les notes et les
 mathématiques (`$…$`), les fichiers qu'inclut le document principal, et les
 citations écrites d'après la bibliographie du projet, suivies des

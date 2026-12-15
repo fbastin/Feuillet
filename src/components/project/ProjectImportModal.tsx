@@ -511,7 +511,7 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 										<strong>{t('From Archive File')}</strong>
 										<p>
 											{t(
-												'Import a TeXlyre export, or create a project from any archive such as an Overleaf download',
+												'Import a TeXlyre export, or create a project from any archive',
 											)}
 										</p>
 									</div>

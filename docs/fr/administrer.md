@@ -24,7 +24,7 @@ pourrait créer un compte du même nom et administrer le serveur.
 
 ## La page Administration
 
-Comme le panneau d'administration d'Overleaf Server, elle montre :
+Elle montre :
 
 - **Serveur** : depuis quand il tourne, les documents ouverts et les
   connexions, les projets (et ceux **Sans propriétaire**), la dernière mise
@@ -65,7 +65,7 @@ plus. Un projet réclamé ou listé entre-temps reste.
 
 ## Qui peut créer un compte
 
-Par défaut, tout le monde peut créer un compte, comme sur overleaf.com.
+Par défaut, tout le monde peut créer un compte.
 Pour un laboratoire, un cours ou une équipe, réservez-le aux invitations,
 dans `/etc/feuillet/collab.env` :
 

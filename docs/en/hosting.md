@@ -166,7 +166,7 @@ previous app's files stay a week, for those tabs.
 
 ## Before opening your server to others
 
-- **Who compiles.** As on Overleaf, the TeX Live server compiles only for
+- **Who compiles.** The TeX Live server compiles only for
   an account: the one signed in, or the one that owns a project opened by
   its link. The collaboration server signs a ticket for that, which TeX
   Live checks; `install.sh` makes its key. Knowing the server's address is

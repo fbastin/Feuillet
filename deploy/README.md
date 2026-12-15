@@ -17,45 +17,45 @@ no peer-to-peer connection limit:
 - opening a text file makes it a shared document, edited live by everyone;
 - accounts (username and password) keep the list of their projects and the
   words of their spelling dictionary, so that logging in on another device
-  shows the same projects and accepts the same words, as on Overleaf.
+  shows the same projects and accepts the same words.
   Signing up creates the account there; an account created earlier in a
   browser is linked at its next login, or from Profile Settings;
-- read-only links, as on Overleaf: the Share dialog gives a second link, and
+- read-only links: the Share dialog gives a second link, and
   whoever opens it receives the project and follows it live, but the server
   drops everything they send to change it. The link does not reveal the
   editing link, and replacing it cuts off everyone who used the old one;
-- project owners, as on Overleaf: the account that creates a project owns it
+- project owners: the account that creates a project owns it
   (on an older project, the first account to choose "Become the owner" in
   the Share dialog). Its owner can replace the editing link: whoever kept the
   old one is cut off and told so, those given the new one keep working, and
   the owner's other devices move to it through the account;
-- collaborators, as on Overleaf: the owner invites accounts by name, as
+- collaborators: the owner invites accounts by name, as
   editors, reviewers or readers. The project appears in their list, and they
   follow its links when they change. Removing an editor replaces the editing
   link, a reviewer the review link, and a reader the read-only link, which
   cuts them off;
-- reviewers, as on Overleaf: they comment and suggest changes, always
+- reviewers: they comment and suggest changes, always
   tracked, which editors accept or reject; they chat, and only read files
   and settings. The server checks every change they send to a document: it
   must leave the text, with every tracked change rejected, as it was, or the
   server refuses it, and their browser reloads the document;
-- the project list, as on Overleaf: all projects, yours and those shared
+- the project list: all projects, yours and those shared
   with you (the server tells each account who owns what), archived ones and
   the trash, from which projects are deleted for good, on every device of
   the account; "Make a copy" has the server copy a project any link opens
   (documents with their comments, files and settings, not its chat,
   versions, collaborators or GitHub link) into a new one the account owns;
-- versions, as on Overleaf: a short while after a project changes, the
+- versions: a short while after a project changes, the
   server saves a version with who changed what. The Versions tab lists them
   by day, shows each change against the version before or compares any two,
   labels versions (labelled ones are kept for good), and restores a file or
   the whole project as it was;
-- "Sign in with GitHub" for GitHub sync, as on Overleaf (see below): the
+- "Sign in with GitHub" for GitHub sync (see below): the
   server runs GitHub's sign-in and hands the token to the browser, which
   encrypts and keeps it; the server keeps none.
 
-LaTeX projects compile on a full TeX Live ([`server/texlive`](../server/texlive)),
-as on Overleaf. It is the default compiler for new LaTeX projects and for
+LaTeX projects compile on a full TeX Live ([`server/texlive`](../server/texlive)).
+It is the default compiler for new LaTeX projects and for
 imported ones; the in-browser LaTeX compiler stays available in the project
 settings, for instance to work offline.
 
@@ -161,8 +161,7 @@ button off; pasting a token keeps working either way.
 
 ## Sign in with Google
 
-"Sign in with Google" opens Feuillet accounts as on Overleaf (server/collab/
-google.js). It asks Google for the `openid` scope only: Feuillet learns which
+"Sign in with Google" opens Feuillet accounts (server/collab/google.js). It asks Google for the `openid` scope only: Feuillet learns which
 Google account signs in, never its address, name or picture, and keeps only
 a hash of its identifier. To offer it, create an OAuth client once:
 
@@ -196,8 +195,7 @@ account.
 
 ## Sign in with ORCID
 
-"Sign in with ORCID" works the same way, as on Overleaf (server/collab/
-orcid.js, with google.js on oidcSignIn.js): the `openid` scope only;
+"Sign in with ORCID" works the same way (server/collab/orcid.js, with google.js on oidcSignIn.js): the `openid` scope only;
 Feuillet learns which ORCID iD signs in and keeps only a hash of it, never
 the iD itself nor the name ORCID sends with it. To offer it, register a
 client of ORCID's free public API once:
@@ -225,7 +223,7 @@ and `ORCID_TOKEN_URL=https://sandbox.orcid.org/oauth/token`.
 ## Email: recovering accounts and invitations
 
 Accounts may give an email address, which a link mailed to it confirms; a
-forgotten password then sends a link there, valid one hour, as on Overleaf
+forgotten password then sends a link there, valid one hour
 (server/collab/mail.js). Owners whose address is confirmed also have
 Feuillet mail their invitations to a project. Without mail settings, this
 stays off: accounts recover with recovery codes only, and invitations open
@@ -299,7 +297,7 @@ in `/etc/feuillet/collab.env` adds other addresses.
 
 ## Git
 
-As Overleaf's Git integration, the collaboration server lets a project's
+The collaboration server lets a project's
 owner and editors clone it with Git, pull and push, and its reviewers and
 readers clone and pull it (server/collab/git.js):
 
@@ -473,7 +471,7 @@ sets the repository variable `FEUILLET_SITE` to its address.
 
 ## Administration
 
-As Overleaf Server's admin panel, a page for the accounts named in
+A page for the accounts named in
 `ADMIN_ACCOUNTS`, in `/etc/feuillet/collab.env`, comma-separated:
 
 ```
@@ -523,9 +521,9 @@ that name and administer the server.
 
 ## Who may create an account
 
-By default, anyone who opens Feuillet may create an account, as on
-overleaf.com. For a lab, a course or a team, keep that to invitations, as
-an Overleaf Server whose administrator makes the accounts:
+By default, anyone who opens Feuillet may create an account. For
+a lab, a course or a team, keep that to invitations, the administrator
+making the accounts:
 
 ```
 SIGN_UP=invitation
@@ -552,7 +550,7 @@ only by the same ways. Create your own account first, before
 
 ## Compiling: for accounts only
 
-As on Overleaf, the TeX Live servers compile only for accounts: the
+The TeX Live servers compile only for accounts: the
 signed-in account, or the one that owns a project opened by its link (a
 guest given a read-only link sees its PDF). The collaboration server signs
 a ticket for each connection (`server/collab/compileTickets.js`), which the
@@ -652,7 +650,7 @@ you change what your server does, change the page with it
 
 ## Years of TeX Live
 
-As on Overleaf, each project chooses its TeX Live in the compile menu
+Each project chooses its TeX Live in the compile menu
 (« Version de TeX Live »), for all its collaborators: « La plus récente »,
 the default, follows `texlive/texlive:latest` and its updates; a year stays
 the same, as TeX Live 2025, the one arXiv compiles with (the arXiv package
@@ -724,7 +722,7 @@ the system's logrotate (14 days on Debian and Ubuntu).
 
 ## Grammar checking (LanguageTool)
 
-As Overleaf's Writefull, the editor underlines grammar and style mistakes,
+The editor underlines grammar and style mistakes,
 found by [LanguageTool](https://languagetool.org) 6.6, the official release
 ([`server/languagetool`](../server/languagetool); its checksum is checked
 when the image is built). Its container (`feuillet-languagetool`, 3 GB of
@@ -752,7 +750,7 @@ so the container is bounded (`docker-compose.yml`; yours in
   root in the container, with only the capabilities it needs for that
   (changing owner and uid, removing files, stopping processes); compiles have
   none.
-- As on Overleaf, documents may run programs (`-shell-escape`): Inkscape for
+- Documents may run programs (`-shell-escape`): Inkscape for
   the `svg` package, TikZ's externalization, PythonTeX, gnuplot… So that they
   reach nothing, the container has no network (`network_mode: none`), not even
   this machine's: the web server and the collaboration server reach it through a Unix
@@ -798,8 +796,8 @@ so the container is bounded (`docker-compose.yml`; yours in
   the same bounds, with 3 GB, 3 CPUs and one compile at a time.
 - What remains: a compile may use the processor and memory within these
   bounds, and a flaw of the Linux kernel is easier to reach with any program
-  than with TeX alone. Overleaf compiles each project in a container of its
-  own; here connections share one, under different uids.
+  than with TeX alone. A container for each project would isolate them
+  further; here connections share one, under different uids.
 
 ## Uninstalling
 

@@ -21,7 +21,7 @@ email address, and choose a role:
 - **Read-only**: reads and compiles the project, without changing it.
 
 An account invited by name sees the project appear in its list. For an
-email address, Feuillet sends a personal invitation itself, as Overleaf does,
+email address, Feuillet sends a personal invitation itself,
 if your account email is confirmed (see [Account](account.md)); otherwise it
 opens your email program with the invitation. The invitation names you by
 your profile's **Full name**, or else your username; **Share** says so while
@@ -31,7 +31,7 @@ days, and you may take it back before; **Resend** sends it again.
 Only the project's owner invites. A project belongs to whoever created it;
 for an older project, **Become the owner** claims it.
 
-The owner can hand the project over, as on Overleaf: **Make owner**, next to
+The owner can hand the project over: **Make owner**, next to
 a member in **Share**. That member becomes the owner, and the former owner
 stays on as an editor, who may then leave it.
 
@@ -45,7 +45,7 @@ follow the change by themselves.
 
 ### Asking for more access
 
-As on Overleaf, whoever reads a project, by a read-only link or as a reader,
+Whoever reads a project, by a read-only link or as a reader,
 may ask its owner to review or edit it, and a reviewer to edit it: **Ask for
 access**, next to « Read-only » in the header, opens the **Share** dialog,
 with **Ask to review** and **Ask to edit**. You need an account, signed in.
