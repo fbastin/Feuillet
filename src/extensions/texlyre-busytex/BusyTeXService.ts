@@ -32,6 +32,10 @@ export const BUSYTEX_BUNDLE_URLS: Record<string, string> = {
 	extra: `${__BASE_PATH__}/core/busytex/texlive-extra.js`,
 };
 
+// Where BusyTeX downloads the TeX Live 2026 files its bundles lack: the TeX
+// Live server of the site (server/texlive/texliveFiles.js), of that year.
+export const BUSYTEX_FILES_ENDPOINT = '/texlive/files/2026';
+
 export const BUSYTEX_BUNDLE_LABELS: Record<string, string> = {
 	basic: 'TeX Live Basic (~90 MB)',
 	recommended: 'TeX Live Recommended (~200 MB)',

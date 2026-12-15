@@ -4,10 +4,7 @@ import { useState, useEffect } from 'react';
 import { t } from '@/i18n';
 import { fetchPageMetadata } from '../utils/urlMetadataExtractor';
 
-export const usePageMetadata = (
-	url: string | null,
-	proxyUrl: string | null = null,
-) => {
+export const usePageMetadata = (url: string | null) => {
 	const [metadata, setMetadata] = useState<any>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -24,7 +21,7 @@ export const usePageMetadata = (
 			setError(null);
 
 			try {
-				const data = await fetchPageMetadata(url, proxyUrl);
+				const data = await fetchPageMetadata(url);
 				setMetadata(data);
 			} catch (error) {
 				setError(
@@ -39,7 +36,7 @@ export const usePageMetadata = (
 		};
 
 		fetchData();
-	}, [url, proxyUrl]);
+	}, [url]);
 
 	return { metadata, loading, error };
 };

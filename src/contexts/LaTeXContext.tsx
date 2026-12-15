@@ -13,6 +13,7 @@ import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
 import { useFileTree } from '../hooks/useFileTree';
 import { useSettings } from '../hooks/useSettings';
+import { BUSYTEX_FILES_ENDPOINT } from '../extensions/texlyre-busytex/BusyTeXService';
 import { compileDiagnosticsService } from '../services/CompileDiagnosticsService';
 import {
 	compileOutputStore,
@@ -79,7 +80,7 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 		(getSetting('latex-store-working-directory')?.value as boolean) ?? false;
 	const busyTeXEndpoint =
 		(getSetting('latex-busytex-endpoint')?.value as string) ??
-		'http://texlive2026.localhost:8082';
+		BUSYTEX_FILES_ENDPOINT;
 	const busyTeXBundles =
 		(getSetting('latex-busytex-bundles')?.value as string) ?? 'recommended';
 

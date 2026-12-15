@@ -52,6 +52,7 @@
 		"i18n:validate:file": "node scripts/i18n/validate-json.cjs",
 		"i18n:coverage": "node scripts/i18n/calculate-coverage.cjs",
 		"i18n:detect": "node scripts/translate-pages.cjs detect ./src ./translations/dynamic-patterns.json",
+		"templates:copy": "node scripts/copy-templates.cjs",
 		"i18n:extract": "node scripts/translate-pages.cjs extract ./src ./translations/locales/en.json",
 		"i18n:missing": "node scripts/translate-pages.cjs missing ./src ./translations/locales/en.json ./translations/logs/missing-keys.json en ./translations/logs/missing-plurals.json",
 		"i18n:preview": "node scripts/translate-pages.cjs apply ./src --dry-run",

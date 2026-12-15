@@ -13,8 +13,6 @@ const config: TexlyreConfig = {
 
     airgap: {
         allowedDomains: [
-            'texlyre.github.io',
-            'texlyre.org',
             'typst.org',
         ],
         allowedProtocols: [
@@ -81,9 +79,15 @@ const config: TexlyreConfig = {
 
     // Overwrite priority is default < local < mobile for corresponding configs
     userdata: {
-        version: '1.3.10',
+        version: '1.3.11',
         forceUpdate: {
-            settings: ['statusPageUrl', 'statusJsonUrl'],
+            // The site's own servers instead of TeXlyre's.
+            settings: [
+                'statusPageUrl',
+                'statusJsonUrl',
+                'latexBusytexEndpoint',
+                'templatesApiUrl',
+            ],
             // Feuillet's palettes as the light and dark ones.
             properties: ['themeToggleLight:global', 'themeToggleDark:global'],
         },
@@ -120,19 +124,20 @@ const config: TexlyreConfig = {
                 latexDefaultFormat: 'pdf',  // 'canvas-pdf'
                 latexStoreCache: true,
                 latexStoreWorkingDirectory: false,
-                latexBusytexEndpoint: 'https://texlive2026.texlyre.org',
+                // TeX Live's files for BusyTeX, from the site's TeX Live server.
+                latexBusytexEndpoint: '/texlive/files/2026',
                 pdfRendererAnnotations: true,
                 pdfRendererEnable: true,
                 pdfRendererInitialZoom: '100',
                 pdfRendererTextSelection: true,
                 pdfViewerAutoScale: true,
                 pdfViewerRenderingQuality: 'high',
-                repositoryProxyUrl: 'https://proxy.texlyre.org/?url=',
                 latexSourcemapEnable: true,
                 // TeXlyre's status page said nothing of Feuillet's servers.
                 statusJsonUrl: '',
                 statusPageUrl: '',
-                templatesApiUrl: 'https://texlyre.github.io/texlyre-templates/api/templates.json',
+                // The gallery the site serves (npm run templates:copy).
+                templatesApiUrl: 'templates/templates.json',
                 texliveServer: 'wss://feuillet.slashbin.net/texlive/',
                 themePlugin: 'texlyre-compact-theme',
                 themeVariant: 'system',

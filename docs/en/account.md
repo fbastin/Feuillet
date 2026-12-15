@@ -162,7 +162,7 @@ deleted.
 
 The **Privacy** link, at the bottom of the page, says in detail what
 Feuillet's server keeps, for how long, and what goes to other services
-(GitHub, Anthropic, TeXlyre…) when you use them. In short:
+(GitHub, Anthropic…) when you use them. In short:
 
 - your account: name, a hash of the password (never the password), hashes
   of your recovery codes, your email address if you gave one, a hash of

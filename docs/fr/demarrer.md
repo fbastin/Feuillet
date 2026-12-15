@@ -96,7 +96,7 @@ nouveau. Le `.bbl` et l'index suivent les sources.
 - d'une archive `.zip`, par exemple un projet téléchargé d'un autre éditeur en ligne;
 - d'un dépôt GitHub, GitLab, Gitea ou Forgejo (voir aussi [GitHub](github.md));
 - d'une adresse web (dépôt ou archive);
-- de la galerie de modèles de TeXlyre;
+- de la galerie de modèles (articles, présentations, lettres, CV…);
 - d'un fichier Markdown (`.md`), ou d'une archive `.zip` qui en contient un
   et ses images : Pandoc, sur le
   serveur de Feuillet, en fait un document LaTeX (`main.tex`, à côté du

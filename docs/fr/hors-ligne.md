@@ -38,7 +38,8 @@ et attend votre accord :
   avec ses paquets (environ 200 Mo avec TeX Live Recommended, le **Paquet
   préchargé BusyTeX** par défaut des paramètres de compilation);
 - les paquets dont ce projet a besoin en plus (le français de `babel`, par
-  exemple), par une compilation d'essai dans le navigateur.
+  exemple), du serveur TeX Live de Feuillet, par une compilation d'essai
+  dans le navigateur.
 
 Le menu affiche ensuite **Prêt pour la compilation hors ligne**. BusyTeX et
 ses paquets valent pour tous vos projets; la compilation d'essai, pour ce

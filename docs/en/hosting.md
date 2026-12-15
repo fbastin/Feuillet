@@ -145,6 +145,10 @@ after each change, `sudo feuillet-compose up -d collab` reads it again
   2025, then run `sudo deploy/install.sh` again. Your changes to the
   servers go in that file: out of the repository, they stay through every
   update.
+- **The template gallery**: `npm run templates:copy` copies it into
+  `public/templates/` (128 MB, out of Git), which
+  `deploy/publish.sh --build` then publishes. Without it, the gallery is
+  empty.
 
 Claude and Git need nothing set up: the connector is at
 `https://feuillet.example.org/collab/mcp`, and projects clone from

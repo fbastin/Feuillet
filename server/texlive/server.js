@@ -125,6 +125,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { WebSocket, WebSocketServer } = require('ws');
 const { SHARED_DIRS, removeLeftovers } = require('./sharedDirs');
+const { createTexliveFiles } = require('./texliveFiles');
 
 const readInt = (name, fallback) =>
 	Number.parseInt(process.env[name] || String(fallback), 10);
@@ -1583,7 +1584,40 @@ const allowHealthOrigin = (req, res) => {
 	}
 };
 
+// TeX Live's files, for the compilers that run in the browser
+// (texliveFiles.js); another year's, from that year's server.
+const texliveFiles = createTexliveFiles({
+	year: ownYear,
+	allowOrigin: allowHealthOrigin,
+	forward: (year, req, res) => {
+		const socket = otherYears.get(year);
+		if (!socket) return false;
+		const request = http.request(
+			{ socketPath: socket, path: req.url, method: req.method, timeout: 30000 },
+			(response) => {
+				res.writeHead(response.statusCode ?? 502, response.headers);
+				response.pipe(res);
+			},
+		);
+		request.on('timeout', () => request.destroy());
+		request.on('error', () => {
+			if (res.headersSent) {
+				res.destroy();
+				return;
+			}
+			res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+			res.end('Unavailable\n');
+		});
+		request.end();
+		return true;
+	},
+});
+
 const server = http.createServer((req, res) => {
+	if (texliveFiles.handles((req.url || '').split('?')[0])) {
+		void texliveFiles.handle(req, res);
+		return;
+	}
 	if ((req.url || '').split('?')[0] === '/health') {
 		allowHealthOrigin(req, res);
 		res.writeHead(200, { 'Content-Type': 'application/json' });

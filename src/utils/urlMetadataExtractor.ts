@@ -41,21 +41,9 @@ function detectTypeFromLanguages(
 	return null;
 }
 
-function applyProxyToZipUrl(zipUrl: string, proxyUrl: string | null): string {
-	if (!proxyUrl || !proxyUrl.trim()) return zipUrl;
-
-	const trimmedProxy = proxyUrl.trim();
-	if (zipUrl.startsWith(trimmedProxy)) return zipUrl;
-
-	const isQueryProxy = /[?&][^=&]+=$/.test(trimmedProxy);
-
-	return `${trimmedProxy}${isQueryProxy ? encodeURIComponent(zipUrl) : zipUrl}`;
-}
-
 async function fetchGitHubMetadata(
 	owner: string,
 	repo: string,
-	proxyUrl: string | null,
 ): Promise<PageMetadata | null> {
 	try {
 		const response = await fetch(
@@ -82,7 +70,7 @@ async function fetchGitHubMetadata(
 			image: socialImageUrl,
 			tags: data.topics || [],
 			type: detectedType,
-			zipUrl: applyProxyToZipUrl(zipUrl, proxyUrl),
+			zipUrl,
 		};
 	} catch {
 		return null;
@@ -93,7 +81,6 @@ async function fetchGitLabMetadata(
 	hostname: string,
 	owner: string,
 	repo: string,
-	proxyUrl: string | null,
 ): Promise<PageMetadata | null> {
 	try {
 		const projectPath = encodeURIComponent(`${owner}/${repo}`);
@@ -112,7 +99,8 @@ async function fetchGitLabMetadata(
 			: {};
 
 		const detectedType = detectTypeFromLanguages(languages);
-		const zipUrl = `https://${hostname}/${owner}/${repo}/-/archive/${data.default_branch}/${repo}-${data.default_branch}.zip`;
+		// Through the API, which lets pages download it (CORS).
+		const zipUrl = `https://${hostname}/api/v4/projects/${projectPath}/repository/archive.zip?sha=${encodeURIComponent(data.default_branch)}`;
 
 		return {
 			title: data.name,
@@ -120,7 +108,7 @@ async function fetchGitLabMetadata(
 			image: data.avatar_url,
 			tags: data.topics || data.tag_list || [],
 			type: detectedType,
-			zipUrl: applyProxyToZipUrl(zipUrl, proxyUrl),
+			zipUrl,
 		};
 	} catch {
 		return null;
@@ -131,7 +119,6 @@ async function fetchGiteaMetadata(
 	hostname: string,
 	owner: string,
 	repo: string,
-	proxyUrl: string | null,
 ): Promise<PageMetadata | null> {
 	try {
 		const response = await fetch(
@@ -149,7 +136,8 @@ async function fetchGiteaMetadata(
 			: {};
 
 		const detectedType = detectTypeFromLanguages(languages);
-		const zipUrl = `https://${hostname}/${owner}/${repo}/archive/${data.default_branch}.zip`;
+		// Through the API, which lets pages download it (CORS).
+		const zipUrl = `https://${hostname}/api/v1/repos/${owner}/${repo}/archive/${encodeURIComponent(data.default_branch)}.zip`;
 
 		return {
 			title: data.name,
@@ -157,7 +145,7 @@ async function fetchGiteaMetadata(
 			image: data.avatar_url || data.owner?.avatar_url,
 			tags: data.topics || [],
 			type: detectedType,
-			zipUrl: applyProxyToZipUrl(zipUrl, proxyUrl),
+			zipUrl,
 		};
 	} catch {
 		return null;
@@ -175,10 +163,7 @@ async function detectGiteaInstance(hostname: string): Promise<boolean> {
 	}
 }
 
-export async function fetchPageMetadata(
-	url: string,
-	proxyUrl: string | null = null,
-): Promise<PageMetadata> {
+export async function fetchPageMetadata(url: string): Promise<PageMetadata> {
 	const parsed = parseGitUrl(url);
 
 	if (parsed) {
@@ -186,14 +171,14 @@ export async function fetchPageMetadata(
 		let metadata = null;
 
 		if (hostname === 'github.com') {
-			metadata = await fetchGitHubMetadata(owner, repo, proxyUrl);
+			metadata = await fetchGitHubMetadata(owner, repo);
 		} else if (hostname === 'codeberg.org' || hostname === 'gitea.com') {
-			metadata = await fetchGiteaMetadata(hostname, owner, repo, proxyUrl);
+			metadata = await fetchGiteaMetadata(hostname, owner, repo);
 		} else {
-			metadata = await fetchGitLabMetadata(hostname, owner, repo, proxyUrl);
+			metadata = await fetchGitLabMetadata(hostname, owner, repo);
 
 			if (!metadata && (await detectGiteaInstance(hostname))) {
-				metadata = await fetchGiteaMetadata(hostname, owner, repo, proxyUrl);
+				metadata = await fetchGiteaMetadata(hostname, owner, repo);
 			}
 		}
 
@@ -206,6 +191,6 @@ export async function fetchPageMetadata(
 		image: null,
 		tags: [],
 		type: null,
-		zipUrl: applyProxyToZipUrl(url, proxyUrl),
+		zipUrl: url,
 	};
 }

@@ -3,7 +3,10 @@ import { useEffect, useRef } from 'react';
 
 import { t } from '@/i18n';
 import { useSettings } from '../hooks/useSettings';
-import { BUSYTEX_BUNDLE_LABELS } from '../extensions/texlyre-busytex/BusyTeXService';
+import {
+	BUSYTEX_BUNDLE_LABELS,
+	BUSYTEX_FILES_ENDPOINT,
+} from '../extensions/texlyre-busytex/BusyTeXService';
 import { latexEngineOf } from '../types/latex';
 
 export function useRegisterLatexSettings() {
@@ -29,7 +32,7 @@ export function useRegisterLatexSettings() {
 			'conditional';
 		const initialBusyTeXEndpoint =
 			(getSetting('latex-busytex-endpoint')?.value as string) ??
-			'http://texlive2026.localhost:8082';
+			BUSYTEX_FILES_ENDPOINT;
 		const initialBusyTeXBundles =
 			(getSetting('latex-busytex-bundles')?.value as string) ?? 'recommended';
 

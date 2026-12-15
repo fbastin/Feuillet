@@ -46,7 +46,14 @@ class LaTeXService {
 	}
 
 	setBusyTeXEndpoint(endpoint: string): void {
-		busyTexService.setTexliveEndpoint(endpoint);
+		// A path names this site's own server (Feuillet's TeX Live, at
+		// /texlive/), which BusyTeX's worker needs as a full address.
+		const address = endpoint.trim();
+		busyTexService.setTexliveEndpoint(
+			address.startsWith('/')
+				? new URL(address, window.location.origin).href
+				: address,
+		);
 	}
 
 	getCurrentOperationId(): string | null {

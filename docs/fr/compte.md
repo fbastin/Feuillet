@@ -179,7 +179,7 @@ propriétaire a été supprimé.
 
 Le lien **Confidentialité**, en bas de la page, dit en détail ce que garde le
 serveur de Feuillet, combien de temps, et ce qui part chez d'autres services
-(GitHub, Anthropic, TeXlyre…) quand vous les utilisez. En bref :
+(GitHub, Anthropic…) quand vous les utilisez. En bref :
 
 - votre compte : nom, empreinte du mot de passe (jamais le mot de passe),
   empreintes de vos codes de récupération, adresse courriel si vous en

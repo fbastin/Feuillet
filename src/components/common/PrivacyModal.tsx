@@ -497,21 +497,6 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
 							}}
 						/>
 					</li>
-					<li>
-						<Trans
-							i18nKey='<strong>TeXlyre</strong>, the project Feuillet comes from: its gallery of templates, the import of a repository by its address, and the LaTeX packages of the compilers that run in the browser (<source>source code</source>)'
-							components={{
-								strong: <strong />,
-								source: (
-									<TransLink
-										href='https://github.com/TeXlyre/texlyre'
-										target='_blank'
-										rel='noreferrer'
-									/>
-								),
-							}}
-						/>
-					</li>
 				</ul>
 
 				<h3>{t('Open source')}</h3>

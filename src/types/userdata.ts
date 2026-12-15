@@ -6,7 +6,6 @@
 export interface UserDataSettings {
 	templatesApiUrl?: any;
 	templatesPerPage?: number;
-	repositoryProxyUrl?: string;
 	forgejoBackupApiEndpoint?: string;
 	forgejoBackupDefaultBranch?: string;
 	forgejoBackupDefaultCommitMessage?: string;

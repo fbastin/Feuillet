@@ -31,6 +31,9 @@ public/assets/grammars/
 public/assets/fonts/
 public/assets/math-fonts/
 
+# The template gallery, copied by npm run templates:copy.
+public/templates/
+
 public/userdata*.json
 public/feuillet.sty
 

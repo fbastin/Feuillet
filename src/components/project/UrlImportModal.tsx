@@ -1,13 +1,11 @@
 // src/components/project/UrlImportModal.tsx
 import type React from 'react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 
 import { t } from '@/i18n';
-import { useSettings } from '../../hooks/useSettings';
 import { usePageMetadata } from '../../hooks/useUrlMetadata';
-import { UrlIcon, ImportIcon, FolderIcon, SettingsIcon } from '../common/Icons';
+import { UrlIcon, ImportIcon, FolderIcon } from '../common/Icons';
 import Modal from '../common/Modal';
-import SettingsModal from '../settings/SettingsModal';
 import TypesetterInfo from '../common/TypesetterInfo';
 
 interface UrlImportModalProps {
@@ -27,10 +25,6 @@ const UrlImportModal: React.FC<UrlImportModalProps> = ({
 	onClose,
 	onUrlImport,
 }) => {
-	const { registerSetting, getSetting } = useSettings();
-	const settingsRegistered = useRef(false);
-	const [showSettings, setShowSettings] = useState(false);
-
 	const [url, setUrl] = useState('');
 	const [hasAttemptedFetch, setHasAttemptedFetch] = useState(false);
 	const [name, setName] = useState('');
@@ -40,36 +34,9 @@ const UrlImportModal: React.FC<UrlImportModalProps> = ({
 	const [tags, setTags] = useState<string[]>([]);
 	const [customZipUrl, setCustomZipUrl] = useState('');
 
-	const [repositoryProxyUrl, setRepositoryProxyUrl] = useState('');
-
 	const { metadata, loading, error } = usePageMetadata(
 		hasAttemptedFetch ? url : null,
-		repositoryProxyUrl,
 	);
-
-	useEffect(() => {
-		if (settingsRegistered.current) return;
-		settingsRegistered.current = true;
-
-		const initialProxyUrl =
-			(getSetting('repository-proxy-url')?.value as string) ?? '';
-		setRepositoryProxyUrl(initialProxyUrl);
-
-		registerSetting({
-			id: 'repository-proxy-url',
-			category: t('Templates'),
-			subcategory: t('URL Repository Import'),
-			type: 'text',
-			label: t('Repository proxy URL'),
-			description: t(
-				'Proxy URL to prepend ONLY to repository ZIP downloads to circumvent CORS policy (optional)',
-			),
-			defaultValue: 'https://proxy.texlyre.org/?url=',
-			onChange: (value) => {
-				setRepositoryProxyUrl(value as string);
-			},
-		});
-	}, [registerSetting, getSetting]);
 
 	const handleUrlSubmit = () => {
 		if (!url.trim()) return;
@@ -155,18 +122,6 @@ const UrlImportModal: React.FC<UrlImportModalProps> = ({
 				title={t('Import from URL')}
 				icon={UrlIcon}
 				size='large'
-				headerActions={
-					<button
-						type='button'
-						className='ui-icon-button'
-						data-role='modal-close'
-						data-variant='subtle'
-						onClick={() => setShowSettings(true)}
-						title={t('Import Settings')}
-					>
-						<SettingsIcon />
-					</button>
-				}
 			>
 				<div className='ui-stack' data-gap='md'>
 					{!hasAttemptedFetch ? (
@@ -427,13 +382,6 @@ const UrlImportModal: React.FC<UrlImportModalProps> = ({
 					)}
 				</div>
 			</Modal>
-
-			<SettingsModal
-				isOpen={showSettings}
-				onClose={() => setShowSettings(false)}
-				initialCategory={t('Templates')}
-				initialSubcategory={t('URL Repository Import')}
-			/>
 		</>
 	);
 };

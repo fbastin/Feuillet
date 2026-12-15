@@ -18,6 +18,7 @@ import path from 'node:path';
 export const LOCAL_TEXLIVE_FILES = [
 	'server.js',
 	'sharedDirs.js',
+	'texliveFiles.js',
 	'docx.lua',
 	'docx-biblatex.lua',
 	'docx-title.lua',

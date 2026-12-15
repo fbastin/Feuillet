@@ -6,8 +6,6 @@ const BASE_PATH = '/';
 const FONTS_CACHE_NAME = 'fonts-cache-v1';
 const AIRGAP_ALLOWED_DOMAINS = [
 	"feuillet.slashbin.net",
-	"texlyre.github.io",
-	"texlyre.org",
 	"typst.org"
 ];
 const AIRGAP_ALLOWED_PROTOCOLS = [

@@ -4888,5 +4888,6 @@
   "Sharing emails: tell me when someone gives me access to a project by my account name": "Courriels de partage : m'avertir quand on me donne accès à un projet par mon nom de compte",
   "Sharing emails:": "Courriels de partage :",
   "when the owner of a project gives your account access to it by its name, the server mails your confirmed address the name of the project, of its owner and the link; unticking « Sharing emails » in the profile stops them. The owner is not told whether it was sent.": "quand le propriétaire d'un projet donne accès à votre compte par son nom, le serveur écrit à votre adresse confirmée le nom du projet, celui du propriétaire et le lien; décocher « Courriels de partage » dans le profil les arrête. Le propriétaire ne sait pas si le courriel est parti.",
-  "BusyTeX and Typst packages and compilation cache. They are downloaded or rebuilt again when needed; downloaded packages require an internet connection.": "Paquets BusyTeX et Typst et cache de compilation. Ils sont téléchargés ou reconstruits au besoin; les paquets téléchargés nécessitent une connexion Internet."
+  "BusyTeX and Typst packages and compilation cache. They are downloaded or rebuilt again when needed; downloaded packages require an internet connection.": "Paquets BusyTeX et Typst et cache de compilation. Ils sont téléchargés ou reconstruits au besoin; les paquets téléchargés nécessitent une connexion Internet.",
+  "The project files could not be imported.": "Les fichiers du projet n'ont pas pu être importés."
 }

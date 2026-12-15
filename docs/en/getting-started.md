@@ -90,7 +90,7 @@ The `.bbl` and the index come with the sources.
 - a GitHub, GitLab, Gitea or Forgejo repository (see also
   [GitHub](github.md));
 - a web address (a repository or an archive);
-- TeXlyre's template gallery;
+- the template gallery (articles, presentations, letters, CVs…);
 - a Markdown file (`.md`), or a `.zip` archive with one and its images:
   Pandoc, on Feuillet's server, makes a LaTeX
   document of it (`main.tex`, beside the Markdown), in its language, with its

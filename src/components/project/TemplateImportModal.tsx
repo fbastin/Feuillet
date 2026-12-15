@@ -19,6 +19,31 @@ import {
 
 const moduleLog = createNamedLogger('TemplateImportModal');
 
+// The gallery the site serves itself (npm run templates:copy), whose
+// addresses are relative to its list.
+const TEMPLATES_LIST = 'templates/templates.json';
+
+// A template's addresses, made full from the list's.
+const resolveTemplate = (template: any, listUrl: URL): TemplateProject => {
+	const full = (address?: string) =>
+		address ? new URL(address, listUrl).href : address;
+	return {
+		...template,
+		type: template.type || 'latex',
+		downloadUrl: full(template.downloadUrl),
+		previewImage: full(template.previewImage),
+		...(Array.isArray(template.versions)
+			? {
+					versions: template.versions.map((version: any) => ({
+						...version,
+						downloadUrl: full(version.downloadUrl),
+						previewImage: full(version.previewImage),
+					})),
+				}
+			: {}),
+	};
+};
+
 interface TemplateCategory {
 	id: string;
 	name: string;
@@ -61,9 +86,7 @@ const TemplateImportModal: React.FC<TemplateImportModalProps> = ({
 	const [error, setError] = useState<string | null>(null);
 	const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
 
-	const [templatesApiUrl, setTemplatesApiUrl] = useState(
-		'https://texlyre.github.io/texlyre-templates/api/templates.json',
-	);
+	const [templatesApiUrl, setTemplatesApiUrl] = useState(TEMPLATES_LIST);
 	const [templatesPerPage, setTemplatesPerPage] = useState(12);
 
 	useEffect(() => {
@@ -71,8 +94,7 @@ const TemplateImportModal: React.FC<TemplateImportModalProps> = ({
 		settingsRegistered.current = true;
 
 		const initialUrl =
-			(getSetting('templates-api-url')?.value as string) ??
-			'https://texlyre.github.io/texlyre-templates/api/templates.json';
+			(getSetting('templates-api-url')?.value as string) || TEMPLATES_LIST;
 		const initialPerPage =
 			(getSetting('templates-per-page')?.value as number) ?? 12;
 
@@ -113,21 +135,24 @@ const TemplateImportModal: React.FC<TemplateImportModalProps> = ({
 			setIsLoading(true);
 			setError(null);
 
-			const response = await fetch(templatesApiUrl);
+			const listUrl = new URL(templatesApiUrl, document.baseURI);
+			const response = await fetch(listUrl);
 			if (!response.ok) {
 				throw new Error(`Failed to fetch templates: ${response.statusText}`);
 			}
 
 			const data = await response.json();
-			setCategories(data.categories || []);
+			const loaded: TemplateCategory[] = (data.categories || []).map(
+				(category: any) => ({
+					...category,
+					templates: (category.templates || []).map((template: any) =>
+						resolveTemplate(template, listUrl),
+					),
+				}),
+			);
+			setCategories(loaded);
 
-			const allTemplatesFlat =
-				data.categories?.flatMap((cat: any) =>
-					cat.templates.map((template: any) => ({
-						...template,
-						type: template.type || 'latex',
-					})),
-				) || [];
+			const allTemplatesFlat = loaded.flatMap((category) => category.templates);
 			setAllTemplates(allTemplatesFlat);
 		} catch (error) {
 			moduleLog.error('Error loading templates:', error);
@@ -546,6 +571,8 @@ const TemplateImportModal: React.FC<TemplateImportModalProps> = ({
 													<span>
 														{t('by {author}', {
 															author: selectedTemplate.author,
+															// Its author as named, TeXlyre included.
+															applyPostProcessor: false,
 														})}
 													</span>
 												)}

@@ -18,6 +18,10 @@ import {
 	accountSyncService,
 } from '../../services/AccountSyncService';
 import { collabService } from '../../services/CollabService';
+import {
+	FileImportError,
+	fileImportService,
+} from '../../services/FileImportService';
 import { fileStoreService } from '../../services/FileStoreService';
 import { notificationService } from '../../services/NotificationService';
 import { projectLinkService } from '../../services/ProjectLinkService';
@@ -104,12 +108,20 @@ const downloadAndExtractZip = async (
 	projectId: string,
 ): Promise<void> => {
 	try {
-		const response = await fetch(zipUrl);
-		if (!response.ok) {
-			throw new Error(`Failed to download zip: ${response.statusText}`);
+		// The site's own templates directly; an archive elsewhere through the
+		// collaboration server, which may download from any site, as « Add
+		// files from a URL » (most sites do not let pages download, CORS).
+		const address = new URL(zipUrl, window.location.href);
+		let zipBlob: Blob;
+		if (address.origin === window.location.origin) {
+			const response = await fetch(address);
+			if (!response.ok) {
+				throw new Error(`Failed to download zip: ${response.statusText}`);
+			}
+			zipBlob = await response.blob();
+		} else {
+			zipBlob = new Blob([await fileImportService.fetchUrl(address.href)]);
 		}
-
-		const zipBlob = await response.blob();
 		const zipFile = new File([zipBlob], 'template.zip', {
 			type: 'application/zip',
 		});
@@ -125,6 +137,11 @@ const downloadAndExtractZip = async (
 		});
 	} catch (error) {
 		moduleLog.error('Error downloading and extracting zip:', error);
+		notificationService.showError(
+			error instanceof FileImportError
+				? error.message
+				: t('The project files could not be imported.'),
+		);
 	}
 };
 

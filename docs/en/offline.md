@@ -36,7 +36,7 @@ consent:
   packages (about 200 MB with TeX Live Recommended, the default **BusyTeX
   preloaded bundle** of the compile settings);
 - the packages this project needs besides (`babel`'s French, for instance),
-  through a test compile in the browser.
+  from Feuillet's TeX Live server, through a test compile in the browser.
 
 The menu then shows **Ready to compile offline**. BusyTeX and its packages
 serve all your projects; the test compile, this project only: do it again
