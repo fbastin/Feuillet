@@ -1707,6 +1707,8 @@ const createAccounts = ({
 			email: account.email?.confirmedAt ? account.email.address : null,
 			language: typeof language === 'string' ? language : undefined,
 			enabled: preference('review-email-notifications') !== false,
+			// Being given access to a project by name (shares.js).
+			sharing: preference('share-email-notifications') !== false,
 		};
 	};
 

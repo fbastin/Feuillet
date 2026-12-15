@@ -9,8 +9,10 @@
 export const SYNCED_SETTINGS: readonly string[] = [
 	// The interface.
 	'language',
-	// Emails about the review, which the server reads.
+	// Emails about the review, and about access given by name, which the
+	// server reads.
 	'review-email-notifications',
+	'share-email-notifications',
 	'text-direction',
 	'theme-variant',
 	// The colors of the project tags.

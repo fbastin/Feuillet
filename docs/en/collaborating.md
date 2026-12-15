@@ -22,7 +22,9 @@ email address, and choose a role:
   others accept or reject (see [Review](review.md));
 - **Read-only**: reads and compiles the project, without changing it.
 
-An account invited by name sees the project appear in its list. For an
+An account invited by name sees the project appear in its list, and gets
+an email if its address is confirmed (unless it unticked **Sharing emails**
+in its profile). For an
 email address, Feuillet sends a personal invitation itself,
 if your account email is confirmed (see [Account](account.md)); otherwise it
 opens your email program with the invitation. The invitation names you by

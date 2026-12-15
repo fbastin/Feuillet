@@ -193,6 +193,14 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
 							)}
 						</li>
 					)}
+					{mail && (
+						<li>
+							<strong>{t('Sharing emails:')}</strong>&nbsp;
+							{t(
+								'when the owner of a project gives your account access to it by its name, the server mails your confirmed address the name of the project, of its owner and the link; unticking « Sharing emails » in the profile stops them. The owner is not told whether it was sent.',
+							)}
+						</li>
+					)}
 					{grammar && (
 						<li>
 							<strong>{t('Grammar checking:')}</strong>&nbsp;

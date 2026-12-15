@@ -5174,5 +5174,9 @@
   "{inviter} invites you to edit the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} invites you to edit the project \"{{project}}\". Sign in, or create an account, to join it.",
   "{inviter} invites you to review the project \"{project}\": to comment on it and suggest changes. Sign in, or create an account, to join it.": "{{inviter}} invites you to review the project \"{{project}}\": to comment on it and suggest changes. Sign in, or create an account, to join it.",
   "{inviter} invites you to read the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} invites you to read the project \"{{project}}\". Sign in, or create an account, to join it.",
-  "No one has joined yet.": "No one has joined yet."
+  "No one has joined yet.": "No one has joined yet.",
+  "Sharing emails": "Sharing emails",
+  "Sharing emails: tell me when someone gives me access to a project by my account name": "Sharing emails: tell me when someone gives me access to a project by my account name",
+  "Sharing emails:": "Sharing emails:",
+  "when the owner of a project gives your account access to it by its name, the server mails your confirmed address the name of the project, of its owner and the link; unticking « Sharing emails » in the profile stops them. The owner is not told whether it was sent.": "when the owner of a project gives your account access to it by its name, the server mails your confirmed address the name of the project, of its owner and the link; unticking « Sharing emails » in the profile stops them. The owner is not told whether it was sent."
 }

@@ -38,6 +38,9 @@ const ProfileRecoveryEmailSection: React.FC = () => {
 	// Emails about the review, sent to the confirmed address (on by default).
 	const reviewEmails =
 		getSetting('review-email-notifications')?.value !== false;
+	// And when someone gives this account access to a project by its name.
+	const sharingEmails =
+		getSetting('share-email-notifications')?.value !== false;
 	const [status, setStatus] = useState<AccountSyncStatus>(
 		accountSyncService.getStatus(),
 	);
@@ -161,6 +164,20 @@ const ProfileRecoveryEmailSection: React.FC = () => {
 				<span>
 					{t(
 						'Review emails: tell me when someone replies in a comment thread of mine, or mentions me (@name)',
+					)}
+				</span>
+			</label>
+			<label className='checkbox-control' data-role='sharing-emails'>
+				<input
+					type='checkbox'
+					checked={sharingEmails}
+					onChange={(event) =>
+						updateSetting('share-email-notifications', event.target.checked)
+					}
+				/>
+				<span>
+					{t(
+						'Sharing emails: tell me when someone gives me access to a project by my account name',
 					)}
 				</span>
 			</label>

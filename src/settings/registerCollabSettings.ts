@@ -20,6 +20,7 @@ export function useRegisterCollabSettings() {
 			'collab-awareness-timeout',
 			'collab-auto-reconnect',
 			'review-email-notifications',
+			'share-email-notifications',
 		]);
 
 		const initialProviderType =
@@ -117,6 +118,19 @@ export function useRegisterCollabSettings() {
 			label: t('Review emails'),
 			defaultValue:
 				(batchedSettings['review-email-notifications'] as boolean) ?? true,
+			hidden: true,
+		});
+
+		// Read by the server, which tells an account given access to a
+		// project by its name (server/collab/shares.js).
+		registerSetting({
+			id: 'share-email-notifications',
+			category: t('Connectivity'),
+			subcategory: t('Real-time Synchronization'),
+			type: 'checkbox',
+			label: t('Sharing emails'),
+			defaultValue:
+				(batchedSettings['share-email-notifications'] as boolean) ?? true,
 			hidden: true,
 		});
 	}, [registerSetting, batchGetSettings]);

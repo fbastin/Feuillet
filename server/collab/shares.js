@@ -16,8 +16,9 @@
 //
 // Collaborators: the owner, a Feuillet account, may invite other accounts by
 // name, as editors, reviewers or readers. The project appears in their list,
-// and they may name it by a link that no longer opens it to learn the
-// current one, so they follow when it changes. Removing an editor replaces
+// they are told by email at their confirmed address (unless they turned
+// these emails off), and they may name it by a link that no longer opens it
+// to learn the current one, so they follow when it changes. Removing an editor replaces
 // the editing link, a reviewer the review link, and a reader the read-only
 // link, which cuts them off. A member may also leave a project, as on
 // Overleaf, with the same effect. Either way the project leaves their list.
@@ -566,8 +567,10 @@ const createShares = ({
 			const member = accounts.findAccount(body.add.username);
 			if (!member) throw new HttpError(404, 'unknown_user');
 			if (member.id === account) throw new HttpError(400, 'already_owner');
+			const added = !readProject(project).members?.[member.id];
 			shared = addMember(project, member, role, body);
 			log('collaborator added');
+			if (added) tellAdded(account, member, role, project, body.name, body.type);
 		} else if (typeof body.remove === 'string') {
 			const record = readProject(project);
 			const name = body.remove.trim().toLowerCase();
@@ -910,6 +913,34 @@ const createShares = ({
 	// Whether Feuillet mails this owner's invitations.
 	const sendsFor = (account) =>
 		!mailer ? 'no' : accounts.hasConfirmedEmail(account) ? 'yes' : 'unconfirmed';
+
+	// An account made a member by its name is told by email, as Overleaf
+	// tells whoever it adds: at its confirmed address, unless it unticked
+	// « Sharing emails » (share-email-notifications); within the owner's
+	// invitation emails of the day. The owner is not told whether it was
+	// sent, which would tell whether that account has an address.
+	const tellAdded = (owner, member, role, project, name, type) => {
+		if (!mailer) return;
+		const contact = accounts.reviewContactOf(member.id);
+		if (!contact?.email || contact.sharing === false) return;
+		const since = Date.now() - DAY_MS;
+		const recent = (inviteMails.get(owner) ?? []).filter((at) => at > since);
+		if (recent.length >= MAX_INVITE_MAILS) return;
+		inviteMails.set(owner, [...recent, Date.now()]);
+		mailer
+			.send('added', {
+				to: contact.email,
+				language: contact.language,
+				username: member.username,
+				name: contact.name,
+				inviter: accounts.nameOf(owner) ?? '',
+				project: projectName(name),
+				type: PROJECT_TYPES.includes(type) ? type : 'latex',
+				role,
+				link: `${appBase}/#yjs:${linkOf(project, role)}`,
+			})
+			.catch(() => {});
+	};
 
 	// Mails an invitation; the reason when it cannot.
 	const mailInvite = async (account, invite, entry, language) => {

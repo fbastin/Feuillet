@@ -3,7 +3,8 @@
 // address, a link to choose a new password, an invitation to a project, a
 // link to make an account (where accounts need an invitation, accounts.js),
 // a reply to one's comment or a mention in one (reviewNotices.js), a
-// request for more access to one's project and its answer (shares.js), and a
+// request for more access to one's project and its answer, being given
+// access to a project by one's account name (shares.js), and a
 // change to how one's account is signed in to or recovered (the password,
 // two-factor authentication, recovery codes, its address, Google or ORCID,
 // a Git token), so that a change its owner did not make does not go
@@ -249,6 +250,22 @@ const MESSAGES = {
 							`${inviter} n'a pas accepté votre demande de ${role === 'editor' ? 'modifier' : 'relire'} le projet « ${project} ». Vous gardez l'accès que vous aviez.`,
 						].join('\n'),
 					},
+		// An account given access to a project by its name (shares.js): the
+		// project is in its list already; worded so that it agrees with
+		// anyone.
+		added: ({ name, inviter, project, kind, role, link }) => ({
+			subject: `${inviter} vous donne accès à « ${project} »`,
+			text: [
+				`Bonjour ${name},`,
+				'',
+				`${inviter} vous donne accès au projet ${kind} « ${project} » sur Feuillet. Vous ${ROLES.fr[role] ?? ROLES.fr.reader}.`,
+				'',
+				'Il est dans votre liste de projets. Ouvrez-le ici :',
+				link,
+				'',
+				'Vous recevez ce message parce que votre compte Feuillet a été ajouté à ce projet. Pour ne plus en recevoir, décochez « Courriels de partage » dans votre profil.',
+			].join('\n'),
+		}),
 		// To the administrators (alerts.js): what needs them on the server.
 		alert: ({ name, problems, ended, link }) => ({
 			subject: problems.length
@@ -455,6 +472,19 @@ const MESSAGES = {
 							`${inviter} did not grant your request to ${role === 'editor' ? 'edit' : 'review'} the project "${project}". You keep the access you had.`,
 						].join('\n'),
 					},
+		added: ({ name, inviter, project, kind, role, link }) => ({
+			subject: `${inviter} gave you access to "${project}"`,
+			text: [
+				`Hello ${name},`,
+				'',
+				`${inviter} gave you access to the ${kind} project "${project}" on Feuillet. You ${ROLES.en[role] ?? ROLES.en.reader}.`,
+				'',
+				'It is in your list of projects. Open it here:',
+				link,
+				'',
+				'You get this message because your Feuillet account was added to this project. To get no more, untick "Sharing emails" in your profile.',
+			].join('\n'),
+		}),
 		alert: ({ name, problems, ended, link }) => ({
 			subject: problems.length
 				? `Feuillet: ${problems.length === 1 ? 'a problem' : `${problems.length} problems`} on the server`
@@ -544,8 +574,8 @@ const createMailer = ({
 			.update(String(to).toLowerCase())
 			.digest('hex');
 		// Telling one account of another's doing: review emails, access
-		// requests and their answers.
-		const notices = ['review', 'access-request', 'access-decision'];
+		// requests and their answers, access given by name.
+		const notices = ['review', 'access-request', 'access-decision', 'added'];
 		const notice = notices.includes(kind);
 		const perAddress = notice
 			? reviewTo

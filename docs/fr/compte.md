@@ -64,7 +64,9 @@ Le menu de votre compte, en haut à droite, ouvre le profil :
   votre mot de passe (voir plus bas). Sous l'adresse, **Courriels de
   relecture** dit si Feuillet vous écrit quand on répond dans un fil de
   commentaires où vous avez écrit, ou qu'on vous mentionne (voir
-  [Relecture](relecture.md));
+  [Relecture](relecture.md)), et **Courriels de partage**, quand on vous
+  donne accès à un projet par votre nom de compte (voir
+  [Collaborer](collaborer.md));
 - **Nom complet** : le nom sous lequel Feuillet vous présente aux autres,
   prénom et nom. Les courriels envoyés pour vous
   (invitations, demandes d'accès, réponses et mentions en relecture) le

@@ -58,7 +58,9 @@ Your account menu, at the top right, opens the profile:
 - **Account email** and **Recovery codes**, in case you forget your
   password (see below). Under the address, **Review emails** says whether
   Feuillet writes to you when someone replies in a comment thread you wrote
-  in, or mentions you (see [Review](review.md));
+  in, or mentions you (see [Review](review.md)), and **Sharing emails**,
+  when someone gives you access to a project by your account name (see
+  [Collaborating](collaborating.md));
 - **Full name**: the name Feuillet gives you to others, first
   and last names. The emails sent for you (invitations, access requests,
   replies and mentions in the review) give it instead of your username, and

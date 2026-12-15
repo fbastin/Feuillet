@@ -22,7 +22,9 @@ une adresse courriel, et choisissez un rôle :
   que les autres acceptent ou rejettent (voir [Relecture](relecture.md));
 - **Lecture seule** : lit et compile le projet, sans le modifier.
 
-Un compte invité par son nom voit le projet apparaître dans sa liste. Pour
+Un compte invité par son nom voit le projet apparaître dans sa liste, et
+reçoit un courriel si son adresse est confirmée (sauf s'il a décoché
+**Courriels de partage** dans son profil). Pour
 une adresse courriel, Feuillet envoie lui-même une invitation personnelle,
 si le courriel de votre compte est confirmé (voir
 [Compte](compte.md)); sinon, il ouvre votre logiciel de courriel avec
