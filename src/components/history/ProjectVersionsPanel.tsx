@@ -490,6 +490,10 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 		}
 	};
 
+	// For the comparison's effect, which shows its first file at once.
+	const showDiffRef = useRef(showDiff);
+	showDiffRef.current = showDiff;
+
 	const openDiff = async (version: VersionSummary, change: VersionChange) => {
 		try {
 			const { current, previous } = await load(version);
@@ -521,7 +525,20 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 				if (cancelled) return;
 				const [older, newer] =
 					first.time <= second.time ? [first, second] : [second, first];
-				setComparison({ older, newer, changes: changesBetween(older, newer) });
+				const changes = changesBetween(older, newer);
+				setComparison({ older, newer, changes });
+				// The first file that differs shown at once, a text one if
+				// any (often the only one); the others a click away.
+				const shown =
+					changes.find((change) => !isBinaryFile(change.path)) ?? changes[0];
+				if (shown) {
+					void showDiffRef.current(
+						older,
+						newer,
+						shown,
+						`compare:${shown.path}`,
+					);
+				}
 			})
 			.catch((caught) => {
 				if (!cancelled) {

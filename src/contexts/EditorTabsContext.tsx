@@ -333,6 +333,9 @@ export const EditorTabsProvider: React.FC<EditorTabsProviderProps> = ({
 					position: pendingGoto.position,
 					tabId: tab.id,
 					cite: pendingGoto.cite,
+					// The tab's own cursor, back: nothing to point at, but
+					// a citation written there.
+					flash: Boolean(pendingGoto.cite),
 				});
 				pendingGotoRef.current = null;
 			}

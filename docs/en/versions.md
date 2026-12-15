@@ -14,12 +14,12 @@ versions are kept for good; the others, the latest 1000.
 
 ## Comparing
 
-**Compare** on a version, then checking another version, lists under
-**Comparison** the files that differ; a click on one of them shows their
-differences in the editor, side by side. **Stop comparing** goes back to
-the text.
+**Compare** on a version, then checking another version, shows their
+differences in the editor at once, side by side, for the first file that
+differs. **Comparison** lists those files; a click on another shows its
+own. **Stop comparing** goes back to the text.
 
-[![Two versions checked in the Versions tab, then their differences in main.tex, side by side](media/versions.jpg)](media/versions.mp4)
+[![Two versions checked in the Versions tab, and at once their differences in main.tex, side by side](media/versions.jpg)](media/versions.mp4)
 
 ## Restoring
 

@@ -429,16 +429,10 @@ ${SYNC_TEXT[language].body}
 			await film.pause(900);
 			await film.moveTo(compare.nth(0));
 			await film.click();
-			await film.pause(1000);
-			await film.moveTo(
-				page.locator('.versions-compare').getByText('/main.tex', {
-					exact: true,
-				}),
-			);
-			await film.click();
-			await film.pause(2200);
+			// What differs shows at once.
+			await film.pause(2600);
 			film.still();
-			await film.pause(1200);
+			await film.pause(2200);
 		},
 	},
 	// docs/<language>/editeur.md, editor.md: « Citer ».

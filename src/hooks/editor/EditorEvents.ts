@@ -10,6 +10,7 @@ import {
 	replaceReviewTags,
 	resolveAllReviews,
 } from '../../extensions/codemirror/ReviewExtension';
+import { flashLineAt } from '../../extensions/codemirror/CollaboratorFlashExtension';
 import { skipTagProtection } from '../../extensions/codemirror/annotations/tagProtection';
 import type { PendingCite } from '../../types/editorTabs';
 import { locateAnnotationTags } from '../../utils/annotationTagUtils';
@@ -223,6 +224,7 @@ export const registerEditorEventHandlers = (
 			documentId?: string;
 			tabId?: string;
 			attempt?: number;
+			flash?: boolean;
 		}>;
 
 		if (!viewRef.current) return;
@@ -234,6 +236,7 @@ export const registerEditorEventHandlers = (
 				documentId: eventDocId,
 				tabId,
 				attempt = 0,
+				flash = true,
 			} = customEvent.detail;
 			const view = viewRef.current;
 			const doc = view.state.doc;
@@ -270,6 +273,8 @@ export const registerEditorEventHandlers = (
 					selection: { anchor: linePos, head: linePos },
 					effects: [CMEditorView.scrollIntoView(linePos, { y: 'center' })],
 				});
+				// The line gone to, lit for a moment for the eye to find it.
+				if (flash) flashLineAt(view, linePos);
 
 				view.focus();
 			}
@@ -285,6 +290,7 @@ export const registerEditorEventHandlers = (
 			documentId?: string;
 			tabId?: string;
 			cite?: PendingCite;
+			flash?: boolean;
 		}>;
 
 		if (!viewRef.current) return;
@@ -296,6 +302,7 @@ export const registerEditorEventHandlers = (
 				documentId: eventDocId,
 				tabId,
 				cite,
+				flash = true,
 			} = customEvent.detail;
 			const view = viewRef.current;
 			const doc = view.state.doc;
@@ -339,6 +346,7 @@ export const registerEditorEventHandlers = (
 						scrollIntoView: true,
 					});
 				}
+				if (flash) flashLineAt(view, view.state.selection.main.head);
 
 				view.focus();
 			}

@@ -1458,22 +1458,55 @@ math-field {
 	white-space: normal;
 }
 
-/* A collaborator's line, lit for a moment when one goes to them. */
-.codemirror-editor-container .cm-line.cm-collaborator-flash {
-	animation: cm-collaborator-flash 1.8s ease-out;
+/* A line lit for a moment where the editor went: a collaborator's, in their
+   color, or the one jumped to (from the PDF, an error, the outline…). Every
+   other flash runs the same animation under another name, so that a line
+   lit again while still lit starts it anew. */
+.codemirror-editor-container .cm-line.cm-line-flash {
+	animation: cm-line-flash 1.8s ease-out;
 }
 
-@keyframes cm-collaborator-flash {
+.codemirror-editor-container .cm-line.cm-line-flash-again {
+	animation-name: cm-line-flash-again;
+}
+
+@keyframes cm-line-flash {
 	0%,
 	40% {
 		background-color: color-mix(
 			in srgb,
-			var(--collab-flash, var(--pico-primary)) 35%,
+			var(--line-flash, var(--pico-primary)) 35%,
 			transparent
 		);
 	}
 	100% {
 		background-color: transparent;
+	}
+}
+
+@keyframes cm-line-flash-again {
+	0%,
+	40% {
+		background-color: color-mix(
+			in srgb,
+			var(--line-flash, var(--pico-primary)) 35%,
+			transparent
+		);
+	}
+	100% {
+		background-color: transparent;
+	}
+}
+
+/* Without motion: lit, then not, without fading. */
+@media (prefers-reduced-motion: reduce) {
+	.codemirror-editor-container .cm-line.cm-line-flash {
+		animation: none;
+		background-color: color-mix(
+			in srgb,
+			var(--line-flash, var(--pico-primary)) 25%,
+			transparent
+		);
 	}
 }
 

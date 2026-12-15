@@ -12,6 +12,9 @@ interface GotoOptions {
 	tabId?: string;
 	/** A citation to write at `position`. */
 	cite?: PendingCite;
+	/** Whether the line gone to is lit for a moment: yes, but for the
+	 * cursor a tab had, back when it shows again. */
+	flash?: boolean;
 }
 
 function dispatchGoto(target: EditorTarget | null, opts: GotoOptions): void {
