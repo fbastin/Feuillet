@@ -58,6 +58,8 @@ titre, de leur année ou de leur revue, dans n'importe quel ordre et sans
 `Schr{\"o}dinger`. **Entrée** remplace les mots par la clé choisie; après
 une virgule, on cherche la référence suivante.
 
+[![Deux références citées depuis \cite{…} par des mots de leurs fiches, puis les fiches du .bib, qui les comptent dans la colonne Citations](media/citer.jpg)](media/citer.mp4)
+
 ## Les fiches BibTeX
 
 Un fichier `.bib` s'ouvre sur ses **Fiches**, comme JabRef les montre : la

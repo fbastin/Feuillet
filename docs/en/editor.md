@@ -54,6 +54,8 @@ and whatever the accents: `\cite{einstein 1905`, or `\cite{schrodinger` for
 `Schr{\"o}dinger`. **Enter** replaces the words with the chosen key; after a
 comma, you search for the next reference.
 
+[![Two references cited from \cite{…} by words of their entries, then the entries of the .bib, which count them in the Citations column](media/cite.jpg)](media/cite.mp4)
+
 ## BibTeX entries
 
 A `.bib` file opens on its **Entries**, as JabRef shows them: the list of

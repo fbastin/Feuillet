@@ -83,8 +83,92 @@ interface Clip {
 	names: Record<Language, string>;
 	/** main.tex of the project it shows. */
 	text: (language: Language) => string;
+	/** The project's other files, each opened once (a tab). */
+	files?: Record<string, string>;
+	/** Before the film starts: where the caret is, for instance. */
+	prepare?: (page: Page, language: Language) => Promise<void>;
 	play: (film: Film, words: Words, language: Language) => Promise<void>;
 }
+
+/** Puts the caret of the open document just after `text`. */
+async function caretAfter(page: Page, text: string): Promise<void> {
+	await page.evaluate((after) => {
+		const content = document.querySelector('.cm-content') as unknown as {
+			cmTile: {
+				root: {
+					view: {
+						state: { doc: { toString(): string } };
+						dispatch(spec: unknown): void;
+						focus(): void;
+					};
+				};
+			};
+		};
+		const view = content.cmTile.root.view;
+		const at = view.state.doc.toString().indexOf(after);
+		if (at < 0) throw new Error(`Not in the document: ${after}`);
+		view.dispatch({ selection: { anchor: at + after.length } });
+		view.focus();
+	}, text);
+	await page.waitForTimeout(300);
+}
+
+/** A few references, as a project's refs.bib holds them. */
+const REFERENCES = String.raw`@article{einstein1935,
+  author  = {Einstein, Albert and Podolsky, Boris and Rosen, Nathan},
+  title   = {Can Quantum-Mechanical Description of Physical Reality Be Considered Complete?},
+  journal = {Physical Review},
+  volume  = {47},
+  number  = {10},
+  pages   = {777--780},
+  year    = {1935},
+  doi     = {10.1103/PhysRev.47.777}
+}
+
+@article{schrodinger1935,
+  author  = {Schr{\"o}dinger, Erwin},
+  title   = {Die gegenw{\"a}rtige Situation in der Quantenmechanik},
+  journal = {Naturwissenschaften},
+  volume  = {23},
+  number  = {48},
+  pages   = {807--812},
+  year    = {1935},
+  doi     = {10.1007/BF01491891}
+}
+
+@article{bell1964,
+  author  = {Bell, John S.},
+  title   = {On the {Einstein} {Podolsky} {Rosen} Paradox},
+  journal = {Physics Physique Fizika},
+  volume  = {1},
+  number  = {3},
+  pages   = {195--200},
+  year    = {1964},
+  doi     = {10.1103/PhysicsPhysiqueFizika.1.195}
+}
+
+@article{aspect1982,
+  author  = {Aspect, Alain and Dalibard, Jean and Roger, G{\'e}rard},
+  title   = {Experimental Test of {Bell's} Inequalities Using Time-Varying Analyzers},
+  journal = {Physical Review Letters},
+  volume  = {49},
+  number  = {25},
+  pages   = {1804--1807},
+  year    = {1982},
+  doi     = {10.1103/PhysRevLett.49.1804}
+}
+`;
+
+const CITE_TEXT = {
+	fr: {
+		before: 'Le paradoxe EPR',
+		sentence: "Le paradoxe EPR a lancé le débat sur l'intrication.",
+	},
+	en: {
+		before: 'The EPR paradox',
+		sentence: 'The EPR paradox started the debate on entanglement.',
+	},
+};
 
 const REVIEW_TEXT = {
 	fr: {
@@ -95,6 +179,59 @@ const REVIEW_TEXT = {
 };
 
 const CLIPS: Record<string, Clip> = {
+	// docs/<language>/editeur.md, editor.md: « Citer ».
+	cite: {
+		names: { fr: 'citer', en: 'cite' },
+		text: (language) => String.raw`\documentclass{article}
+${language === 'fr' ? '\\usepackage[french]{babel}\n' : ''}\begin{document}
+
+\section{Introduction}
+
+${CITE_TEXT[language].sentence}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
+`,
+		files: { 'refs.bib': REFERENCES },
+		prepare: (page, language) => caretAfter(page, CITE_TEXT[language].before),
+		async play(film) {
+			const { page } = film;
+			const list = page.locator('.cm-tooltip-autocomplete');
+			const type = (text: string) => page.keyboard.type(text, { delay: 80 });
+
+			await film.pause(800);
+			// Any words of an entry: its author, its year.
+			await type('~\\cite{einstein 1935');
+			await list.waitFor();
+			await film.pause(900);
+			film.still();
+			await film.pause(700);
+			await page.keyboard.press('Enter');
+			await film.pause(900);
+			// After a comma, the next one; the accents do not matter.
+			await type(',schrodinger');
+			await list.waitFor();
+			await film.pause(1300);
+			await page.keyboard.press('Enter');
+			await film.pause(1200);
+			// The entries, cited.
+			await film.moveTo(
+				page.locator('.editor-tabs .tab-title', { hasText: 'refs.bib' }),
+			);
+			await film.click();
+			await film.pause(1600);
+			await film.moveTo(
+				page
+					.locator('.bib-entry-table tr', { hasText: 'schrodinger1935' })
+					.locator('td')
+					.last(),
+			);
+			await film.click();
+			await film.pause(2400);
+		},
+	},
 	// docs/<language>/relecture.md, review.md: « Accepter ou rejeter ».
 	review: {
 		names: { fr: 'relecture-accepter', en: 'review-accept' },
@@ -221,6 +358,8 @@ class Film {
 		const session = await this.page.context().newCDPSession(this.page);
 		this.session = session;
 		session.on('Page.screencastFrame', ({ data, sessionId }) => {
+			// A frame on its way when the film stopped is not part of it.
+			if (this.ended) return;
 			const file = path.join(
 				this.dir,
 				`frame-${String(this.frames.length).padStart(5, '0')}.png`,
@@ -240,6 +379,7 @@ class Film {
 	async stop(): Promise<void> {
 		this.ended = Date.now();
 		await this.session?.send('Page.stopScreencast');
+		await this.session?.detach();
 	}
 
 	pause(ms: number): Promise<void> {
@@ -315,7 +455,8 @@ async function openProject(
 	context: BrowserContext,
 	site: string,
 	words: Words,
-	text: string,
+	clip: Clip,
+	language: Language,
 ): Promise<Page> {
 	const page = await context.newPage();
 	await page.goto(site);
@@ -336,6 +477,23 @@ async function openProject(
 	await page.getByRole('button', { name: words.createProject }).last().click();
 	await page.waitForSelector('.cm-content', { timeout: 20_000 });
 	await page.waitForTimeout(1500);
+	if (clip.files) {
+		await page
+			.locator('input[type=file]')
+			.first()
+			.setInputFiles(
+				Object.entries(clip.files).map(([name, content]) => ({
+					name,
+					mimeType: 'text/plain',
+					buffer: Buffer.from(content, 'utf8'),
+				})),
+			);
+		await page.waitForTimeout(2000);
+		for (const name of [...Object.keys(clip.files), 'main.tex']) {
+			await page.getByText(name, { exact: true }).first().click();
+			await page.waitForTimeout(1500);
+		}
+	}
 	await page.evaluate((value) => {
 		// CodeMirror's view, as its element holds it.
 		const content = document.querySelector('.cm-content') as unknown as {
@@ -352,7 +510,7 @@ async function openProject(
 		view.dispatch({
 			changes: { from: 0, to: view.state.doc.length, insert: value },
 		});
-	}, text);
+	}, clip.text(language));
 	await page.waitForTimeout(1500);
 	// The editor alone: no banner, no file list, no PDF.
 	await page.getByTitle(words.closeBanner).click();
@@ -442,12 +600,8 @@ async function main(): Promise<void> {
 				);
 				await context.routeWebSocket(/.*/, (socket) => socket.close());
 				await context.addInitScript({ content: DRAW_POINTER });
-				const page = await openProject(
-					context,
-					site,
-					words,
-					clip.text(language),
-				);
+				const page = await openProject(context, site, words, clip, language);
+				await clip.prepare?.(page, language);
 				// The film ends where the editor does.
 				const editor = await page.locator('.cm-editor').first().boundingBox();
 				const bottom = editor ? editor.y + editor.height : HEIGHT;
