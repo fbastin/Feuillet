@@ -12,7 +12,7 @@ import type {
 	EditorKeymapMode,
 	LanguageFeatureSettings,
 } from '../types/editor';
-import type { CollabConnectOptions, CollabProviderType } from '../types/collab';
+import type { CollabConnectOptions } from '../types/collab';
 import type { SpellingSetting } from '../types/spelling';
 
 const LEGACY_FONT_SIZES: Record<string, number> = {
@@ -302,8 +302,6 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({ children }) => {
 	);
 
 	const getCollabOptions = useCallback((): CollabConnectOptions | null => {
-		const providerTypeSetting = getSetting('collab-provider-type');
-		const signalingServersSetting = getSetting('collab-signaling-servers');
 		const websocketServerSetting = getSetting('collab-websocket-server');
 		const awarenessTimeoutSetting = getSetting('collab-awareness-timeout');
 		const autoReconnectSetting = getSetting('collab-auto-reconnect');
@@ -312,21 +310,11 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({ children }) => {
 			return null;
 		}
 
-		const providerType =
-			(providerTypeSetting?.value as CollabProviderType) ?? 'webrtc';
-		const signalingServers = (signalingServersSetting?.value as string) ?? '';
 		const websocketServer = (websocketServerSetting?.value as string) ?? '';
 		const awarenessTimeout = awarenessTimeoutSetting.value as number;
 		const autoReconnect = autoReconnectSetting.value as boolean;
 
-		const serversToUse =
-			signalingServers.length > 0
-				? signalingServers.split(',').map((s) => s.trim())
-				: undefined;
-
 		return {
-			providerType,
-			signalingServers: serversToUse,
 			websocketServer,
 			autoReconnect,
 			awarenessTimeout: awarenessTimeout * 1000,

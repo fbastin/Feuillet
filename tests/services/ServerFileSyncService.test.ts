@@ -12,7 +12,7 @@ const mockFileStore = {
 	batchStoreFiles: jest.fn(async () => []),
 	deleteFileByPath: jest.fn(async () => undefined),
 };
-const mockPeerFileSync = {
+const mockFileSync = {
 	getLocalFileSyncInfo: jest.fn(),
 	calculateFileChecksum: jest.fn(async (content: ArrayBuffer) =>
 		sha(new Uint8Array(content)),
@@ -22,8 +22,8 @@ const mockPeerFileSync = {
 jest.mock('@src/services/FileStoreService', () => ({
 	fileStoreService: mockFileStore,
 }));
-jest.mock('@src/services/PeerFileSyncService', () => ({
-	peerFileSyncService: mockPeerFileSync,
+jest.mock('@src/services/FileSyncService', () => ({
+	fileSyncService: mockFileSync,
 }));
 
 import {
@@ -66,7 +66,7 @@ describe('ServerFileSyncService', () => {
 
 	it('uploads a new local file and lists it in the shared manifest', async () => {
 		const content = bytes('\\documentclass{article}');
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue([
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue([
 			{
 				fileId: 'f1',
 				fileName: 'main.tex',
@@ -109,7 +109,7 @@ describe('ServerFileSyncService', () => {
 				username: 'alice',
 			};
 		});
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue(files);
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue(files);
 		mockFileStore.getFile.mockResolvedValue({ content: bytes('x').buffer });
 		// Offline: fetch rejects, as browsers do (« Failed to fetch »).
 		const offline = jest.fn(async () => {
@@ -141,7 +141,7 @@ describe('ServerFileSyncService', () => {
 
 	it('never shares local files through a read-only link', async () => {
 		const content = bytes('\\documentclass{article}');
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue([
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue([
 			{
 				fileId: 'f1',
 				fileName: 'main.tex',
@@ -176,7 +176,7 @@ describe('ServerFileSyncService', () => {
 	it('downloads files listed by collaborators and keeps their metadata', async () => {
 		const content = bytes('figure');
 		server.set(`project-1/${sha(content)}`, content);
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
 		const doc = new Y.Doc();
 		doc.getMap(FILE_MANIFEST_KEY).set('/figures/plot.png', {
 			path: '/figures/plot.png',
@@ -218,7 +218,7 @@ describe('ServerFileSyncService', () => {
 	});
 
 	it('receives many files a few at a time, stored batch by batch', async () => {
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
 		const doc = new Y.Doc();
 		for (let index = 0; index < 65; index++) {
 			const content = bytes(`section ${index}`);
@@ -275,7 +275,7 @@ describe('ServerFileSyncService', () => {
 				},
 			};
 		});
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue(
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue(
 			local.map((file) => file.info),
 		);
 		mockFileStore.getFile.mockImplementation(async (id: string) => ({
@@ -300,7 +300,7 @@ describe('ServerFileSyncService', () => {
 		const tex = bytes('\\documentclass{article}');
 		server.set(`project-1/${sha(image)}`, image);
 		server.set(`project-1/${sha(tex)}`, tex);
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
 		const doc = new Y.Doc();
 		const manifest = doc.getMap(FILE_MANIFEST_KEY);
 		manifest.set('/a.png', {
@@ -332,7 +332,7 @@ describe('ServerFileSyncService', () => {
 
 	it('rejects a download whose content does not match its checksum', async () => {
 		server.set(`project-1/${sha(bytes('expected'))}`, bytes('tampered'));
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue([]);
 		const doc = new Y.Doc();
 		doc.getMap(FILE_MANIFEST_KEY).set('/main.tex', {
 			path: '/main.tex',
@@ -352,7 +352,7 @@ describe('ServerFileSyncService', () => {
 
 	it('applies a collaborator deletion to the local file', async () => {
 		const content = bytes('old');
-		mockPeerFileSync.getLocalFileSyncInfo.mockResolvedValue([
+		mockFileSync.getLocalFileSyncInfo.mockResolvedValue([
 			{
 				fileId: 'f2',
 				fileName: 'old.tex',

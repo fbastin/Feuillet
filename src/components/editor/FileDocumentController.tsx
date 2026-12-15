@@ -11,7 +11,7 @@ import { useEditorOutline } from '../../hooks/editor/useEditorOutline';
 import { useEditorOutput } from '../../hooks/editor/useEditorOutput';
 import { useAuth } from '../../hooks/useAuth';
 import { usePeerDocumentTracking } from '../../hooks/usePeerDocumentTracking';
-import { usePeerFileSync } from '../../hooks/usePeerFileSync';
+import { useFileSync } from '../../hooks/useFileSync';
 import type { Document } from '../../types/documents';
 import type { Project } from '../../types/projects';
 import type { YjsDocUrl } from '../../types/yjs';
@@ -88,7 +88,7 @@ const FileDocumentControllerContent: React.FC<FileDocumentControllerProps> = ({
 		onRefreshFileContent: navigation.refreshCurrentFileContent,
 		onContentRefreshed: navigation.setCurrentEditorContent,
 	});
-	const { filesReceived } = usePeerFileSync();
+	const { filesReceived } = useFileSync();
 	const [linkedFileWaitOver, setLinkedFileWaitOver] = useState(false);
 	const [gitDiffView, setGitDiffView] = useState<GitDiffView | null>(null);
 	const [showCurrentProjectExportModal, setShowCurrentProjectExportModal] =

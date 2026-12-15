@@ -124,7 +124,6 @@ Feuillet is built on [TeXlyre](https://github.com/TeXlyre/texlyre) and, through 
 - **[Yjs](https://github.com/yjs/yjs)** - Conflict-free collaborative editing with CRDTs
 - **[CodeMirror](https://codemirror.net/)** - Extensible code editor
 - **[PDF.js](https://github.com/mozilla/pdf.js)** - PDF rendering in JavaScript
-- **[FilePizza](https://github.com/kern/filepizza)** - Secure peer-to-peer file transfers
 
 ### Editor Extensions
 - **[codemirror-vim](https://github.com/replit/codemirror-vim)** - Vim keybindings for CodeMirror

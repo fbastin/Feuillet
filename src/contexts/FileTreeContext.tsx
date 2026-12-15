@@ -461,10 +461,6 @@ export const FileTreeProvider: React.FC<FileTreeProviderProps> = ({
 							: docUrl;
 						const collectionName = `yjs_${createdDocId}`;
 
-						const signalingServers =
-							(getSetting('collab-signaling-servers')?.value as
-								| string
-								| undefined) ?? 'ws://ywebrtc.localhost:8082/';
 						const awarenessTimeout =
 							(getSetting('collab-awareness-timeout')?.value as
 								| number
@@ -474,15 +470,10 @@ export const FileTreeProvider: React.FC<FileTreeProviderProps> = ({
 								| boolean
 								| undefined) ?? false;
 
-						const serversToUse = signalingServers
-							.split(',')
-							.map((s) => s.trim());
-
 						const { doc: newYDoc } = collabService.connect(
 							projectId,
 							collectionName,
 							{
-								signalingServers: serversToUse,
 								autoReconnect,
 								awarenessTimeout: awarenessTimeout * 1000,
 							},

@@ -25,9 +25,6 @@ jest.mock('y-indexeddb', () => ({
 jest.mock('@src/extensions/yjs/CollabWebsocket', () => ({
 	collabWebsocket: mockWebsocket,
 }));
-jest.mock('@src/extensions/yjs/CollabWebrtc', () => ({
-	collabWebrtc: { getProvider: jest.fn(fakeProvider), releaseProvider: jest.fn() },
-}));
 jest.mock('@src/services/OfflineService', () => ({
 	offlineService: {
 		addStatusListener: jest.fn(() => () => undefined),

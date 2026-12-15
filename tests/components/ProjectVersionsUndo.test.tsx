@@ -125,8 +125,8 @@ jest.mock('@src/services/FileStoreService', () => ({
 		},
 	},
 }));
-jest.mock('@src/services/PeerFileSyncService', () => ({
-	peerFileSyncService: {
+jest.mock('@src/services/FileSyncService', () => ({
+	fileSyncService: {
 		calculateFileChecksum: async (content: ArrayBuffer) =>
 			`sum:${new TextDecoder().decode(content)}`,
 	},

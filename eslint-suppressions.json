@@ -134,11 +134,6 @@
       "count": 2
     }
   },
-  "src/contexts/PeerFileSyncContext.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 2
-    }
-  },
   "src/contexts/SharedToolsContext.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 9

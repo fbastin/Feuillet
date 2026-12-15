@@ -52,8 +52,7 @@ const ShareProjectModal: React.FC<ShareProjectModalProps> = ({
 	const { data: doc, readOnly, reviewOnly } = useCollab<DocumentList>();
 	const { getSetting } = useSettings();
 	// Projects synced through the collaboration server have links it manages.
-	const serverLinks =
-		getSetting('collab-provider-type')?.value === 'websocket' && !readOnly;
+	const serverLinks = !readOnly;
 	const websocketServer =
 		(getSetting('collab-websocket-server')?.value as string | undefined) ?? '';
 	const projectId = docUrl.startsWith('yjs:') ? docUrl.slice(4) : docUrl;
@@ -73,9 +72,7 @@ const ShareProjectModal: React.FC<ShareProjectModalProps> = ({
 	// Who was just made the owner, from this dialog.
 	const [handedTo, setHandedTo] = useState<string | null>(null);
 	// Whoever reads or reviews may ask the owner for more, as on Overleaf.
-	const asks =
-		getSetting('collab-provider-type')?.value === 'websocket' &&
-		(readOnly || reviewOnly);
+	const asks = readOnly || reviewOnly;
 	const [requestBusy, setRequestBusy] = useState(false);
 	const [requestError, setRequestError] = useState<string | null>(null);
 

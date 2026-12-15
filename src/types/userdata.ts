@@ -89,8 +89,6 @@ export interface UserDataSettings {
 	tikzViewerAutoSaveEditor?: boolean;
 	tikzViewerAutoSaveFile?: boolean;
 	tikzViewerTheme?: string;
-	collabProviderType?: any;
-	collabSignalingServers?: any;
 	collabWebsocketServer?: any;
 	collabAwarenessTimeout?: any;
 	collabAutoReconnect?: any;
@@ -113,10 +111,6 @@ export interface UserDataSettings {
 	editorMathlivePreviewMode?: any;
 	fileSyncEnable?: any;
 	fileSyncAutoInterval?: any;
-	fileSyncHoldTimeout?: any;
-	fileSyncRequestTimeout?: any;
-	fileSyncConflictResolution?: any;
-	fileSyncServerUrl?: any;
 	fileSyncNotifications?: string;
 	fileSysBackupEnable?: any;
 	fileSysBackupAutoBackup?: any;

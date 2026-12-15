@@ -40,27 +40,18 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
 	useEffect(() => {
 		if (!projectId) return;
 
-		const signalingServersSetting = getSetting('collab-signaling-servers');
 		const awarenessTimeoutSetting = getSetting('collab-awareness-timeout');
 		const autoReconnectSetting = getSetting('collab-auto-reconnect');
 
 		// This waits until all collaboration settings are available
-		if (
-			!signalingServersSetting ||
-			!awarenessTimeoutSetting ||
-			!autoReconnectSetting
-		) {
+		if (!awarenessTimeoutSetting || !autoReconnectSetting) {
 			return;
 		}
 
-		const signalingServers = signalingServersSetting.value as string;
 		const awarenessTimeout = awarenessTimeoutSetting.value as number;
 		const autoReconnect = autoReconnectSetting.value as boolean;
 
-		const serversToUse = signalingServers.split(',').map((s) => s.trim());
-
 		const { doc } = collabService.connect(projectId, 'chat', {
-			signalingServers: serversToUse,
 			autoReconnect,
 			awarenessTimeout: awarenessTimeout * 1000,
 		});

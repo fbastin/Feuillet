@@ -49,7 +49,7 @@ jest.mock('@src/hooks/useSettings', () => ({
 jest.mock('@src/utils/serverFileSyncUtils', () => ({ collabHttpBaseUrl: () => 'http://localhost:1234' }));
 jest.mock('@src/services/CollabService', () => ({ collabService: {} }));
 jest.mock('@src/services/FileStoreService', () => ({ fileStoreService: {} }));
-jest.mock('@src/services/PeerFileSyncService', () => ({ peerFileSyncService: {} }));
+jest.mock('@src/services/FileSyncService', () => ({ fileSyncService: {} }));
 jest.mock('@src/utils/archiveUtils', () => ({}));
 jest.mock('@src/utils/versionArchive', () => ({}));
 

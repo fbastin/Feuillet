@@ -17,7 +17,6 @@ import { collabService } from '../services/CollabService';
 import type {
 	CollabContextType,
 	CollabProvider as ICollabProvider,
-	CollabProviderType,
 } from '../types/collab';
 import type { YjsDocUrl } from '../types/yjs';
 import { applySharedDataChange } from '../utils/sharedDataChange';
@@ -36,7 +35,6 @@ interface CollabProviderProps {
 type ProviderWithConnectionState = ICollabProvider & {
 	connected?: boolean;
 	wsconnected?: boolean;
-	signalingConns?: unknown[] | Set<unknown> | Map<unknown, unknown>;
 };
 
 const getProviderConnectionState = (
@@ -44,31 +42,6 @@ const getProviderConnectionState = (
 ): boolean => {
 	const providerWithState = provider as ProviderWithConnectionState | undefined;
 	if (!providerWithState) return false;
-
-	const signalingConns = providerWithState.signalingConns;
-	if (signalingConns) {
-		const conns = Array.isArray(signalingConns)
-			? signalingConns
-			: Array.from(
-					signalingConns instanceof Map
-						? signalingConns.values()
-						: signalingConns,
-				);
-
-		return conns.some((conn) => {
-			const signalingConn = conn as {
-				connected?: boolean;
-				ws?: WebSocket;
-				wsconnected?: boolean;
-			};
-
-			return (
-				signalingConn.connected === true ||
-				signalingConn.wsconnected === true ||
-				signalingConn.ws?.readyState === WebSocket.OPEN
-			);
-		});
-	}
 
 	if (typeof providerWithState.wsconnected === 'boolean') {
 		return providerWithState.wsconnected;
@@ -95,13 +68,6 @@ export const CollabProvider: React.FC<CollabProviderProps> = ({
 	const pendingChangesRef = useRef<Array<(data: any) => void>>([]);
 	const { getSetting } = useSettings();
 
-	const providerType =
-		(getSetting('collab-provider-type')?.value as
-			| CollabProviderType
-			| undefined) ?? 'webrtc';
-	const signalingServers =
-		(getSetting('collab-signaling-servers')?.value as string | undefined) ??
-		'ws://ywebrtc.localhost:8082/';
 	const websocketServer =
 		(getSetting('collab-websocket-server')?.value as string | undefined) ??
 		'ws://yweb.localhost:8082/';
@@ -115,22 +81,11 @@ export const CollabProvider: React.FC<CollabProviderProps> = ({
 	// in their own effects, which run before this provider's effects.
 	useMemo(() => {
 		collabService.setDefaultConnectOptions({
-			providerType,
-			signalingServers:
-				signalingServers.length > 0
-					? signalingServers.split(',').map((s) => s.trim())
-					: undefined,
 			websocketServer,
 			autoReconnect,
 			awarenessTimeout: awarenessTimeout * 1000,
 		});
-	}, [
-		autoReconnect,
-		awarenessTimeout,
-		providerType,
-		signalingServers,
-		websocketServer,
-	]);
+	}, [autoReconnect, awarenessTimeout, websocketServer]);
 
 	const projectId = useMemo(() => {
 		return docUrl.startsWith('yjs:')
@@ -145,18 +100,11 @@ export const CollabProvider: React.FC<CollabProviderProps> = ({
 		pendingChangesRef.current = [];
 		let active = true;
 
-		const serversToUse =
-			signalingServers.length > 0
-				? signalingServers.split(',').map((s) => s.trim())
-				: undefined;
-
 		try {
 			const { doc: ydoc, provider: yprovider } = collabService.connect(
 				projectId,
 				collectionName,
 				{
-					providerType,
-					signalingServers: serversToUse,
 					websocketServer,
 					autoReconnect,
 					awarenessTimeout: awarenessTimeout * 1000,
@@ -180,11 +128,6 @@ export const CollabProvider: React.FC<CollabProviderProps> = ({
 				connected?: boolean;
 				status?: string;
 			}) => {
-				if (providerType === 'webrtc') {
-					updateProviderStatus();
-					return;
-				}
-
 				setIsConnected(
 					event.connected === true || event.status === 'connected',
 				);
@@ -230,8 +173,6 @@ export const CollabProvider: React.FC<CollabProviderProps> = ({
 	}, [
 		projectId,
 		collectionName,
-		providerType,
-		signalingServers,
 		websocketServer,
 		autoReconnect,
 		awarenessTimeout,

@@ -6,13 +6,11 @@ import * as Y from 'yjs';
 
 import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
-import { collabWebrtc } from '../extensions/yjs/CollabWebrtc';
 import { collabWebsocket } from '../extensions/yjs/CollabWebsocket';
 import type { User } from '../types/auth';
 import type {
 	CollabConnectOptions,
 	CollabProvider,
-	CollabProviderType,
 	DocContainer,
 } from '../types/collab';
 import type { YjsDocUrl } from '../types/yjs';
@@ -32,7 +30,6 @@ interface OfflineDocContainer {
 }
 
 interface OnlineDocContainer extends DocContainer {
-	providerType: CollabProviderType;
 	docId: string;
 	collectionName: string;
 	// The room on the server: the project's server id, then the collection.
@@ -97,11 +94,7 @@ class CollabService {
 	// through the new one.
 	private relink(projectId: string, serverId: string): void {
 		for (const container of this.docContainers.values()) {
-			if (
-				!('providerType' in container) ||
-				container.providerType !== 'websocket' ||
-				container.docId !== projectId
-			) {
+			if (!('roomName' in container) || container.docId !== projectId) {
 				continue;
 			}
 			const roomName = `${serverId}-${container.collectionName}`;
@@ -138,49 +131,6 @@ class CollabService {
 
 	private isOfflineMode(): boolean {
 		return !offlineService.getStatus().isOnline;
-	}
-
-	private validateSignalingServers(
-		signalingServers: string | string[],
-	): string[] {
-		const isValidWebSocketUrl = (url: string): boolean => {
-			try {
-				const u = new URL(url);
-				return (
-					(u.protocol === 'ws:' || u.protocol === 'wss:') &&
-					u.hostname.length > 0
-				);
-			} catch (_e) {
-				return false;
-			}
-		};
-
-		const inputServers = Array.isArray(signalingServers)
-			? signalingServers
-			: signalingServers.split(',').map((s) => s.trim());
-
-		const validSignalingServers: string[] = [];
-
-		for (const serverUrl of inputServers) {
-			if (serverUrl.length === 0) continue;
-
-			try {
-				const urlObj = new URL(serverUrl);
-				if (
-					window.location.protocol === 'https:' &&
-					urlObj.protocol === 'ws:'
-				) {
-					continue;
-				}
-				if (isValidWebSocketUrl(serverUrl)) {
-					validSignalingServers.push(serverUrl);
-				}
-			} catch (_e) {
-				// Invalid URL, skip
-			}
-		}
-
-		return validSignalingServers;
 	}
 
 	public connect(
@@ -248,37 +198,27 @@ class CollabService {
 		const doc = new Y.Doc();
 		const dbName = `texlyre-project-${docId}`;
 		const persistenceName = `${dbName}-${collectionName}`;
-		const providerType = options?.providerType ?? 'webrtc';
 		// The collaboration server may open the project under another id.
-		const roomName =
-			providerType === 'websocket'
-				? `${projectLinkService.serverId(docId)}-${collectionName}`
-				: `${docId}-${collectionName}`;
+		const roomName = `${projectLinkService.serverId(docId)}-${collectionName}`;
 
 		const persistence = new IndexeddbPersistence(persistenceName, doc);
 
-		let provider: CollabProvider;
-
-		if (providerType === 'websocket') {
-			provider = this.createWebsocketProvider(roomName, doc, options);
-			// The server closes connections through a link that no longer
-			// opens the project, telling the client not to come back.
-			(provider as WebsocketProvider).on('closed', (event) => {
-				// A change a reviewer may not make: not tracked.
-				if (event.code === 4422) {
-					void this.discardRefusedChange(containerId, persistence);
-					return;
-				}
-				if (event.code !== 4403 && event.code !== 4404) return;
-				const room = onlineContainer.roomName;
-				projectLinkService.reportRefused(
-					docId,
-					room.slice(0, room.length - collectionName.length - 1),
-				);
-			});
-		} else {
-			provider = this.createWebrtcProvider(roomName, doc, options);
-		}
+		const provider = this.createWebsocketProvider(roomName, doc, options);
+		// The server closes connections through a link that no longer
+		// opens the project, telling the client not to come back.
+		(provider as WebsocketProvider).on('closed', (event) => {
+			// A change a reviewer may not make: not tracked.
+			if (event.code === 4422) {
+				void this.discardRefusedChange(containerId, persistence);
+				return;
+			}
+			if (event.code !== 4403 && event.code !== 4404) return;
+			const room = onlineContainer.roomName;
+			projectLinkService.reportRefused(
+				docId,
+				room.slice(0, room.length - collectionName.length - 1),
+			);
+		});
 
 		if (options?.autoReconnect) {
 			provider.on(
@@ -324,7 +264,6 @@ class CollabService {
 			doc,
 			persistence,
 			provider,
-			providerType,
 			docId,
 			collectionName,
 			roomName,
@@ -349,25 +288,6 @@ class CollabService {
 			moduleLog.error('Could not clear the refused copy:', error);
 		}
 		window.dispatchEvent(new CustomEvent(CHANGE_REFUSED_EVENT));
-	}
-
-	private createWebrtcProvider(
-		roomName: string,
-		doc: Y.Doc,
-		options?: CollabConnectOptions,
-	): CollabProvider {
-		let finalSignalingServers: string[] = [];
-		if (options?.signalingServers) {
-			finalSignalingServers = this.validateSignalingServers(
-				options.signalingServers,
-			);
-		}
-
-		return collabWebrtc.getProvider(roomName, doc, {
-			signaling:
-				finalSignalingServers.length > 0 ? finalSignalingServers : undefined,
-			password: options?.password,
-		});
 	}
 
 	private createWebsocketProvider(
@@ -428,16 +348,7 @@ class CollabService {
 						? container.roomName
 						: `${docId}-${collectionName}`;
 				container.provider.disconnect();
-
-				if ('providerType' in container) {
-					if (container.providerType === 'websocket') {
-						collabWebsocket.releaseProvider(roomName);
-					} else {
-						collabWebrtc.releaseProvider(roomName);
-					}
-				} else {
-					collabWebrtc.releaseProvider(roomName);
-				}
+				collabWebsocket.releaseProvider(roomName);
 			}
 
 			container.persistence.destroy();

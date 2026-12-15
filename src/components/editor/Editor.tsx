@@ -21,7 +21,7 @@ import { skipTagProtection } from '../../extensions/codemirror/annotations/tagPr
 import { useEditorView } from '../../hooks/editor/useEditorView';
 import { useCollab } from '../../hooks/useCollab';
 import { useComments } from '../../hooks/useComments';
-import { usePeerFileSync } from '../../hooks/usePeerFileSync';
+import { useFileSync } from '../../hooks/useFileSync';
 import { usePluginFileInfo } from '../../hooks/usePluginFileInfo';
 import { useProjectLink } from '../../hooks/useProjectLink';
 import { SOURCEMAP_QUERY } from '../../extensions/codemirror/editorContextMenu';
@@ -233,7 +233,7 @@ const EditorContent: React.FC<{
 		forwardClickMode,
 	} = useSourceMap();
 	const { addComment, updateComments } = useComments();
-	const { filesReceived } = usePeerFileSync();
+	const { filesReceived } = useFileSync();
 	const { cutOff } = useProjectLink(
 		docUrl.startsWith('yjs:') ? docUrl.slice(4) : docUrl,
 	);

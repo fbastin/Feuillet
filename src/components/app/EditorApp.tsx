@@ -26,7 +26,7 @@ import { useOffline } from '../../hooks/useOffline';
 import { useSettings } from '../../hooks/useSettings';
 import { useAccessRequests } from '../../hooks/useAccessRequests';
 import { accountSyncService } from '../../services/AccountSyncService';
-import { usePeerFileSync } from '../../hooks/usePeerFileSync';
+import { useFileSync } from '../../hooks/useFileSync';
 import { useBrowserCompilerMigration } from '../../hooks/useBrowserCompilerMigration';
 import { collaboratorJumpService } from '../../services/CollaboratorJumpService';
 import { fileStoreService } from '../../services/FileStoreService';
@@ -219,10 +219,7 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 	// owner; asked for, and their answer, for whoever reads or reviews.
 	const accessRequests = useAccessRequests(
 		docUrl.startsWith('yjs:') ? docUrl.slice(4) : '',
-		docUrl.startsWith('yjs:') &&
-			!!user &&
-			!isGuestUser(user) &&
-			getSetting('collab-provider-type')?.value === 'websocket',
+		docUrl.startsWith('yjs:') && !!user && !isGuestUser(user),
 	);
 	const selectedDocument = doc?.documents?.find((d) => d.id === localDocId);
 	const projectName = doc?.projectMetadata?.name || 'Untitled Project';
@@ -244,7 +241,7 @@ const EditorAppView: React.FC<EditorAppProps> = ({
 	const externalAutoCompileOnOpen =
 		(getSetting('external-typesetter-auto-compile-on-open')
 			?.value as boolean) ?? true;
-	const { filesReceived } = usePeerFileSync();
+	const { filesReceived } = useFileSync();
 
 	useGlobalKeyboard();
 	const [focusMode, setFocusMode] = useFocusMode();

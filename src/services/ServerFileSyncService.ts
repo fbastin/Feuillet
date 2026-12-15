@@ -15,7 +15,7 @@ import {
 } from '../utils/serverFileSyncUtils';
 import { projectLinkKind } from '../utils/urlUtils';
 import { fileStoreService } from './FileStoreService';
-import { peerFileSyncService } from './PeerFileSyncService';
+import { fileSyncService } from './FileSyncService';
 import { projectLinkService } from './ProjectLinkService';
 
 const moduleLog = createNamedLogger('ServerFileSyncService');
@@ -134,9 +134,7 @@ class ServerFileSyncService {
 			);
 		}
 		const content = await response.arrayBuffer();
-		if (
-			(await peerFileSyncService.calculateFileChecksum(content)) !== checksum
-		) {
+		if ((await fileSyncService.calculateFileChecksum(content)) !== checksum) {
 			throw new Error(t('The downloaded file is corrupted.'));
 		}
 		return content;
@@ -150,7 +148,7 @@ class ServerFileSyncService {
 		user,
 	}: SynchronizeOptions): Promise<ServerFileSyncResult> {
 		const manifest = doc.getMap<FileManifestEntry>(FILE_MANIFEST_KEY);
-		const localFiles = await peerFileSyncService.getLocalFileSyncInfo(
+		const localFiles = await fileSyncService.getLocalFileSyncInfo(
 			user.id,
 			user.username,
 			docUrl,

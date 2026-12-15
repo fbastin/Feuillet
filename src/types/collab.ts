@@ -5,8 +5,6 @@ import type { Awareness } from 'y-protocols/awareness';
 
 import type { collabService } from '../services/CollabService';
 
-export type CollabProviderType = 'webrtc' | 'websocket';
-
 export interface CollabProvider {
 	awareness: Awareness;
 	connect(): void;
@@ -41,8 +39,6 @@ export interface DocContainer {
 }
 
 export interface CollabConnectOptions {
-	providerType?: CollabProviderType;
-	signalingServers?: string | string[];
 	websocketServer?: string;
 	websocketParams?: Record<string, string>;
 	autoReconnect?: boolean;

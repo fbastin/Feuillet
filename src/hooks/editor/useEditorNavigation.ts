@@ -28,7 +28,6 @@ import { collaboratorJumpService } from '../../services/CollaboratorJumpService'
 import { useAuth } from '../useAuth';
 import { useEditorTabs } from '../useEditorTabs';
 import { useFileTree } from '../useFileTree';
-import { useSettings } from '../useSettings';
 
 const moduleLog = createNamedLogger('useEditorNavigation');
 
@@ -87,7 +86,6 @@ export const useEditorNavigation = ({
 		getFileContent,
 		linkFileToDocument,
 	} = useFileTree();
-	const { getSetting } = useSettings();
 	const { getProjectById, updateProject } = useAuth();
 	const { openTab, tabs } = useEditorTabs();
 	const [activeView, setActiveView] = useState<EditorSidebarView>('files');
@@ -309,7 +307,6 @@ export const useEditorNavigation = ({
 	const linkOnOpen = useCallback(
 		async (file: FileNode): Promise<boolean> => {
 			if (
-				getSetting('collab-provider-type')?.value !== 'websocket' ||
 				isReadOnlyDocUrl(docUrl) ||
 				isReviewDocUrl(docUrl) ||
 				file.documentId ||
@@ -327,7 +324,7 @@ export const useEditorNavigation = ({
 			});
 			return true;
 		},
-		[docUrl, getSetting, linkFileToDocument],
+		[docUrl, linkFileToDocument],
 	);
 
 	// However a file is opened (a click, a tab, a compile going to the main

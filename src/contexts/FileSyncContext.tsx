@@ -2,9 +2,7 @@
 import type React from 'react';
 import type { ReactNode } from 'react';
 
-import { useSettings } from '../hooks/useSettings';
 import type { YjsDocUrl } from '../types/yjs';
-import { PeerFileSyncProvider } from './PeerFileSyncContext';
 import { ServerFileSyncProvider } from './ServerFileSyncContext';
 
 interface FileSyncProviderProps {
@@ -13,17 +11,12 @@ interface FileSyncProviderProps {
 }
 
 /**
- * Project files travel through the collaboration server in WebSocket mode
- * and peer to peer (FilePizza) in WebRTC mode.
+ * Project files that are not shared documents travel through the
+ * collaboration server.
  */
 export const FileSyncProvider: React.FC<FileSyncProviderProps> = ({
 	children,
 	docUrl,
-}) => {
-	const { getSetting } = useSettings();
-	const SyncProvider =
-		getSetting('collab-provider-type')?.value === 'websocket'
-			? ServerFileSyncProvider
-			: PeerFileSyncProvider;
-	return <SyncProvider docUrl={docUrl}>{children}</SyncProvider>;
-};
+}) => (
+	<ServerFileSyncProvider docUrl={docUrl}>{children}</ServerFileSyncProvider>
+);

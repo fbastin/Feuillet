@@ -6,7 +6,6 @@ const fakeProvider = () => ({
 });
 
 const mockWebsocket = { getProvider: jest.fn(fakeProvider), releaseProvider: jest.fn() };
-const mockWebrtc = { getProvider: jest.fn(fakeProvider), releaseProvider: jest.fn() };
 
 jest.mock('y-indexeddb', () => ({
 	IndexeddbPersistence: jest.fn().mockImplementation(() => ({
@@ -18,9 +17,6 @@ jest.mock('y-indexeddb', () => ({
 }));
 jest.mock('@src/extensions/yjs/CollabWebsocket', () => ({
 	collabWebsocket: mockWebsocket,
-}));
-jest.mock('@src/extensions/yjs/CollabWebrtc', () => ({
-	collabWebrtc: mockWebrtc,
 }));
 jest.mock('@src/services/OfflineService', () => ({
 	offlineService: {
@@ -36,17 +32,13 @@ describe('CollabService default connection options', () => {
 
 	it('uses the configured WebSocket server for callers that set no provider', () => {
 		collabService.setDefaultConnectOptions({
-			providerType: 'websocket',
 			websocketServer: 'wss://feuillet.example/collab',
-			signalingServers: ['wss://signal.example'],
 		});
 
 		collabService.connect('project-1', 'chat', {
-			signalingServers: ['wss://ignored-for-websocket.example'],
 			autoReconnect: undefined,
 		});
 
-		expect(mockWebrtc.getProvider).not.toHaveBeenCalled();
 		expect(mockWebsocket.getProvider).toHaveBeenCalledWith(
 			'project-1-chat',
 			expect.anything(),
@@ -56,20 +48,17 @@ describe('CollabService default connection options', () => {
 
 	it('lets an explicit caller choice win over the defaults', () => {
 		collabService.setDefaultConnectOptions({
-			providerType: 'websocket',
 			websocketServer: 'wss://feuillet.example/collab',
 		});
 
 		collabService.connect('project-2', 'yjs_metadata', {
-			providerType: 'webrtc',
-			signalingServers: ['wss://signal.example'],
+			websocketServer: 'wss://other.example/collab',
 		});
 
-		expect(mockWebsocket.getProvider).not.toHaveBeenCalled();
-		expect(mockWebrtc.getProvider).toHaveBeenCalledWith(
+		expect(mockWebsocket.getProvider).toHaveBeenCalledWith(
 			'project-2-yjs_metadata',
 			expect.anything(),
-			expect.objectContaining({ signaling: ['wss://signal.example'] }),
+			{ serverUrl: 'wss://other.example/collab', params: undefined },
 		);
 	});
 });

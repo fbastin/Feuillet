@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react';
 
 import { t } from '@/i18n';
 import { useSettings } from '../hooks/useSettings';
-import type { CollabProviderType } from '../types/collab';
 
 export function useRegisterCollabSettings() {
 	const { registerSetting, batchGetSettings } = useSettings();
@@ -14,8 +13,6 @@ export function useRegisterCollabSettings() {
 		registered.current = true;
 
 		const batchedSettings = batchGetSettings([
-			'collab-provider-type',
-			'collab-signaling-servers',
 			'collab-websocket-server',
 			'collab-awareness-timeout',
 			'collab-auto-reconnect',
@@ -23,12 +20,6 @@ export function useRegisterCollabSettings() {
 			'share-email-notifications',
 		]);
 
-		const initialProviderType =
-			(batchedSettings['collab-provider-type'] as CollabProviderType) ??
-			'webrtc';
-		const initialSignalingServers =
-			(batchedSettings['collab-signaling-servers'] as string) ??
-			'ws://ywebrtc.localhost:8082/';
 		const initialWebsocketServer =
 			(batchedSettings['collab-websocket-server'] as string) ??
 			'ws://yweb.localhost:8082/';
@@ -36,37 +27,6 @@ export function useRegisterCollabSettings() {
 			(batchedSettings['collab-awareness-timeout'] as number) ?? 30;
 		const initialAutoReconnect =
 			(batchedSettings['collab-auto-reconnect'] as boolean) ?? false;
-
-		registerSetting({
-			id: 'collab-provider-type',
-			category: t('Connectivity'),
-			subcategory: t('Real-time Synchronization'),
-			type: 'select',
-			label: t('Connection provider'),
-			description: t(
-				'Choose WebRTC for peer-to-peer or WebSocket for server-based synchronization',
-			),
-			defaultValue: initialProviderType,
-			options: [
-				{ label: t('WebRTC (peer-to-peer)'), value: 'webrtc' },
-				{ label: t('WebSocket (server)'), value: 'websocket' },
-			],
-			liveUpdate: false,
-		});
-
-		registerSetting({
-			id: 'collab-signaling-servers',
-			category: t('Connectivity'),
-			subcategory: t('Real-time Synchronization'),
-			type: 'text',
-			label: t('Signaling servers (WebRTC)'),
-			description: t(
-				'Comma-separated list of Yjs WebRTC signaling server URLs',
-			),
-			defaultValue: initialSignalingServers,
-			dependsOn: { id: 'collab-provider-type', value: 'webrtc', nest: true },
-			disabledReason: t('Available when: Connection provider is WebRTC'),
-		});
 
 		registerSetting({
 			id: 'collab-websocket-server',
@@ -78,8 +38,6 @@ export function useRegisterCollabSettings() {
 				'WebSocket server URL for Yjs y-websocket or y/hub connections',
 			),
 			defaultValue: initialWebsocketServer,
-			dependsOn: { id: 'collab-provider-type', value: 'websocket', nest: true },
-			disabledReason: t('Available when: Connection provider is WebSocket'),
 		});
 
 		registerSetting({

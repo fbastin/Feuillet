@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid';
 import type React from 'react';
 import {
 	type ReactNode,
+	createContext,
 	useCallback,
 	useEffect,
 	useRef,
@@ -18,7 +19,7 @@ import { useSettings } from '../hooks/useSettings';
 import { collabService } from '../services/CollabService';
 import { fileStorageEventEmitter } from '../services/FileStoreService';
 import { normalizeNotificationMode } from '../services/NotificationService';
-import { peerFileSyncService } from '../services/PeerFileSyncService';
+import { fileSyncService } from '../services/FileSyncService';
 import {
 	FILE_MANIFEST_KEY,
 	LOCAL_MANIFEST_ORIGIN,
@@ -26,14 +27,30 @@ import {
 	serverFileSyncService,
 } from '../services/ServerFileSyncService';
 import type { CollabProvider } from '../types/collab';
-import type { FileSyncNotification } from '../types/fileSync';
+import type {
+	FileSyncContextType,
+	FileSyncNotification,
+} from '../types/fileSync';
 import type { YjsDocUrl } from '../types/yjs';
 import { collabHttpBaseUrl } from '../utils/serverFileSyncUtils';
-import { PeerFileSyncContext } from './PeerFileSyncContext';
 
 const moduleLog = createNamedLogger('ServerFileSyncContext');
 
 const SYNC_DEBOUNCE_MS = 800;
+
+export const FileSyncContext = createContext<FileSyncContextType>({
+	isEnabled: false,
+	isSyncing: false,
+	lastSync: null,
+	filesReceived: true,
+	notifications: [],
+	enableSync: () => {},
+	disableSync: () => {},
+	requestSync: async () => {},
+	clearNotification: () => {},
+	clearAllNotifications: () => {},
+	cleanupStaleFileReferences: async () => {},
+});
 
 const waitForServerSync = (
 	provider: CollabProvider & { synced?: boolean },
@@ -132,7 +149,7 @@ export const ServerFileSyncProvider: React.FC<ServerFileSyncProviderProps> = ({
 			});
 			if (result.applied > 0) {
 				await refreshFileTree();
-				peerFileSyncService.showSuccessNotification(
+				fileSyncService.showSuccessNotification(
 					t('Received {count} file updates from collaborators', {
 						count: result.applied,
 					}),
@@ -140,7 +157,7 @@ export const ServerFileSyncProvider: React.FC<ServerFileSyncProviderProps> = ({
 				);
 			}
 			for (const failure of result.failures) {
-				peerFileSyncService.showErrorNotification(failure, { duration: 6000 });
+				fileSyncService.showErrorNotification(failure, { duration: 6000 });
 				addNotification({ type: 'sync_error', message: failure });
 			}
 			if (result.unreachable) return;
@@ -243,7 +260,7 @@ export const ServerFileSyncProvider: React.FC<ServerFileSyncProviderProps> = ({
 	}, []);
 
 	return (
-		<PeerFileSyncContext.Provider
+		<FileSyncContext.Provider
 			value={{
 				isEnabled,
 				isSyncing,
@@ -260,6 +277,6 @@ export const ServerFileSyncProvider: React.FC<ServerFileSyncProviderProps> = ({
 			}}
 		>
 			{children}
-		</PeerFileSyncContext.Provider>
+		</FileSyncContext.Provider>
 	);
 };

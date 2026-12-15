@@ -9,7 +9,7 @@ import { useCollab } from '../../hooks/useCollab';
 import { useSettings } from '../../hooks/useSettings';
 import { collabService } from '../../services/CollabService';
 import { fileStoreService } from '../../services/FileStoreService';
-import { peerFileSyncService } from '../../services/PeerFileSyncService';
+import { fileSyncService } from '../../services/FileSyncService';
 import {
 	type ProjectVersion,
 	type VersionChange,
@@ -354,10 +354,9 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 	const { data, readOnly } = useCollab<DocumentList>();
 	const { user } = useAuth();
 	const { getSetting } = useSettings();
-	const onServer = getSetting('collab-provider-type')?.value === 'websocket';
 	const websocketServer =
 		(getSetting('collab-websocket-server')?.value as string | undefined) ?? '';
-	const baseUrl = onServer ? collabHttpBaseUrl(websocketServer) : '';
+	const baseUrl = collabHttpBaseUrl(websocketServer);
 	const [versions, setVersions] = useState<VersionSummary[] | null>(null);
 	const [labels, setLabels] = useState<VersionLabel[]>([]);
 	const [onlyLabelled, setOnlyLabelled] = useState(false);
@@ -617,8 +616,7 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 					: existing.content;
 			const unchanged =
 				current &&
-				(await peerFileSyncService.calculateFileChecksum(current)) ===
-					entry.hash;
+				(await fileSyncService.calculateFileChecksum(current)) === entry.hash;
 			if (!unchanged) {
 				await fileStoreService.updateFileContent(existing.id, content);
 			}
@@ -704,7 +702,7 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 		}, t('The project was restored to this version.'));
 
 	const checksumOf = (content: string | ArrayBuffer) =>
-		peerFileSyncService.calculateFileChecksum(
+		fileSyncService.calculateFileChecksum(
 			typeof content === 'string'
 				? (new TextEncoder().encode(content).buffer as ArrayBuffer)
 				: content,
@@ -863,18 +861,6 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 		}),
 		[],
 	);
-
-	if (!onServer) {
-		return (
-			<div className='git-history-panel ui-panel'>
-				<p className='versions-note ui-note'>
-					{t(
-						'Versions are kept by the collaboration server; this project is not synchronized through it.',
-					)}
-				</p>
-			</div>
-		);
-	}
 
 	const labelForm = (
 		<form className='versions-label-form' onSubmit={addLabel}>
