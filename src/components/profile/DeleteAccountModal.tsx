@@ -10,7 +10,6 @@ import { personalDictionaryService } from '../../services/PersonalDictionaryServ
 import { cleanupProjectDatabases } from '../../utils/dbDeleteUtils';
 import { TrashIcon, ExportIcon } from '../common/Icons';
 import Modal from '../common/Modal';
-import { chelysAccountSyncService } from '../../services/ChelysAccountSyncService';
 
 const moduleLog = createNamedLogger('DeleteAccountModal');
 
@@ -125,7 +124,6 @@ const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 		localStorage.removeItem(userRecordsKey);
 		localStorage.removeItem(userChelysRoomKey);
 		localStorage.removeItem(userChelysCredentialKey);
-		chelysAccountSyncService.clearSyncState(userId);
 		personalDictionaryService.forget(userId);
 		localStorage.removeItem('texlyre-current-user');
 

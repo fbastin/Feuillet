@@ -3,17 +3,14 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 
 import { t } from '@/i18n';
-import { CHELYS_ACCOUNTS_ENABLED } from '../../branding';
 import { generateRandomColor } from '../../utils/colorUtils';
 import { useAuth } from '../../hooks/useAuth';
-import { useChelys } from '../../hooks/useChelys';
 import type { User } from '../../types/auth';
 import {
 	cleanProfileName,
 	MAX_PROFILE_NAME_CHARS,
 	profileNameProblem,
 } from '../../utils/profileName';
-import ChelysConnectionSection from './ProfileChelysConnectionSection';
 
 interface ProfileAccountIdentitySectionProps {
 	isOpen: boolean;
@@ -35,7 +32,6 @@ const ProfileAccountIdentitySection: React.FC<
 	onSuccess,
 }) => {
 	const { user, updateUser, verifyPassword, updatePassword } = useAuth();
-	const { isEnrolled, reauthenticate, renameEnrollment } = useChelys();
 
 	const [username, setUsername] = useState('');
 	const [fullName, setFullName] = useState('');
@@ -45,10 +41,6 @@ const ProfileAccountIdentitySection: React.FC<
 	const [currentPassword, setCurrentPassword] = useState('');
 	const [newPassword, setNewPassword] = useState('');
 	const [confirmPassword, setConfirmPassword] = useState('');
-
-	const identityChanged =
-		!!user && (username !== user.username || newPassword.length > 0);
-	const requiresPasswordForChelys = isEnrolled && identityChanged;
 
 	/* biome-ignore lint/correctness/useExhaustiveDependencies: isOpen is an intentional trigger to reseed form fields when the modal reopens. */
 	useEffect(() => {
@@ -97,21 +89,6 @@ const ProfileAccountIdentitySection: React.FC<
 				await updatePassword(user.id, newPassword, currentPassword);
 			}
 
-			if (requiresPasswordForChelys && !newPassword) {
-				if (!currentPassword) {
-					throw new Error(
-						t('Current password is required to update your Chelys connection'),
-					);
-				}
-				const isCurrentPasswordValid = await verifyPassword(
-					user.id,
-					currentPassword,
-				);
-				if (!isCurrentPasswordValid) {
-					throw new Error(t('Current password is incorrect'));
-				}
-			}
-
 			const name = cleanProfileName(fullName);
 			const nameProblem = profileNameProblem(name);
 			if (nameProblem === 'too_long') {
@@ -145,13 +122,6 @@ const ProfileAccountIdentitySection: React.FC<
 
 			if (!newPassword) {
 				await updateUser(updatedUser);
-			}
-
-			if (isEnrolled && identityChanged) {
-				if (username !== user.username) {
-					await renameEnrollment(username);
-				}
-				await reauthenticate(newPassword || currentPassword, username);
 			}
 
 			onSuccess(t('Profile updated successfully'));
@@ -281,16 +251,6 @@ const ProfileAccountIdentitySection: React.FC<
 				/>
 			</div>
 
-			{requiresPasswordForChelys && (
-				<div className='ui-message' data-tone='warning'>
-					<p>
-						{t(
-							'Changing your username or password will move your Chelys room. After saving, update the matching username and password in your Chelys app so it re-derives the new room. Enter your current password to confirm.',
-						)}
-					</p>
-				</div>
-			)}
-
 			<div
 				className='ui-actions'
 				data-variant='modal'
@@ -308,17 +268,11 @@ const ProfileAccountIdentitySection: React.FC<
 				<button
 					type='submit'
 					className='button primary'
-					disabled={
-						isSubmitting || (requiresPasswordForChelys && !currentPassword)
-					}
+					disabled={isSubmitting}
 				>
 					{isSubmitting ? t('Saving...') : t('Save Changes')}
 				</button>
 			</div>
-
-			{CHELYS_ACCOUNTS_ENABLED && (
-				<ChelysConnectionSection isSubmitting={isSubmitting} />
-			)}
 		</form>
 	);
 };

@@ -889,13 +889,6 @@ class AuthService {
 				moduleLog.warn('Failed to mark guest session for cleanup:', error);
 			}
 		}
-
-		try {
-			const { chelysService } = await import('./ChelysService');
-			chelysService.logoutChelys(user.id);
-		} catch (error) {
-			moduleLog.warn('Failed to clear Chelys session:', error);
-		}
 	}
 
 	async updateUser(user: User): Promise<User> {

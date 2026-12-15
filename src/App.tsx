@@ -55,7 +55,6 @@ import SplashScreen from './components/common/SplashScreen';
 import MergeResolutionModal from './components/conflicts/MergeResolutionModal';
 import FileConflictPromptModal from './components/conflicts/FileConflictPromptModal';
 import { AuthProvider } from './contexts/AuthContext';
-import { ChelysProvider } from './contexts/ChelysContext';
 import { EditorProvider } from './contexts/EditorContext';
 import { LSPConfigProvider } from './contexts/LSPConfigContext';
 import { TypesetterConfigProvider } from './contexts/TypesetterConfigContext';
@@ -69,7 +68,6 @@ import { SettingsProvider } from './contexts/SettingsContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { LanguageProvider } from './contexts/LocaleContext';
 import { useSecrets } from './hooks/useSecrets';
-import { useChelys } from './hooks/useChelys';
 
 const moduleLog = createNamedLogger('App');
 
@@ -126,29 +124,27 @@ function App() {
 				<LanguageProvider>
 					<OfflineProvider>
 						<AuthProvider>
-							<ChelysProvider>
-								<PropertiesProvider>
-									<RecordsProvider>
-										<ThemeProvider
-											defaultThemeId='texlyre-theme'
-											defaultVariant='system'
-										>
-											<AppBootstrap />
-											<SecretsProvider>
-												<FileSystemBackupProvider>
-													<LSPConfigProvider>
-														<TypesetterConfigProvider>
-															<EditorProvider>
-																<AppContent />
-															</EditorProvider>
-														</TypesetterConfigProvider>
-													</LSPConfigProvider>
-												</FileSystemBackupProvider>
-											</SecretsProvider>
-										</ThemeProvider>
-									</RecordsProvider>
-								</PropertiesProvider>
-							</ChelysProvider>
+							<PropertiesProvider>
+								<RecordsProvider>
+									<ThemeProvider
+										defaultThemeId='texlyre-theme'
+										defaultVariant='system'
+									>
+										<AppBootstrap />
+										<SecretsProvider>
+											<FileSystemBackupProvider>
+												<LSPConfigProvider>
+													<TypesetterConfigProvider>
+														<EditorProvider>
+															<AppContent />
+														</EditorProvider>
+													</TypesetterConfigProvider>
+												</LSPConfigProvider>
+											</FileSystemBackupProvider>
+										</SecretsProvider>
+									</ThemeProvider>
+								</RecordsProvider>
+							</PropertiesProvider>
 						</AuthProvider>
 					</OfflineProvider>
 				</LanguageProvider>
@@ -164,13 +160,6 @@ function AppContent() {
 		hidePasswordModal,
 		submitPassword,
 	} = useSecrets();
-	const {
-		isPrfPromptOpen,
-		prfPasswordModalMessage,
-		prfPasswordModalTitle,
-		submitPrfPassword,
-		cancelPrfPrompt,
-	} = useChelys();
 
 	return (
 		<>
@@ -182,13 +171,6 @@ function AppContent() {
 				onClose={hidePasswordModal}
 				onPasswordSubmit={submitPassword}
 				message={passwordModalMessage}
-			/>
-			<PasswordModal
-				isOpen={isPrfPromptOpen}
-				onClose={cancelPrfPrompt}
-				onPasswordSubmit={submitPrfPassword}
-				title={prfPasswordModalTitle}
-				message={prfPasswordModalMessage}
 			/>
 		</>
 	);

@@ -3,10 +3,8 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 
 import i18next, { t } from '@/i18n';
-import { CHELYS_ACCOUNTS_ENABLED } from '../../branding';
 import PasswordInfo from './PasswordInfo';
 import { useAuth } from '../../hooks/useAuth';
-import { useChelys } from '../../hooks/useChelys';
 import { useInvitation } from '../../hooks/useInvitation';
 import {
 	AccountServerError,
@@ -21,8 +19,6 @@ import {
 	validateUsername,
 } from '../../utils/authUtils';
 import { replaceHash, signUpAdmissionOf, signUpOf } from '../../utils/urlUtils';
-import CopyField from '../common/CopyField';
-import { PasskeyIcon } from '../common/Icons';
 import {
 	PROVIDER_NAMES,
 	type ProviderTicket,
@@ -199,7 +195,6 @@ const Register: React.FC<RegisterProps> = ({
 }) => {
 	const { register, loginWithProvider } = useAuth();
 	const providers = useAvailableProviders();
-	const { chelysRegister } = useChelys();
 
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
@@ -209,7 +204,6 @@ const Register: React.FC<RegisterProps> = ({
 	const [email, setEmail] = useState('');
 	const [error, setError] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
-	const [chelysPrfHex, setChelysPrfHex] = useState<string | null>(null);
 	// Who may create an account on the server; null until it tells.
 	const [signUp, setSignUp] = useState<SignUpOptions | null>(null);
 	const admitted =
@@ -286,60 +280,12 @@ const Register: React.FC<RegisterProps> = ({
 		}
 	};
 
-	const handleChelysSubmit = async () => {
-		if (!validate()) return;
-
-		setError(null);
-		setIsLoading(true);
-
-		try {
-			const prfHex = await chelysRegister(username, password);
-			setChelysPrfHex(prfHex);
-		} catch (error) {
-			setError(
-				error instanceof Error
-					? error.message
-					: t('An error occurred during {action}', {
-							action: t('registration'),
-						}),
-			);
-		} finally {
-			setIsLoading(false);
-		}
-	};
-
 	if (signUp?.mode === 'invitation' && !admitted) {
 		return (
 			<InvitationNeeded
 				domains={signUp.domains}
 				onSwitchToLogin={onSwitchToLogin}
 			/>
-		);
-	}
-
-	if (chelysPrfHex) {
-		return (
-			<div className='auth-form-container'>
-				<h2>{t('Chelys Account Created')}</h2>
-				<p>
-					{t(
-						'Copy this key into your Chelys app and log in there with the same username and password.',
-					)}
-				</p>
-				<div className='ui-field' data-spacing='section'>
-					<CopyField label={t('Chelys key')} value={chelysPrfHex} mono />
-				</div>
-				<button
-					type='button'
-					className='button primary'
-					onClick={() => {
-						onRegisterSuccess();
-						window.location.reload();
-					}}
-				>
-					{t('Continue')}
-				</button>
-			</div>
 		);
 	}
 
@@ -550,25 +496,6 @@ const Register: React.FC<RegisterProps> = ({
 							? t('Upgrade Account')
 							: t('Sign up')}
 				</button>
-
-				{CHELYS_ACCOUNTS_ENABLED && !isUpgrade && (
-					<button
-						type='button'
-						className='button'
-						data-tone='accent'
-						data-state={isLoading ? 'loading' : undefined}
-						onClick={handleChelysSubmit}
-						disabled={!ageConfirmed || !privacyAccepted || isLoading}
-					>
-						<span>
-							{isLoading ? t('Creating Account...') : t('Sign up with Chelys')}
-						</span>
-						<span className='ui-badge' data-variant='label' data-tone='accent'>
-							<PasskeyIcon size={24} />
-							{t('Passkey')}
-						</span>
-					</button>
-				)}
 			</form>
 
 			{!isUpgrade && (

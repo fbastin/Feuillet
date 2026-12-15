@@ -80,8 +80,7 @@ export default defineConfig({
 
 					if (
 						normalizedId.includes('/yjs/') ||
-						normalizedId.includes('/y-indexeddb/') ||
-						normalizedId.includes('/y-webrtc/')
+						normalizedId.includes('/y-indexeddb/')
 					) {
 						return 'yjs';
 					}

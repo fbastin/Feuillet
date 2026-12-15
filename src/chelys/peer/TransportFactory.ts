@@ -1,4 +1,6 @@
 // src/chelys/peer/TransportFactory.ts
+// The connections to a typesetter or a language server: WebSockets, as to
+// Feuillet's TeX Live server. Chelys's WebRTC rooms went with its accounts.
 import { t } from '@/i18n';
 import type {
 	ClientTransport,
@@ -6,39 +8,15 @@ import type {
 	TransportOpenOptions,
 } from '../types/transport';
 import { openWebSocketTransport } from './WebSocketTransport';
-import { openWebrtcTransport } from './WebrtcTransport';
 
 export function openTransport(
 	config: TransportConfig,
-	options: TransportOpenOptions,
+	_options: TransportOpenOptions,
 ): Promise<ClientTransport> {
-	switch (config.type) {
-		case 'websocket':
-			return config.url
-				? openWebSocketTransport(config.url, config.protocols, config.expiresAt)
-				: Promise.reject(new Error(t('Transport URL is missing')));
-
-		case 'webrtc':
-			if (!config.roomId || !config.controlRoomId || !config.controlMode) {
-				return Promise.reject(
-					new Error(
-						t('No transport room: sign in to Chelys or set a room override'),
-					),
-				);
-			}
-			if (!config.signaling?.length) {
-				return Promise.reject(new Error(t('No signaling servers configured')));
-			}
-			return openWebrtcTransport({
-				baseRoomId: config.roomId,
-				controlRoomId: config.controlRoomId,
-				controlMode: config.controlMode,
-				signaling: config.signaling,
-				label: options.label,
-				timeoutMs: options.timeoutMs,
-			});
-
-		default:
-			return Promise.reject(new Error(`Unsupported transport: ${config.type}`));
+	if (config.type !== 'websocket') {
+		return Promise.reject(new Error(`Unsupported transport: ${config.type}`));
 	}
+	return config.url
+		? openWebSocketTransport(config.url, config.protocols, config.expiresAt)
+		: Promise.reject(new Error(t('Transport URL is missing')));
 }
