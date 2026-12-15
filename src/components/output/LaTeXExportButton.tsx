@@ -10,7 +10,7 @@ import { useFileTree } from '../../hooks/useFileTree';
 import { useLaTeX } from '../../hooks/useLaTeX';
 import { useSettings } from '../../hooks/useSettings';
 import { useProperties } from '../../hooks/useProperties';
-import type { LaTeXEngine } from '../../types/latex';
+import { type LaTeXEngine, latexEngineOf } from '../../types/latex';
 import type { DocumentList } from '../../types/documents';
 import type { FileNode } from '../../types/files';
 import { chooseLatexMainFile } from '../../utils/compilerUtils';
@@ -42,11 +42,6 @@ interface LaTeXExportButtonProps {
 	} | null;
 	useSharedSettings?: boolean;
 }
-
-const SWIFT_ENGINES: Array<{ label: string; value: LaTeXEngine }> = [
-	{ label: 'pdfTeX (SwiftLaTeX)', value: 'pdftex' },
-	{ label: 'XeTeX (SwiftLaTeX)', value: 'xetex' },
-];
 
 const BUSYTEX_ENGINES: Array<{ label: string; value: LaTeXEngine }> = [
 	{ label: 'pdfTeX (BusyTeX)', value: 'busytex-pdftex' },
@@ -87,7 +82,7 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 	const projectId = fileStoreService.getCurrentProjectId() || undefined;
 
 	const settingEngine =
-		(getSetting('latex-engine')?.value as LaTeXEngine) ??
+		latexEngineOf(getSetting('latex-engine')?.value) ??
 		latexEngine ??
 		'busytex-pdftex';
 	const settingBundle =
@@ -97,19 +92,10 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 		scope: 'project',
 		projectId,
 	}) as string | undefined;
-	const propEngine = getProperty('latex-export-engine', {
-		scope: 'project',
-		projectId,
-	}) as LaTeXEngine | undefined;
-	const propFormat = getProperty('latex-export-format', {
-		scope: 'project',
-		projectId,
-	}) as 'pdf' | 'dvi' | undefined;
+	const propEngine = latexEngineOf(
+		getProperty('latex-export-engine', { scope: 'project', projectId }),
+	);
 	const propIncludeLog = getProperty('latex-export-include-log', {
-		scope: 'project',
-		projectId,
-	}) as boolean | undefined;
-	const propIncludeDvi = getProperty('latex-export-include-dvi', {
 		scope: 'project',
 		projectId,
 	}) as boolean | undefined;
@@ -132,14 +118,10 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 
 	const effectiveMainFile = projectMainFile || propMainFile || autoMainFile;
 	const selectedEngine = propEngine || settingEngine;
-	const selectedFormat = propFormat || 'pdf';
 	const includeLog = propIncludeLog ?? false;
-	const includeDvi = propIncludeDvi ?? false;
 	const includeBbl = propIncludeBbl ?? false;
 	const includeWorkDir = propIncludeWorkDir ?? false;
 	const selectedBundle = propBundle || settingBundle;
-
-	const isBusyTeX = selectedEngine.startsWith('busytex-');
 
 	useEffect(() => {
 		if (propertiesRegistered.current) return;
@@ -156,25 +138,11 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 			id: 'latex-export-engine',
 			category: 'Export',
 			subcategory: 'LaTeX',
-			defaultValue: 'pdftex',
-		});
-
-		registerProperty({
-			id: 'latex-export-format',
-			category: 'Export',
-			subcategory: 'LaTeX',
-			defaultValue: 'pdf',
+			defaultValue: 'busytex-pdftex',
 		});
 
 		registerProperty({
 			id: 'latex-export-include-log',
-			category: 'Export',
-			subcategory: 'LaTeX',
-			defaultValue: false,
-		});
-
-		registerProperty({
-			id: 'latex-export-include-dvi',
 			category: 'Export',
 			subcategory: 'LaTeX',
 			defaultValue: false,
@@ -251,21 +219,6 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 	}, [selectedFileId, getFile, fileTree, selectedDocId, linkedFileInfo]);
 
 	useEffect(() => {
-		if (isBusyTeX && selectedFormat === 'dvi') {
-			setProperty('latex-export-format', 'pdf', {
-				scope: 'project',
-				projectId,
-			});
-		}
-		if (selectedEngine !== 'xetex' && selectedFormat === 'dvi') {
-			setProperty('latex-export-format', 'pdf', {
-				scope: 'project',
-				projectId,
-			});
-		}
-	}, [selectedEngine, selectedFormat, isBusyTeX, setProperty, projectId]);
-
-	useEffect(() => {
 		const handleClickOutside = (event: MouseEvent) => {
 			const target = event.target as Node;
 			if (dropdownRef.current && !dropdownRef.current.contains(target)) {
@@ -279,7 +232,7 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 	}, []);
 
 	useEffect(() => {
-		if (!isBusyTeX || !isCacheOptionsOpen) return;
+		if (!isCacheOptionsOpen) return;
 
 		const checkBundleCache = async () => {
 			const status: Record<string, boolean> = {};
@@ -290,7 +243,7 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 		};
 
 		checkBundleCache();
-	}, [isBusyTeX, isCacheOptionsOpen]);
+	}, [isCacheOptionsOpen]);
 
 	const handleExport = async () => {
 		if (!effectiveMainFile || isExporting) return;
@@ -298,9 +251,7 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 		try {
 			await exportDocument(effectiveMainFile, {
 				engine: selectedEngine,
-				format: selectedFormat,
 				includeLog,
-				includeDvi: isBusyTeX ? false : includeDvi,
 				includeBbl,
 				includeWorkDir,
 			});
@@ -449,13 +400,6 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 							className='ui-field-control'
 							disabled={isExporting}
 						>
-							<optgroup label={t('SwiftLaTeX (TeX Live 2020)')}>
-								{SWIFT_ENGINES.map(({ label, value }) => (
-									<option key={value} value={value}>
-										{t(label)}
-									</option>
-								))}
-							</optgroup>
 							<optgroup label={t('BusyTeX (TeX Live 2026)')}>
 								{BUSYTEX_ENGINES.map(({ label, value }) => (
 									<option key={value} value={value}>
@@ -464,20 +408,18 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 								))}
 							</optgroup>
 						</select>
-						{isBusyTeX && (
-							<button
-								type='button'
-								className={`ui-icon-button ${isCacheOptionsOpen ? 'active' : ''}`}
-								data-variant='control'
-								onClick={() => setIsCacheOptionsOpen(!isCacheOptionsOpen)}
-								title={t('Bundle Cache Options')}
-								disabled={isExporting}
-							>
-								<OptionsIcon />
-							</button>
-						)}
+						<button
+							type='button'
+							className={`ui-icon-button ${isCacheOptionsOpen ? 'active' : ''}`}
+							data-variant='control'
+							onClick={() => setIsCacheOptionsOpen(!isCacheOptionsOpen)}
+							title={t('Bundle Cache Options')}
+							disabled={isExporting}
+						>
+							<OptionsIcon />
+						</button>
 					</div>
-					{isBusyTeX && isCacheOptionsOpen && (
+					{isCacheOptionsOpen && (
 						<div
 							className='ui-card ui-stack'
 							data-surface='secondary'
@@ -542,27 +484,6 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 				</div>
 
 				<div className='ui-menu-section' data-variant='control'>
-					<div className='ui-menu-title' data-variant='control'>
-						{t('Export Format:')}
-					</div>
-					<select
-						value={selectedFormat}
-						onChange={(e) => {
-							const format = e.target.value as 'pdf' | 'dvi';
-							setProperty('latex-export-format', format, {
-								scope: 'project',
-								projectId,
-							});
-						}}
-						className='ui-field-control'
-						disabled={isExporting}
-					>
-						<option value='pdf'>PDF</option>
-						{selectedEngine === 'xetex' && <option value='dvi'>DVI</option>}
-					</select>
-				</div>
-
-				<div className='ui-menu-section' data-variant='control'>
 					<label className='ui-menu-item checkbox-control'>
 						<input
 							type='checkbox'
@@ -577,25 +498,6 @@ const LaTeXExportButton: React.FC<LaTeXExportButtonProps> = ({
 						/>
 						{t('Include log file')}
 					</label>
-
-					{!isBusyTeX &&
-						selectedFormat === 'pdf' &&
-						selectedEngine === 'xetex' && (
-							<label className='ui-menu-item checkbox-control'>
-								<input
-									type='checkbox'
-									checked={includeDvi}
-									onChange={(e) => {
-										setProperty('latex-export-include-dvi', e.target.checked, {
-											scope: 'project',
-											projectId,
-										});
-									}}
-									disabled={isExporting}
-								/>
-								{t('Include DVI/XDV file')}
-							</label>
-						)}
 
 					<label className='ui-menu-item checkbox-control'>
 						<input

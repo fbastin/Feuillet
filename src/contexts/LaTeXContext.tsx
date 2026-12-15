@@ -24,7 +24,7 @@ import type {
 	LaTeXOutputFormat,
 	LaTeXEngine,
 } from '../types/latex';
-import { LATEX_ENGINES } from '../types/latex';
+import { latexEngineOf } from '../types/latex';
 import {
 	parseUrlFragments,
 	replaceHash,
@@ -69,13 +69,10 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 	const requestRef = useRef(0);
 
 	const latexEngine =
-		(getSetting('latex-engine')?.value as LaTeXEngine) ?? 'busytex-pdftex';
+		latexEngineOf(getSetting('latex-engine')?.value) ?? 'busytex-pdftex';
 	// One PDF viewer, as on Overleaf: TeXlyre's Canvas view of the same PDF
 	// is no longer offered.
 	const currentFormat: LaTeXOutputFormat = 'pdf';
-	const texliveEndpoint =
-		(getSetting('latex-texlive-endpoint')?.value as string) ??
-		'http://texlive.localhost:8082';
 	const storeCache =
 		(getSetting('latex-store-cache')?.value as boolean) ?? true;
 	const storeWorkingDirectory =
@@ -139,18 +136,11 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 		});
 
 	useEffect(() => {
-		latexService.setTexliveEndpoint(texliveEndpoint);
 		latexService.setStoreCache(storeCache);
 		latexService.setStoreWorkingDirectory(storeWorkingDirectory);
 		latexService.setBusyTeXEndpoint(busyTeXEndpoint);
 		latexService.setBusyTeXBundles(busyTeXBundles.split(',').filter(Boolean));
-	}, [
-		texliveEndpoint,
-		storeCache,
-		storeWorkingDirectory,
-		busyTeXEndpoint,
-		busyTeXBundles,
-	]);
+	}, [storeCache, storeWorkingDirectory, busyTeXEndpoint, busyTeXBundles]);
 
 	const compileDocument = async (
 		mainFileName: string,
@@ -270,10 +260,9 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 	const triggerAutoCompile = useCallback(() => {
 		const hashUrl = window.location.hash.substring(1);
 		const fragments = parseUrlFragments(hashUrl);
-		const engine = fragments.compile as LaTeXEngine;
-		const isLatexEngine = LATEX_ENGINES.includes(engine);
+		const engine = latexEngineOf(fragments.compile);
 
-		if (isLatexEngine) {
+		if (engine) {
 			const cleanUrl = hashUrl.replace(/&compile:[^&]*/, '');
 			replaceHash(cleanUrl);
 			document.dispatchEvent(

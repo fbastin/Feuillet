@@ -18,8 +18,6 @@ export default [
 			'coverage',
 			'build',
 			'.vite',
-			// SwiftLaTeX's engines, as built by Emscripten.
-			'public/core/swiftlatex',
 		],
 	},
 

@@ -1,15 +1,13 @@
-// The compiler in the browser moves from SwiftLaTeX to BusyTeX once
-// (src/utils/browserEngineMigration.ts): every kept engine setting, the same
-// engine of BusyTeX; a choice made afterwards stays.
-import {
-	SWIFTLATEX_MOVED_KEY,
-	moveEnginesToBusyTeX,
-} from '@src/utils/browserEngineMigration';
+// SwiftLaTeX, the former compiler in the browser, is gone
+// (src/utils/browserEngineMigration.ts): every kept engine setting that
+// names one of its engines gets the same engine of BusyTeX, at each start.
+import { moveEnginesToBusyTeX } from '@src/utils/browserEngineMigration';
+import { latexEngineOf } from '@src/types/latex';
 
 describe('the move of the browser compiler to BusyTeX', () => {
 	beforeEach(() => localStorage.clear());
 
-	it("moves each account's SwiftLaTeX engine to BusyTeX's, once", () => {
+	it("moves each account's SwiftLaTeX engine to BusyTeX's", () => {
 		localStorage.setItem('texlyre-settings', JSON.stringify({ 'latex-engine': 'pdftex', _version: '1.3.9' }));
 		localStorage.setItem('texlyre-user-a-settings', JSON.stringify({ 'latex-engine': 'xetex', other: 1 }));
 		localStorage.setItem('texlyre-user-b-settings', JSON.stringify({ 'latex-engine': 'busytex-luatex' }));
@@ -25,13 +23,20 @@ describe('the move of the browser compiler to BusyTeX', () => {
 			other: 1,
 		});
 		expect(JSON.parse(localStorage.getItem('texlyre-user-b-settings') ?? '{}')['latex-engine']).toBe('busytex-luatex');
-		// Properties (a project's choice) are left.
+		// Properties (a project's choice) are read through latexEngineOf.
 		expect(JSON.parse(localStorage.getItem('texlyre-user-c-properties') ?? '{}')['latex-engine']).toBe('pdftex');
-		expect(localStorage.getItem(SWIFTLATEX_MOVED_KEY)).toBe('1');
 
-		// SwiftLaTeX chosen again afterwards stays.
+		// Come back from the account afterwards: moved again.
 		localStorage.setItem('texlyre-user-a-settings', JSON.stringify({ 'latex-engine': 'pdftex' }));
-		expect(moveEnginesToBusyTeX(localStorage)).toBe(0);
-		expect(JSON.parse(localStorage.getItem('texlyre-user-a-settings') ?? '{}')['latex-engine']).toBe('pdftex');
+		expect(moveEnginesToBusyTeX(localStorage)).toBe(1);
+		expect(JSON.parse(localStorage.getItem('texlyre-user-a-settings') ?? '{}')['latex-engine']).toBe('busytex-pdftex');
+	});
+
+	it("reads SwiftLaTeX's engines as BusyTeX's, and nothing else as an engine", () => {
+		expect(latexEngineOf('pdftex')).toBe('busytex-pdftex');
+		expect(latexEngineOf('xetex')).toBe('busytex-xetex');
+		expect(latexEngineOf('busytex-luatex')).toBe('busytex-luatex');
+		expect(latexEngineOf('lualatex')).toBeUndefined();
+		expect(latexEngineOf(undefined)).toBeUndefined();
 	});
 });

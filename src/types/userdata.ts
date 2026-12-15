@@ -126,7 +126,6 @@ export interface UserDataSettings {
 	editorThemeHighlights?: any;
 	editorSyntaxHighlighting?: any;
 	latexEngine?: any;
-	latexTexliveEndpoint?: any;
 	latexBusytexEndpoint?: any;
 	latexBusytexBundles?: any;
 	latexSourcemapEnable?: any;

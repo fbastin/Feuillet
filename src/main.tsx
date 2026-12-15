@@ -214,8 +214,8 @@ async function initUserData(): Promise<void> {
 	} catch (error) {
 		moduleLog.warn('Failed to load default user data:', error);
 	}
-	// Once: from SwiftLaTeX (TeX Live 2020, files from TeXlyre's server) to
-	// BusyTeX (TeX Live 2026, files from this site).
+	// SwiftLaTeX (TeX Live 2020, files from TeXlyre's server) is gone: a
+	// setting that still names one of its engines gets BusyTeX's.
 	try {
 		const moved = moveEnginesToBusyTeX(localStorage);
 		if (moved) moduleLog.info(`Browser compiler moved to BusyTeX (${moved})`);

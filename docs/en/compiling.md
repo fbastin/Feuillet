@@ -61,10 +61,9 @@ browser compiler is still offered: choose **LaTeX** as the compiler in the
 project's details (the pencil next to its name), and the project keeps it.
 
 The browser compiler compiles with BusyTeX (TeX Live 2026), whose files come
-from Feuillet's own site; the first load takes half a minute. SwiftLaTeX's
-engines are still in the compile options: they compile with TeX Live 2020
-and download their files from TeXlyre's server, which does not always
-answer; when they cannot load their format, the log says so.
+from Feuillet's own site; the first load takes half a minute. A project
+that had chosen SwiftLaTeX, the former browser compiler (TeX Live 2020),
+compiles with the same engine of BusyTeX.
 
 ## Understanding an error
 

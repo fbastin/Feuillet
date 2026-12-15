@@ -1,25 +1,32 @@
 // src/types/latex.ts
-declare global {
-	interface Window {
-		PdfTeXEngine: any;
-		XeTeXEngine: any;
-		ENGINE_PATH?: string;
-		onPdfTeXEngineReady?: () => void;
-	}
-}
-
 // One PDF viewer, as on Overleaf.
 export type LaTeXOutputFormat = 'pdf';
 
+// The engines of the compiler in the browser (BusyTeX, TeX Live 2026).
 export const LATEX_ENGINES = [
-	'pdftex',
-	'xetex',
 	'busytex-pdftex',
 	'busytex-xetex',
 	'busytex-luatex',
 ] as const;
 
 export type LaTeXEngine = (typeof LATEX_ENGINES)[number];
+
+// SwiftLaTeX's engines (TeX Live 2020, its files from TeXlyre's server),
+// removed in 2026-12: a project, a setting or a link (#compile:pdftex) that
+// still names one gets the same engine of BusyTeX.
+const SWIFTLATEX_ENGINES: Record<string, LaTeXEngine> = {
+	pdftex: 'busytex-pdftex',
+	xetex: 'busytex-xetex',
+};
+
+/** The engine a stored value names, if any. */
+export function latexEngineOf(value: unknown): LaTeXEngine | undefined {
+	if (typeof value !== 'string') return undefined;
+	if ((LATEX_ENGINES as readonly string[]).includes(value)) {
+		return value as LaTeXEngine;
+	}
+	return SWIFTLATEX_ENGINES[value];
+}
 
 declare global {
 	interface DocumentEventMap {
@@ -60,9 +67,7 @@ export interface LaTeXContextType {
 		mainFileName: string,
 		options?: {
 			engine?: LaTeXEngine;
-			format?: 'pdf' | 'dvi';
 			includeLog?: boolean;
-			includeDvi?: boolean;
 			includeBbl?: boolean;
 			includeWorkDir?: boolean;
 		},

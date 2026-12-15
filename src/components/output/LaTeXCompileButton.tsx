@@ -15,7 +15,11 @@ import { useSettings } from '../../hooks/useSettings';
 import { useProperties } from '../../hooks/useProperties';
 import type { DocumentList } from '../../types/documents';
 import type { FileNode } from '../../types/files';
-import type { LaTeXOutputFormat, LaTeXEngine } from '../../types/latex';
+import {
+	type LaTeXEngine,
+	type LaTeXOutputFormat,
+	latexEngineOf,
+} from '../../types/latex';
 import { chooseLatexMainFile } from '../../utils/compilerUtils';
 import {
 	getFilenameFromPath,
@@ -62,11 +66,6 @@ interface LaTeXCompileButtonProps {
 	shouldNavigateOnCompile?: boolean;
 	useSharedSettings?: boolean;
 }
-
-const SWIFT_ENGINES: Array<{ label: string; value: LaTeXEngine }> = [
-	{ label: 'pdfTeX (SwiftLaTeX)', value: 'pdftex' },
-	{ label: 'XeTeX (SwiftLaTeX)', value: 'xetex' },
-];
 
 const BUSYTEX_ENGINES: Array<{ label: string; value: LaTeXEngine }> = [
 	{ label: 'pdfTeX (BusyTeX)', value: 'busytex-pdftex' },
@@ -131,7 +130,7 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 	const projectId = fileStoreService.getCurrentProjectId() || undefined;
 
 	const settingEngine =
-		(getSetting('latex-engine')?.value as LaTeXEngine) ?? 'busytex-pdftex';
+		latexEngineOf(getSetting('latex-engine')?.value) ?? 'busytex-pdftex';
 	const settingBundle =
 		(getSetting('latex-busytex-bundles')?.value as string) ?? 'recommended';
 	const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
@@ -140,10 +139,9 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 		scope: 'project',
 		projectId,
 	}) as string | undefined;
-	const propEngine = getProperty('latex-engine', {
-		scope: 'project',
-		projectId,
-	}) as LaTeXEngine | undefined;
+	const propEngine = latexEngineOf(
+		getProperty('latex-engine', { scope: 'project', projectId }),
+	);
 	const propBundle = getProperty('latex-busytex-bundle', {
 		scope: 'project',
 		projectId,
@@ -153,7 +151,7 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 		? doc?.projectMetadata?.mainFile
 		: undefined;
 	const projectEngine = useSharedSettings
-		? doc?.projectMetadata?.latexEngine
+		? latexEngineOf(doc?.projectMetadata?.latexEngine)
 		: undefined;
 
 	const effectiveMainFile = projectMainFile || propMainFile || autoMainFile;
@@ -900,13 +898,6 @@ const LaTeXCompileButton: React.FC<LaTeXCompileButtonProps> = ({
 							className='ui-field-control'
 							disabled={isChangingEngine || isCompiling || compilesOffline}
 						>
-							<optgroup label={t('SwiftLaTeX (TeX Live 2020)')}>
-								{SWIFT_ENGINES.map(({ label, value }) => (
-									<option key={value} value={value}>
-										{t(label)}
-									</option>
-								))}
-							</optgroup>
 							<optgroup label={t('BusyTeX (TeX Live 2026)')}>
 								{BUSYTEX_ENGINES.map(({ label, value }) => (
 									<option key={value} value={value}>

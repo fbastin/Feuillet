@@ -119,7 +119,6 @@ The servers are in [`server/collab`](server/collab) and
 Feuillet is built on [TeXlyre](https://github.com/TeXlyre/texlyre) and, through it, on several key technologies:
 
 ### Core Technologies
-- **[SwiftLaTeX](https://github.com/SwiftLaTeX/SwiftLaTeX)** - WASM-based LaTeX compilation engine
 - **[BusyTeX](https://github.com/busytex/busytex)** - WASM-based LaTeX compilation engine
 - **[typst.ts](https://github.com/Myriad-Dreamin/typst.ts)** - WASM-based Typst compilation engine
 - **[Yjs](https://github.com/yjs/yjs)** - Conflict-free collaborative editing with CRDTs

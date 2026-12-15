@@ -335,7 +335,7 @@ const BrowserStorageSection: React.FC<BrowserStorageSectionProps> = ({
 			kind: 'typesetter-cache',
 			title: t('Typesetter cache'),
 			description: t(
-				'SwiftLaTeX, BusyTeX, and Typst packages and compilation cache. They are downloaded or rebuilt again when needed; downloaded packages require an internet connection.',
+				'BusyTeX and Typst packages and compilation cache. They are downloaded or rebuilt again when needed; downloaded packages require an internet connection.',
 			),
 		},
 		{

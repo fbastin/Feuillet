@@ -68,10 +68,8 @@ choisissez **LaTeX** comme compilateur dans les détails du projet (le crayon
 
 Le compilateur du navigateur compile avec BusyTeX (TeX Live 2026), dont les
 fichiers viennent du site de Feuillet; le premier chargement prend une
-demi-minute. Les moteurs de SwiftLaTeX restent dans les options de
-compilation : ils compilent avec TeX Live 2020 et téléchargent leurs
-fichiers du serveur de TeXlyre, qui ne répond pas toujours; s'ils n'arrivent
-pas à charger leur format, le journal le dit.
+demi-minute. Un projet qui avait choisi SwiftLaTeX, l'ancien compilateur du
+navigateur (TeX Live 2020), compile avec le même moteur de BusyTeX.
 
 ## Comprendre une erreur
 

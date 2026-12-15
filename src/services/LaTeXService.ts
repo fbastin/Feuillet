@@ -3,14 +3,10 @@ import { nanoid } from 'nanoid';
 
 import { t } from '@/i18n';
 import { createNamedLogger } from '@/logging';
-import {
-	swiftLaTeXService,
-	type SwiftEngineType,
-} from '../extensions/swiftlatex/SwiftLaTeXService';
 import { busyTexService } from '../extensions/texlyre-busytex/BusyTeXService';
-import type { BusyTeXEngineType } from '../extensions/texlyre-busytex/BusyTeXEngine';
 import type { CompileResult } from '../types/compilation';
 import type { FileNode } from '../types/files';
+import { type LaTeXEngine, LATEX_ENGINES, latexEngineOf } from '../types/latex';
 import { downloadFiles } from '../utils/archiveUtils';
 import { withFeuilletSty } from '../utils/feuilletPackage';
 import { fileStoreService } from './FileStoreService';
@@ -22,47 +18,27 @@ import {
 
 const moduleLog = createNamedLogger('LaTeXService');
 
-export type EngineType = SwiftEngineType | BusyTeXEngineType;
+export type EngineType = LaTeXEngine;
 
 type LaTeXNotificationOptions = NotificationOptions<string>;
 type ExportFile = { content: Uint8Array; name: string; mimeType: string };
 
-const SUPPORTED_ENGINES: EngineType[] = [
-	'pdftex',
-	'xetex',
-	'busytex-pdftex',
-	'busytex-xetex',
-	'busytex-luatex',
-];
-
-function isBusyTeXEngine(engine: EngineType): engine is BusyTeXEngineType {
-	return engine.startsWith('busytex-');
-}
+// What a project or a setting names, SwiftLaTeX's engines included.
+const engineOf = (engine: string): EngineType =>
+	latexEngineOf(engine) ?? 'busytex-pdftex';
 
 class LaTeXService {
 	private currentEngineType: EngineType = 'busytex-pdftex';
 	private statusListeners: Set<() => void> = new Set();
 	private currentOperationId: string | null = null;
 	private compileGeneration = 0;
-	private texliveEndpoint = '';
-
-	setTexliveEndpoint(endpoint: string): void {
-		this.texliveEndpoint = endpoint;
-		swiftLaTeXService.setTexliveEndpoint(endpoint);
-	}
 
 	setStoreCache(store: boolean): void {
-		swiftLaTeXService.setStoreCache(store);
 		busyTexService.setStoreCache(store);
 	}
 
 	setStoreWorkingDirectory(store: boolean): void {
-		swiftLaTeXService.setStoreWorkingDirectory(store);
 		busyTexService.setStoreWorkingDirectory(store);
-	}
-
-	setFlattenMainDirectory(flatten: boolean): void {
-		swiftLaTeXService.setFlattenMainDirectory(flatten);
 	}
 
 	setBusyTeXBundles(bundles: string[]): void {
@@ -86,17 +62,13 @@ class LaTeXService {
 	}
 
 	async initialize(engineType: EngineType = 'busytex-pdftex'): Promise<void> {
-		this.currentEngineType = engineType;
-		if (isBusyTeXEngine(engineType)) {
-			await busyTexService.initialize(engineType);
-		} else {
-			await swiftLaTeXService.initialize(engineType);
-		}
+		this.currentEngineType = engineOf(engineType);
+		await busyTexService.initialize(this.currentEngineType);
 		this.notifyStatusChange();
 	}
 
 	async setEngine(engineType: EngineType): Promise<void> {
-		if (this.currentEngineType === engineType) return;
+		if (this.currentEngineType === engineOf(engineType)) return;
 		await this.initialize(engineType);
 	}
 
@@ -104,29 +76,25 @@ class LaTeXService {
 		return this.currentEngineType;
 	}
 	getSupportedEngines(): EngineType[] {
-		return SUPPORTED_ENGINES;
+		return [...LATEX_ENGINES];
 	}
 	getStatus(): string {
-		return this.activeEngine().getStatus();
+		return busyTexService.getStatus();
 	}
 	isReady(): boolean {
-		return this.activeEngine().isReady();
+		return busyTexService.isReady();
 	}
 	isCompiling(): boolean {
-		return this.activeEngine().isCompiling();
+		return busyTexService.isCompiling();
 	}
 
 	addStatusListener(listener: () => void): () => void {
 		this.statusListeners.add(listener);
-		const swiftUnsub = swiftLaTeXService.addStatusListener(() =>
-			this.notifyStatusChange(),
-		);
 		const busyUnsub = busyTexService.addStatusListener(() =>
 			this.notifyStatusChange(),
 		);
 		return () => {
 			this.statusListeners.delete(listener);
-			swiftUnsub();
 			busyUnsub();
 		};
 	}
@@ -154,11 +122,7 @@ class LaTeXService {
 				operationId,
 				format,
 			);
-			const result = await this.runCompile(
-				this.currentEngineType,
-				mainFileName,
-				fileTree,
-			);
+			const result = await this.runCompile(mainFileName, fileTree);
 
 			if (generation !== this.compileGeneration) {
 				return this.stoppedCompileResult();
@@ -173,7 +137,7 @@ class LaTeXService {
 
 			return this.handleCompileError(
 				error,
-				this.activeEngine().getStatus(),
+				busyTexService.getStatus(),
 				operationId,
 				format,
 			);
@@ -187,7 +151,7 @@ class LaTeXService {
 				t('Clearing {typesetter} cache...', { typesetter: t('LaTeX') }),
 				operationId,
 			);
-			await swiftLaTeXService.clearCache();
+			await busyTexService.cleanupStoredWorkDirectory();
 			this.showSuccessNotification(
 				t('{typesetter} cache cleared successfully', {
 					typesetter: t('LaTeX'),
@@ -221,7 +185,7 @@ class LaTeXService {
 
 	stopCompilation(): void {
 		this.compileGeneration += 1;
-		this.activeEngine().stopCompilation();
+		busyTexService.stopCompilation();
 	}
 
 	async exportDocument(
@@ -229,37 +193,25 @@ class LaTeXService {
 		fileTree: FileNode[],
 		options: {
 			engine?: EngineType;
-			format?: 'pdf' | 'dvi';
 			includeLog?: boolean;
-			includeDvi?: boolean;
 			includeBbl?: boolean;
 			includeWorkDir?: boolean;
 		} = {},
 	): Promise<void> {
-		const targetEngine = options.engine ?? this.currentEngineType;
+		const targetEngine = engineOf(options.engine ?? this.currentEngineType);
 		const operationId = `latex-export-${nanoid()}`;
 
 		try {
 			this.showLoadingNotification(t('Compiling for export...'), operationId);
 			const tree = await withFeuilletSty(fileTree);
 
-			if (isBusyTeXEngine(targetEngine)) {
-				await this.exportWithBusyTeX(
-					targetEngine,
-					mainFileName,
-					tree,
-					options,
-					operationId,
-				);
-			} else {
-				await this.exportWithSwift(
-					targetEngine as SwiftEngineType,
-					mainFileName,
-					tree,
-					options,
-					operationId,
-				);
-			}
+			await this.exportWithBusyTeX(
+				targetEngine,
+				mainFileName,
+				tree,
+				options,
+				operationId,
+			);
 		} catch (error) {
 			this.showErrorNotification(
 				`Export error: ${error instanceof Error ? error.message : t('Unknown error')}`,
@@ -270,19 +222,8 @@ class LaTeXService {
 	}
 
 	async reinitializeCurrentEngine(): Promise<void> {
-		if (isBusyTeXEngine(this.currentEngineType)) {
-			busyTexService.terminate();
-			await busyTexService.initialize(
-				this.currentEngineType as BusyTeXEngineType,
-			);
-			return;
-		}
-		try {
-			await swiftLaTeXService.reinitialize();
-		} catch (error) {
-			moduleLog.error('Failed to reinitialize engine:', error);
-			throw error;
-		}
+		busyTexService.terminate();
+		await busyTexService.initialize(this.currentEngineType);
 	}
 
 	dismissCurrentNotification(): void {
@@ -323,62 +264,38 @@ class LaTeXService {
 			notificationService.showInfo(message, options);
 	}
 
-	private activeEngine() {
-		return isBusyTeXEngine(this.currentEngineType)
-			? busyTexService
-			: swiftLaTeXService;
-	}
-
 	private async ensureEngineReady(
 		engine: EngineType,
 		operationId: string,
 		format: string,
 	): Promise<void> {
-		if (isBusyTeXEngine(engine)) {
-			if (
-				busyTexService.isReady() &&
-				busyTexService.getCurrentEngineType() === engine
-			)
-				return;
-			this.showLoadingNotification(
-				t('Initializing BusyTeX engine...'),
-				operationId,
-				format,
-			);
-			await busyTexService.initialize(engine as BusyTeXEngineType);
-			return;
-		}
 		if (
-			swiftLaTeXService.isReady() &&
-			swiftLaTeXService.getCurrentEngineType() === engine
+			busyTexService.isReady() &&
+			busyTexService.getCurrentEngineType() === engine
 		)
 			return;
 		this.showLoadingNotification(
-			t('Initializing SwiftLaTeX engine...'),
+			t('Initializing BusyTeX engine...'),
 			operationId,
 			format,
 		);
-		await swiftLaTeXService.initialize(engine as SwiftEngineType);
+		await busyTexService.initialize(engine);
 	}
 
 	private async runCompile(
-		engine: EngineType,
 		mainFileName: string,
 		projectTree: FileNode[],
 	): Promise<CompileResult> {
 		// \usepackage{feuillet} works here as on the TeX Live server.
 		const fileTree = await withFeuilletSty(projectTree);
-		if (isBusyTeXEngine(engine)) {
-			const nodesWithContent = await this.loadFileContents(
-				this.collectAllFiles(fileTree),
-			);
-			return busyTexService.compile(mainFileName, nodesWithContent);
-		}
-		return swiftLaTeXService.compile(mainFileName, fileTree);
+		const nodesWithContent = await this.loadFileContents(
+			this.collectAllFiles(fileTree),
+		);
+		return busyTexService.compile(mainFileName, nodesWithContent);
 	}
 
 	private async exportWithBusyTeX(
-		engine: BusyTeXEngineType,
+		engine: EngineType,
 		mainFileName: string,
 		fileTree: FileNode[],
 		options: {
@@ -451,42 +368,6 @@ class LaTeXService {
 				if (!originalStoreWorking)
 					await busyTexService.cleanupStoredWorkDirectory();
 			}
-		}
-	}
-
-	private async exportWithSwift(
-		engine: SwiftEngineType,
-		mainFileName: string,
-		fileTree: FileNode[],
-		options: {
-			format?: 'pdf' | 'dvi';
-			includeLog?: boolean;
-			includeDvi?: boolean;
-			includeBbl?: boolean;
-			includeWorkDir?: boolean;
-		},
-		operationId: string,
-	): Promise<void> {
-		const result = await swiftLaTeXService.export(mainFileName, fileTree, {
-			engine,
-			format: options.format,
-			includeLog: options.includeLog,
-			includeDvi: options.includeDvi,
-			includeBbl: options.includeBbl,
-			includeWorkDir: options.includeWorkDir,
-		});
-
-		if (result.status === 0 && result.files.length > 0) {
-			await downloadFiles(result.files, this.getBaseName(mainFileName));
-			this.showSuccessNotification(t('Export completed successfully'), {
-				operationId,
-				duration: 2000,
-			});
-		} else {
-			this.showErrorNotification(t('Export failed'), {
-				operationId,
-				duration: 3000,
-			});
 		}
 	}
 

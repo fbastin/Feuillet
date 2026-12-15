@@ -45,20 +45,6 @@ const TypesetterInfo: React.FC<TypesetterInfoProps> = ({
 						<strong>
 							{t('{typesetter} Engine:', { typesetter: t('LaTeX') })}
 						</strong>{' '}
-						{t('SwiftLaTeX v20/02/2022 (TeX Live 2020, 10/04/2020)')}
-						<br />
-						<strong>
-							{t('{typesetter} Compilers:', { typesetter: t('LaTeX') })}
-						</strong>
-						<ul>
-							<li>{t('pdfTeX (2020)')}</li>
-							<li>{t('XeTeX (2020)')}</li>
-						</ul>
-					</div>
-					<div className='ui-stack' data-gap='xs'>
-						<strong>
-							{t('{typesetter} Engine:', { typesetter: t('LaTeX') })}
-						</strong>{' '}
 						{t('BusyTeX: texlyre-busytex v1.4.1 (TeX Live 2026, 01/03/2026)')}
 						<br />
 						<strong>

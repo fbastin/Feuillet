@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { t } from '@/i18n';
 import { useSettings } from '../hooks/useSettings';
 import { BUSYTEX_BUNDLE_LABELS } from '../extensions/texlyre-busytex/BusyTeXService';
-import type { LaTeXEngine } from '../types/latex';
+import { latexEngineOf } from '../types/latex';
 
 export function useRegisterLatexSettings() {
 	const { registerSetting, getSetting } = useSettings();
@@ -15,10 +15,7 @@ export function useRegisterLatexSettings() {
 		settingsRegistered.current = true;
 
 		const initialEngine =
-			(getSetting('latex-engine')?.value as LaTeXEngine) ?? 'busytex-pdftex';
-		const initialTexliveEndpoint =
-			(getSetting('latex-texlive-endpoint')?.value as string) ??
-			'http://texlive.localhost:8082';
+			latexEngineOf(getSetting('latex-engine')?.value) ?? 'busytex-pdftex';
 		const initialStoreCache =
 			(getSetting('latex-store-cache')?.value as boolean) ?? true;
 		const initialStoreWorkingDirectory =
@@ -47,8 +44,6 @@ export function useRegisterLatexSettings() {
 			}),
 			defaultValue: initialEngine,
 			options: [
-				{ label: t('pdfTeX (SwiftLaTeX / TeX Live 2020)'), value: 'pdftex' },
-				{ label: t('XeTeX (SwiftLaTeX / TeX Live 2020)'), value: 'xetex' },
 				{
 					label: t('pdfTeX (BusyTeX / TeX Live 2026)'),
 					value: 'busytex-pdftex',
@@ -59,18 +54,6 @@ export function useRegisterLatexSettings() {
 					value: 'busytex-luatex',
 				},
 			],
-		});
-
-		registerSetting({
-			id: 'latex-texlive-endpoint',
-			category: t('Compilation'),
-			subcategory: t('LaTeX'),
-			type: 'text',
-			label: t('TeX Live 2020 remote endpoint (SwiftLaTeX)'),
-			description: t(
-				'URL endpoint for on-demand TeX Live 2020 package downloads used by SwiftLaTeX engines. Leave blank to disable.',
-			),
-			defaultValue: initialTexliveEndpoint,
 		});
 
 		registerSetting({
