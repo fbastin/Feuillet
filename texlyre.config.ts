@@ -81,7 +81,7 @@ const config: TexlyreConfig = {
 
     // Overwrite priority is default < local < mobile for corresponding configs
     userdata: {
-        version: '1.3.9',
+        version: '1.3.10',
         forceUpdate: {
             settings: ['statusPageUrl', 'statusJsonUrl'],
             // Feuillet's palettes as the light and dark ones.
@@ -136,8 +136,9 @@ const config: TexlyreConfig = {
                 pdfViewerRenderingQuality: 'high',
                 repositoryProxyUrl: 'https://proxy.texlyre.org/?url=',
                 latexSourcemapEnable: true,
-                statusJsonUrl: 'https://raw.githubusercontent.com/TeXlyre/upptime/master/status.json',
-                statusPageUrl: 'https://texlyre.org/upptime',
+                // TeXlyre's status page said nothing of Feuillet's servers.
+                statusJsonUrl: '',
+                statusPageUrl: '',
                 templatesApiUrl: 'https://texlyre.github.io/texlyre-templates/api/templates.json',
                 texliveServer: 'wss://feuillet.slashbin.net/texlive/',
                 themePlugin: 'texlyre-compact-theme',
