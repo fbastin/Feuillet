@@ -15,8 +15,12 @@ les 1000 dernières.
 
 ## Comparer
 
-**Comparer** une version, puis cocher une autre version, montre leurs
-différences dans l'éditeur. **Arrêter la comparaison** revient au texte.
+**Comparer** une version, puis cocher une autre version, liste sous
+**Comparaison** les fichiers qui diffèrent; un clic sur l'un d'eux montre
+leurs différences dans l'éditeur, côte à côte. **Arrêter la comparaison**
+revient au texte.
+
+[![Deux versions cochées dans l'onglet Versions, puis leurs différences dans main.tex, côte à côte](media/versions.jpg)](media/versions.mp4)
 
 ## Restaurer
 

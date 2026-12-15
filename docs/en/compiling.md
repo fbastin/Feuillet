@@ -89,6 +89,8 @@ A double click in the PDF goes to the matching line of the text. The sync
 button of the editor's toolbar does the reverse: it shows in the PDF where
 the cursor is.
 
+[![A double click on a word of the PDF goes to its line in the text, then the sync button highlights in the PDF the sentence of the cursor](media/pdf-text.jpg)](media/pdf-text.mp4)
+
 ## Presenting slides
 
 The **Presentation mode** button of the PDF toolbar (the screen on its stand)

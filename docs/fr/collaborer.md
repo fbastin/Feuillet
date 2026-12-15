@@ -10,6 +10,8 @@ projet : il n'est pas nécessaire d'être en ligne en même temps.
 
 Le bouton **Partager**, en haut de l'éditeur, ouvre **Partager le projet**.
 
+[![Le projet partagé avec le compte camille, qui peut réviser, puis les liens de partage](media/partager.jpg)](media/partager.mp4)
+
 ### Inviter des personnes
 
 Sous **Inviter des collaborateurs**, donnez le nom d'un compte Feuillet ou

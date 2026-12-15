@@ -97,6 +97,8 @@ Un double-clic dans le PDF mène à la ligne correspondante du texte. Le
 bouton de synchronisation de la barre de l'éditeur fait l'inverse : il montre
 dans le PDF l'endroit où se trouve le curseur.
 
+[![Un double-clic sur un mot du PDF mène à sa ligne dans le texte, puis le bouton de synchronisation surligne dans le PDF la phrase du curseur](media/pdf-texte.jpg)](media/pdf-texte.mp4)
+
 ## Présenter des transparents
 
 Le bouton **Mode présentation** de la barre du PDF (l'écran sur son pied)

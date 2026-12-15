@@ -10,6 +10,8 @@ collaborators need not be online at the same time.
 
 The **Share** button, at the top of the editor, opens **Share Project**.
 
+[![The project shared with the account camille, who can review, then the sharing links](media/share.jpg)](media/share.mp4)
+
 ### Inviting people
 
 Under **Invite collaborators**, give the name of a Feuillet account or an
