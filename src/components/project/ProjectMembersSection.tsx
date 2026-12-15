@@ -605,7 +605,11 @@ const ProjectMembersSection: React.FC<ProjectMembersSectionProps> = ({
 			)}
 			{members &&
 				(members.length === 0 ? (
-					<p className='ui-meta'>{t('No one is invited yet.')}</p>
+					<p className='ui-meta'>
+						{invites?.length
+							? t('No one has joined yet.')
+							: t('No one is invited yet.')}
+					</p>
 				) : (
 					<ul className='project-share-members' id='share-members'>
 						{members.map((member) => (

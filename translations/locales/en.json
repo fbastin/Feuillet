@@ -4879,5 +4879,9 @@
   "Help in the guide": "Help in the guide",
   "More in the guide": "More in the guide",
   "Cite": "Cite",
-  "Cite this entry in {file}, where its cursor was": "Cite this entry in {{file}}, where its cursor was"
+  "Cite this entry in {file}, where its cursor was": "Cite this entry in {{file}}, where its cursor was",
+  "{inviter} invites you to edit the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} invites you to edit the project \"{{project}}\". Sign in, or create an account, to join it.",
+  "{inviter} invites you to review the project \"{project}\": to comment on it and suggest changes. Sign in, or create an account, to join it.": "{{inviter}} invites you to review the project \"{{project}}\": to comment on it and suggest changes. Sign in, or create an account, to join it.",
+  "{inviter} invites you to read the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} invites you to read the project \"{{project}}\". Sign in, or create an account, to join it.",
+  "No one has joined yet.": "No one has joined yet."
 }

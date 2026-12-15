@@ -7,6 +7,7 @@ import { createNamedLogger } from '@/logging';
 import { CHELYS_ACCOUNTS_ENABLED } from '../../branding';
 import { useAuth } from '../../hooks/useAuth';
 import { useChelys } from '../../hooks/useChelys';
+import { useInvitation } from '../../hooks/useInvitation';
 import {
 	ChelysAccountNotFoundError,
 	getTempPrf,
@@ -22,7 +23,9 @@ import {
 	TwoFactorRequiredError,
 	takeSignInNotice,
 } from '../../services/AuthService';
-import ExternalSignInButton from './ExternalSignInButton';
+import ExternalSignInButton, {
+	useAvailableProviders,
+} from './ExternalSignInButton';
 import GuestConsentModal from './GuestConsentModal';
 import RecoverAccount from './RecoverAccount';
 import PrivacyModal from '../common/PrivacyModal';
@@ -57,6 +60,10 @@ const Login: React.FC<LoginProps> = ({
 	const [error, setError] = useState<string | null>(takeSignInNotice);
 	const [isLoading, setIsLoading] = useState(false);
 	const [showGuestModal, setShowGuestModal] = useState(false);
+	// A guest cannot join a project it was invited to: no guest session
+	// then, nor the section that offers it if it offers nothing else.
+	const { invite } = useInvitation();
+	const providers = useAvailableProviders();
 	const [showPrivacy, setShowPrivacy] = useState(false);
 	const [confirmCreate, setConfirmCreate] = useState(false);
 	// A forgotten password, recovered with a recovery code.
@@ -448,33 +455,39 @@ const Login: React.FC<LoginProps> = ({
 				</form>
 				{!getTempPrf() && (
 					<>
-						<div className='guest-section'>
-							<div className='guest-divider'>
-								<span>{t('or')}</span>
+						{!(invite && providers.length === 0) && (
+							<div className='guest-section'>
+								<div className='guest-divider'>
+									<span>{t('or')}</span>
+								</div>
+								{SIGN_IN_PROVIDERS.map((provider) => (
+									<ExternalSignInButton
+										key={provider}
+										provider={provider}
+										label={t('Sign in with {provider}', {
+											provider: PROVIDER_NAMES[provider],
+										})}
+										disabled={isLoading}
+										onStart={() => setError(null)}
+										onTicket={(ticket) =>
+											handleProviderTicket(provider, ticket)
+										}
+										onError={setError}
+									/>
+								))}
+								{!invite && (
+									<button
+										type='button'
+										className='button'
+										data-width='full'
+										onClick={() => setShowGuestModal(true)}
+										disabled={isLoading}
+									>
+										{t('Try as Guest')}
+									</button>
+								)}
 							</div>
-							{SIGN_IN_PROVIDERS.map((provider) => (
-								<ExternalSignInButton
-									key={provider}
-									provider={provider}
-									label={t('Sign in with {provider}', {
-										provider: PROVIDER_NAMES[provider],
-									})}
-									disabled={isLoading}
-									onStart={() => setError(null)}
-									onTicket={(ticket) => handleProviderTicket(provider, ticket)}
-									onError={setError}
-								/>
-							))}
-							<button
-								type='button'
-								className='button'
-								data-width='full'
-								onClick={() => setShowGuestModal(true)}
-								disabled={isLoading}
-							>
-								{t('Try as Guest')}
-							</button>
-						</div>
+						)}
 
 						<div className='ui-actions' data-align='center' data-wrap='true'>
 							<span>{t("Don't have an account?")}</span>

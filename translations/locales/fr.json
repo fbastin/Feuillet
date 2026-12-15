@@ -4879,5 +4879,9 @@
   "Help in the guide": "Aide dans le guide",
   "More in the guide": "En savoir plus dans le guide",
   "Cite": "Citer",
-  "Cite this entry in {file}, where its cursor was": "Citer cette entrée dans {{file}}, là où était son curseur"
+  "Cite this entry in {file}, where its cursor was": "Citer cette entrée dans {{file}}, là où était son curseur",
+  "{inviter} invites you to edit the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} vous invite à modifier le projet « {{project}} ». Connectez-vous, ou créez un compte, pour le rejoindre.",
+  "{inviter} invites you to review the project \"{project}\": to comment on it and suggest changes. Sign in, or create an account, to join it.": "{{inviter}} vous invite à réviser le projet « {{project}} » : à le commenter et à y suggérer des modifications. Connectez-vous, ou créez un compte, pour le rejoindre.",
+  "{inviter} invites you to read the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} vous invite à lire le projet « {{project}} ». Connectez-vous, ou créez un compte, pour le rejoindre.",
+  "No one has joined yet.": "Personne n'a encore rejoint le projet."
 }

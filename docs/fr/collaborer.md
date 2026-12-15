@@ -31,6 +31,11 @@ profil, ou à défaut par votre nom d'utilisateur; **Partager** le rappelle
 tant que vous n'en avez pas donné. Le lien sert une seule fois, pendant 30 jours, et vous pouvez
 le reprendre avant; **Renvoyer** l'envoie de nouveau.
 
+La personne invitée qui ouvre le lien voit qui l'invite, à quel projet et
+avec quel rôle. Elle se connecte, ou crée un compte, l'adresse de
+l'invitation déjà remplie; le projet s'ouvre alors. Il faut un compte : une
+session invité ne rejoint pas de projet.
+
 Seul le propriétaire du projet invite. Le projet appartient à qui l'a créé;
 pour un projet plus ancien, **Devenir propriétaire** le réclame.
 

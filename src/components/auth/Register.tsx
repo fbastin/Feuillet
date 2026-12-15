@@ -7,6 +7,7 @@ import { CHELYS_ACCOUNTS_ENABLED } from '../../branding';
 import PasswordInfo from './PasswordInfo';
 import { useAuth } from '../../hooks/useAuth';
 import { useChelys } from '../../hooks/useChelys';
+import { useInvitation } from '../../hooks/useInvitation';
 import {
 	AccountServerError,
 	type SignUpOptions,
@@ -213,6 +214,15 @@ const Register: React.FC<RegisterProps> = ({
 	const [signUp, setSignUp] = useState<SignUpOptions | null>(null);
 	const admitted =
 		Object.keys(signUpAdmissionOf(window.location.hash)).length > 0;
+
+	// Invited by email: the address the invitation came to, to keep or
+	// change, filled in once.
+	const { invitation } = useInvitation();
+	const invitedAt =
+		invitation && typeof invitation === 'object' ? invitation.email : undefined;
+	useEffect(() => {
+		if (invitedAt) setEmail((typed) => typed || invitedAt);
+	}, [invitedAt]);
 
 	useEffect(() => {
 		let current = true;

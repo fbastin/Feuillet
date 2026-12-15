@@ -5170,5 +5170,9 @@
   "Checked every 15 minutes: a backup, restore check or refresh of the images that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering, a new year of TeX Live. Told when it starts, again while it lasts, and when it ends.": "Checked every 15 minutes: a backup, restore check or refresh of the images that failed or is late, less than 2 GB or 5 % free on the disk, the TeX Live server or LanguageTool not answering, a new year of TeX Live. Told when it starts, again while it lasts, and when it ends.",
   "Guide": "Guide",
   "Help in the guide": "Help in the guide",
-  "More in the guide": "More in the guide"
+  "More in the guide": "More in the guide",
+  "{inviter} invites you to edit the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} invites you to edit the project \"{{project}}\". Sign in, or create an account, to join it.",
+  "{inviter} invites you to review the project \"{project}\": to comment on it and suggest changes. Sign in, or create an account, to join it.": "{{inviter}} invites you to review the project \"{{project}}\": to comment on it and suggest changes. Sign in, or create an account, to join it.",
+  "{inviter} invites you to read the project \"{project}\". Sign in, or create an account, to join it.": "{{inviter}} invites you to read the project \"{{project}}\". Sign in, or create an account, to join it.",
+  "No one has joined yet.": "No one has joined yet."
 }

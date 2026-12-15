@@ -30,6 +30,11 @@ your profile's **Full name**, or else your username; **Share** says so while
 you have not given one. The link works once, for 30
 days, and you may take it back before; **Resend** sends it again.
 
+Whoever opens the link sees who invites them, to which project and with
+what role. They sign in, or create an account, the invitation's address
+already filled in; the project then opens. It takes an account: a guest
+session joins no project.
+
 Only the project's owner invites. A project belongs to whoever created it;
 for an older project, **Become the owner** claims it.
 

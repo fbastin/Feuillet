@@ -4,13 +4,10 @@ import { useState } from 'react';
 
 import { t } from '@/i18n';
 import feuilletLogo from '../../assets/images/feuillet.svg';
+import { useInvitation } from '../../hooks/useInvitation';
+import { invitationNotice } from '../auth/invitationNotice';
 import { useTheme } from '../../hooks/useTheme';
-import {
-	inviteOf,
-	pushHash,
-	replaceHash,
-	signUpOf,
-} from '../../utils/urlUtils';
+import { pushHash, replaceHash, signUpOf } from '../../utils/urlUtils';
 import ImportAccount from '../auth/ImportAccount';
 import Login from '../auth/Login';
 import Register from '../auth/Register';
@@ -34,6 +31,7 @@ const AuthApp: React.FC<AuthContainerProps> = ({
 	onResetClose,
 }) => {
 	const { currentThemePlugin } = useTheme();
+	const { invite, invitation } = useInvitation();
 	// A link to create an account opens on the form that does.
 	const [activeView, setActiveView] = useState<'login' | 'register' | 'import'>(
 		() => (signUpOf(window.location.hash) ? 'register' : 'login'),
@@ -91,15 +89,17 @@ const AuthApp: React.FC<AuthContainerProps> = ({
 					</div>
 				)}
 
-				{inviteOf(window.location.hash) && (
+				{invite && (
 					<div
 						className='ui-message'
-						data-tone='info'
+						data-tone={
+							invitation === 'expired' || invitation === 'unknown'
+								? 'warning'
+								: 'info'
+						}
 						data-role='invite-notice'
 					>
-						{t(
-							'You were invited to work on a project. Sign in, or create an account, to join it.',
-						)}
+						{invitationNotice(invitation)}
 					</div>
 				)}
 

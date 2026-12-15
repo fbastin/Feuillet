@@ -76,6 +76,16 @@ export interface SignUpOptions {
 	domains: string[];
 }
 
+/** What a personal invitation's link says, as its email does. */
+export interface InvitationInfo {
+	/** The project's name, and who invites: empty when unknown. */
+	name: string;
+	inviter: string;
+	role: MemberRole;
+	/** The address it was mailed to, if any. */
+	email?: string;
+}
+
 /** A link to create an account, as the administration page lists it. */
 export interface AdminSignUpLink {
 	id: string;
@@ -633,6 +643,38 @@ class AccountSyncService {
 					: [],
 			};
 		} catch {
+			return null;
+		}
+	}
+
+	/**
+	 * What a personal invitation's link says, before any account: who
+	 * invites, to which project, as what, and the address it was mailed to;
+	 * `expired`, or `unknown` once used or taken back; null when the server
+	 * does not tell.
+	 */
+	async invitation(
+		invite: string,
+	): Promise<InvitationInfo | 'expired' | 'unknown' | null> {
+		const server = this.serverFor(this.userId);
+		if (!server) return null;
+		try {
+			const result = await this.request(server, 'POST', '/share/invitation', {
+				body: { invite },
+			});
+			if (!MEMBER_ROLES.includes(result?.role)) return null;
+			const text = (value: unknown) => (typeof value === 'string' ? value : '');
+			return {
+				name: text(result.name),
+				inviter: text(result.inviter),
+				role: result.role as MemberRole,
+				...(text(result.email) ? { email: text(result.email) } : {}),
+			};
+		} catch (error) {
+			if (error instanceof AccountServerError) {
+				if (error.code === 'expired_invite') return 'expired';
+				if (error.code === 'unknown_invite') return 'unknown';
+			}
 			return null;
 		}
 	}

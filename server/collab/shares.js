@@ -63,6 +63,9 @@
 //   POST /share/invites {project, revoke: invite} -> {invites}
 //   POST /share/accept {invite}      (token) -> {project, role, name, type}:
 //                                    the account becomes a member
+//   POST /share/invitation {invite}  -> {name, type, role, inviter, email}:
+//                                    what its email says, for the page its
+//                                    link opens, before any account
 //   POST /share/request {project, role, name, language} (token) ->
 //                                    {requested}: asks the owner for more
 //                                    access, as Overleaf's "Request access"
@@ -1069,6 +1072,35 @@ const createShares = ({
 		};
 	};
 
+	// What a pending personal invitation says, as its email does: the
+	// project's name and type, the role, who invites (the owner, by the name
+	// of their profile), and the address it was mailed to, if any. For the
+	// page its link opens, so that it tells whoever is there what they are
+	// joining before they sign in or make an account, the address filled in.
+	// Only whoever holds the link may ask: it is the secret.
+	const invitationOf = (body) => {
+		const invite =
+			typeof body.invite === 'string' && INVITE_ID.test(body.invite)
+				? body.invite
+				: null;
+		if (!invite) throw new HttpError(400, 'invalid_invite');
+		const entry = readJson(invitePath(invite));
+		if (!entry || !isProjectId(entry.project)) {
+			throw new HttpError(404, 'unknown_invite');
+		}
+		if (!(entry.expiresAt > Date.now())) {
+			throw new HttpError(410, 'expired_invite');
+		}
+		const { owner } = readProject(entry.project);
+		return {
+			name: entry.name,
+			type: entry.type,
+			role: entry.role,
+			inviter: (owner && accounts.nameOf(owner)) || '',
+			...(entry.email ? { email: entry.email } : {}),
+		};
+	};
+
 	// Who owns a project an account lists: "you", "other" (with their
 	// name) or "none".
 	// What an account may do with a project it lists under this id: "edit",
@@ -1161,6 +1193,7 @@ const createShares = ({
 		'/share/copy': (req, body) => shareCopy(req, body),
 		'/share/invites': (req, body) => shareInvites(req, body),
 		'/share/accept': (req, body) => acceptInvite(req, body),
+		'/share/invitation': (_req, body) => invitationOf(body),
 		'/share/request': (req, body) => shareRequest(req, body),
 	};
 
