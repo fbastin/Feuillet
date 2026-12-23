@@ -168,4 +168,24 @@ describe('Undoing the changes of one version', () => {
 			),
 		).toBeTruthy();
 	});
+
+	it('does not say it undid what it left whole', async () => {
+		v2Changes.splice(0, v2Changes.length, { path: '/main.tex', type: 'modified' });
+		documents['d-main'] = 'Tout autre chose.\n';
+		render(
+			<ProjectVersionsPanel projectId='p1' onOpenDiff={jest.fn()} onClearDiff={jest.fn()} />,
+		);
+		await act(async () => {});
+		await act(async () => {
+			fireEvent.click(document.querySelectorAll('[data-action="undo-version"]')[0]);
+		});
+
+		expect(documents['d-main']).toBe('Tout autre chose.\n');
+		expect(
+			screen.getByText(
+				'Changed since at the same places, these files were left as they are: /main.tex.',
+			),
+		).toBeTruthy();
+		expect(document.querySelector('.ui-message[data-tone="success"]')).toBeNull();
+	});
 });

@@ -804,6 +804,7 @@
 
 .versions-header {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-sm);
@@ -812,11 +813,15 @@
 	background-color: var(--pico-background);
 }
 
+/* As wide as its names: the actions go below in a narrow panel. */
 .versions-tabs {
 	display: flex;
-	flex: 1;
-	min-width: 0;
+	flex: 1 1 auto;
 	gap: var(--space-xs);
+}
+
+.versions-header > .ui-toolbar-actions {
+	margin-inline-start: auto;
 }
 
 .versions-tabs > .ui-tab {

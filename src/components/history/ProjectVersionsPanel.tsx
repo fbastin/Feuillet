@@ -641,14 +641,15 @@ const ProjectVersionsPanel: React.FC<ProjectVersionsPanelProps> = ({
 		);
 	};
 
-	// A task may say how it went, in place of `done`.
+	// A task may say how it went, in place of `done`: '' when setError said
+	// it all.
 	const run = async (task: () => Promise<unknown>, done: string) => {
 		setBusy(true);
 		setError(null);
 		setNotice(null);
 		try {
 			const said = await task();
-			setNotice(typeof said === 'string' && said ? said : done);
+			setNotice(typeof said === 'string' ? said : done);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
