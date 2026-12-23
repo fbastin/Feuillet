@@ -528,9 +528,11 @@ local TABLE_WORDS = {
 }
 local SEPARATORS = { [''] = true, [':'] = true, ['.'] = true, ['-'] = true, ['–'] = true, ['—'] = true }
 
--- "Figure 1 : " at the start of a caption: its kind, and the inlines after.
+-- "Figure 1 : " at the start of a caption: its kind, the inlines after, and
+-- whether something parts them (a colon, a full stop, a dash, or nothing
+-- follows), unlike in a sentence: "Figure 1 shows…".
 local function label(inlines)
-	local head, found, kind = '', nil, nil
+	local head, found, kind, parted = '', nil, nil, false
 	for index = 1, math.min(#inlines, 8) do
 		local inline = inlines[index]
 		if inline.t == 'Str' then
@@ -556,6 +558,7 @@ local function label(inlines)
 				local next = inlines[index + 1]
 				if not next or next.t == 'Space' or next.t == 'SoftBreak' then
 					found, kind = index, what
+					parted = separator ~= '' or rest ~= '' or not next
 				end
 			end
 		end
@@ -563,7 +566,7 @@ local function label(inlines)
 	if not found then return nil, inlines end
 	local rest = List()
 	for index = found + 1, #inlines do rest:insert(inlines[index]) end
-	return kind, trimmed(rest)
+	return kind, trimmed(rest), parted
 end
 
 local function onlyImage(block)
@@ -591,8 +594,8 @@ local function captionOf(block)
 		return kind or 'any', rest
 	end
 	if block.t ~= 'Para' and block.t ~= 'Plain' then return nil end
-	local kind, rest = label(block.content)
-	if kind then return kind, rest end
+	local kind, rest, parted = label(block.content)
+	if kind and parted then return kind, rest end
 	return nil
 end
 
@@ -615,6 +618,12 @@ local function arranged(blocks)
 		local followingKind, followingCaption = captionOf(following)
 		local kind, caption = captionOf(block)
 		local image = onlyImage(block)
+		-- Above a picture or a table, a paragraph that only starts as a caption
+		-- gives way to one in Word's Caption style below.
+		if kind and not isMarked(block, 'caption') and isMarked(blocks[index + 2], 'caption') then
+			local below = captionOf(blocks[index + 2])
+			if below == kind or below == 'any' then kind = nil end
+		end
 		if isMarked(block, 'toc') or (block.t == 'Header' and isMarked(following, 'toc')) then
 			index = index + 1
 			while isMarked(blocks[index], 'toc') do index = index + 1 end

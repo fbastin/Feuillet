@@ -801,6 +801,61 @@ Some text.
 		expect(latex).not.toContain('Phrase retirée');
 	}, 120_000);
 
+	it('takes the captions of a Word document, not the sentences about its figures', async () => {
+		const plain = (words: string) => `<w:p>${run(words)}</w:p>`;
+		const caption = (words: string) => styled('Caption', run(words));
+		const table = (cell: string) =>
+			`<w:tbl><w:tblGrid><w:gridCol w:w="4000"/></w:tblGrid><w:tr><w:tc>${plain(cell)}</w:tc></w:tr></w:tbl>`;
+		const body = [
+			// A sentence above, the caption below.
+			plain('Figure 1 montre le drapeau.'),
+			picture('rId10', 'image1.png'),
+			caption('Figure 1 : Le drapeau'),
+			plain('Tableau 1 donne les dates.'),
+			table('1832'),
+			caption('Tableau 1 : Les dates'),
+			// Without a caption, its sentence stays below.
+			picture('rId10', 'image1.png'),
+			plain('Figure 2 montre la hampe.'),
+			// A caption typed without the style, and the label alone.
+			picture('rId10', 'image1.png'),
+			plain('Figure 3 – La frange'),
+			plain('Tableau 2.'),
+			table('1997'),
+			// Typed above, the real one below.
+			plain('Figure 4. Voir aussi l’annexe.'),
+			picture('rId10', 'image1.png'),
+			caption('Figure 4 Le mât'),
+		].join('');
+		const relationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+		const docx = await wordDocument({
+			'[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
+			'_rels/.rels': `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${relationships}/officeDocument" Target="word/document.xml"/></Relationships>`,
+			'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${relationships}/styles" Target="styles.xml"/><Relationship Id="rId10" Type="${relationships}/image" Target="media/image1.png"/></Relationships>`,
+			'word/document.xml': `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="${W}" xmlns:r="${relationships}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}</w:body></w:document>`,
+			'word/styles.xml': `<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="${W}"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/></w:style></w:styles>`,
+			'word/media/image1.png': Buffer.from(PNG, 'base64'),
+		});
+		const reply = await ask({
+			mainFile: 'Article.docx',
+			format: 'latex',
+			files: [{ path: 'Article.docx', content: docx.toString('base64') }],
+			options: { action: 'pandoc', to: 'latex' },
+		});
+		expect(reply.status).toBe(0);
+		const latex = text(reply).replace(/\s+/g, ' ').split('\\begin{document}')[1];
+		const captions = [...latex.matchAll(/\\caption\{([^}]*)\}/g)].map((match) => match[1]);
+		expect(captions).toEqual(['Le drapeau', 'Les dates', 'La frange', 'Le mât']);
+		const pictureAt = (index: number) =>
+			[...latex.matchAll(/\\includegraphics/g)][index]?.index ?? -1;
+		expect(latex.indexOf('Figure 1 montre le drapeau.')).toBeLessThan(pictureAt(0));
+		expect(latex.indexOf('Figure 1 montre le drapeau.')).toBeGreaterThan(-1);
+		expect(latex).toContain('Tableau 1 donne les dates.');
+		expect(latex.indexOf('Figure 2 montre la hampe.')).toBeGreaterThan(pictureAt(1));
+		expect(latex).not.toContain('Tableau 2.');
+		expect(latex).toMatch(/Figure 4\. Voir aussi l[’']annexe\./);
+	}, 60_000);
+
 	it('says why it cannot convert', async () => {
 		const missing = await ask({
 			mainFile: 'absent.tex',
