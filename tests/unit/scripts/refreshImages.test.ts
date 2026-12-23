@@ -140,7 +140,7 @@ describe("the copy of the servers' sources", () => {
 
 		const compose = fs.readFileSync(path.join(to, 'deploy/docker-compose.yml'), 'utf8');
 		const contexts = [...compose.matchAll(/(?:build|context): (\.\.\/\S+)/g)].map((match) => match[1]);
-		expect(new Set(contexts)).toEqual(new Set(['../server/collab', '../server/texlive', '../server/languagetool']));
+		expect(new Set(contexts)).toEqual(new Set(['../server/collab', '../server/texlive', '../server/languagetool', '../server/pdfimport']));
 		for (const context of contexts) {
 			expect(fs.existsSync(path.join(to, 'deploy', context, 'Dockerfile'))).toBe(true);
 		}

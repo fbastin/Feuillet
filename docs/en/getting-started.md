@@ -99,7 +99,8 @@ compiled apart (`figures/schema.tex`) that your documents show.
   document of it (`main.tex`, beside the Markdown), in its language, with its
   title, sections, emphasis, lists, links, tables, math and images. For
   accounts;
-- a Word document (`.docx`): see below.
+- a Word document (`.docx`): see below;
+- a PDF: see further down.
 
 ### From a Word document
 
@@ -130,6 +131,38 @@ What LaTeX cannot take over (Word's charts and SmartArt graphics, a picture
 in another format) is said in a comment at the top of `main.tex`. Word's
 layout (fonts, margins, colours) is not kept: LaTeX's is used. For
 accounts.
+
+### From a PDF
+
+**From a PDF** makes a LaTeX project of a PDF whose source you no longer
+have. [MinerU](https://github.com/opendatalab/MinerU), free software that
+runs on Feuillet's server, reads its pages; the PDF goes to no other service,
+and the server erases it once read. It stays in the project, beside the LaTeX
+document, where a line of comment marks where each page starts. The LaTeX
+document has:
+
+- the title, authors, abstract, sections and lists;
+- the formulas, in LaTeX, numbered as in the PDF;
+- the tables, and the figures, as images in the `figures` folder, with their
+  captions;
+- the footnotes, at their marks;
+- the bibliography, as `thebibliography`, and what the text refers to
+  ("equation (2)", "Figure 1", "[3]") as `\eqref`, `\ref` and `\cite`.
+
+It is a starting point, **to proofread beside the PDF**:
+
+- a formula may be read wrong with nothing to tell it: the document compiles
+  all the same. Check them all; those MinerU did not give whole stay as text,
+  in a frame;
+- a PDF holds neither the author's commands, nor their environments
+  (theorems, algorithms), nor their `.bib` file: theorems and algorithms
+  become text;
+- the layout (columns, fonts, margins) is not kept;
+- scanned pages are less sure, handwriting even less.
+
+Reading takes 15 to 35 seconds a page, and PDFs go one at a time: leave the
+window open, closing it stops the import. 40 pages at most at once, and
+50 MB: for a book, choose the pages. For accounts, if the server offers it.
 
 ### Open in Feuillet
 

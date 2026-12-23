@@ -1,0 +1,7 @@
+# MinerU's settings in the container: the models the image holds (server.py
+# leads from this folder to them), on the processor. server.py runs it without telemetry and without downloads.
+model:
+  source: huggingface
+  base_dir: /work/models
+  small_backend: onnx
+  onnx_device: cpu

@@ -23,7 +23,9 @@ Administration page, backups, alerts, updates.
   image of about 3 GB to download, more once unpacked: allow at least 30 GB
   of free disk, plus your projects. The TeX Live server is bounded to 4 GB
   of memory and 4 CPUs, two compiles at a time; the TeX Live 2025 one, to
-  3 GB and 3 CPUs; grammar checking (LanguageTool), to 3 GB. A machine with
+  3 GB and 3 CPUs; grammar checking (LanguageTool), to 3 GB; the import of
+  PDFs (MinerU, about 3 GB to download), to 6 GB and 3 CPUs, which it takes
+  only while it reads a PDF. A machine with
   4 CPUs and 8 GB of memory is enough to start with; these bounds are in
   [`deploy/docker-compose.yml`](../../deploy/docker-compose.yml), and
   change in `/etc/feuillet/docker-compose.override.yml` (see below).
@@ -70,7 +72,7 @@ Administration page, backups, alerts, updates.
    the address and that choice in `/etc/feuillet/site.env`, creates the
    site's folder (`/var/www/feuillet.example.org`, owned by your account),
    installs the site in it, sets up nightly backups, builds and starts the
-   servers with Docker (collaboration, TeX Live, LanguageTool), then asks
+   servers with Docker (collaboration, TeX Live, LanguageTool, MinerU), then asks
    for the HTTPS certificate: certbot then asks for an email address and to
    accept its terms. The first time, it downloads a few gigabytes; allow a
    good many minutes.

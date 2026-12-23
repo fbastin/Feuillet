@@ -40,7 +40,7 @@ Elle montre :
 - **Compilation** : les compilations en cours et en attente de chaque
   serveur TeX Live, et depuis son démarrage celles en erreur, arrêtées par
   la limite de temps ou refusées faute de place, leur durée et leur attente;
-  et si LanguageTool répond;
+  et si LanguageTool et l'importation de PDF (MinerU) répondent;
 - **Création des comptes**, quand l'inscription est réservée aux
   invitations : les liens pour créer un compte (voir plus bas);
 - **Comptes** : chaque compte, quand il a été créé et utilisé pour la

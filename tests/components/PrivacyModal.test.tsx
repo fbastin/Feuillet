@@ -27,6 +27,7 @@ describe('the privacy page', () => {
 			backupDays: 7,
 			signIn: { google: false, orcid: true },
 			grammar: false,
+			pdfImport: false,
 		};
 		jest.spyOn(accountSyncService, 'siteInfo').mockResolvedValue(site);
 		render(<PrivacyModal isOpen onClose={() => {}} />);
@@ -42,7 +43,7 @@ describe('the privacy page', () => {
 		expect(text).toContain('kept 30 days');
 		expect(text).toContain('for 7 days at most');
 		expect(text).toContain('ORCID');
-		expect(text).not.toMatch(/Google|Gmail|LanguageTool/);
+		expect(text).not.toMatch(/Google|Gmail|LanguageTool|MinerU/);
 		expect(container.querySelector('[data-role="privacy-mail"] a')).toBeNull();
 	});
 
@@ -54,6 +55,7 @@ describe('the privacy page', () => {
 			backupDays: 0,
 			signIn: { google: false, orcid: false },
 			grammar: true,
+			pdfImport: true,
 		});
 		render(<PrivacyModal isOpen onClose={() => {}} />);
 		const container = document.body;

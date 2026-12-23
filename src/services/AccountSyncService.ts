@@ -50,6 +50,8 @@ export interface SiteInfo {
 	backupDays: number | null;
 	signIn: { google: boolean; orcid: boolean };
 	grammar: boolean;
+	/** Reading PDFs, for « From a PDF ». */
+	pdfImport: boolean;
 }
 
 /** Two-factor authentication (server/collab/accounts.js). */
@@ -442,6 +444,13 @@ export interface AdminOverview {
 	compile?: AdminCompileStatus | null;
 	/** LanguageTool: null on an older server. */
 	grammar?: { enabled: boolean; ok?: boolean } | null;
+	/** MinerU, which reads PDFs: null on an older server. */
+	pdfImport?: {
+		enabled: boolean;
+		ok?: boolean;
+		busy?: boolean;
+		waiting?: number;
+	} | null;
 	accounts: AdminAccount[];
 	orphans: AdminOrphan[];
 }
@@ -492,6 +501,17 @@ export interface AccountDictionaryStore {
 	entries(userId: string): DictionaryEntry[];
 	merge(userId: string, entries: unknown[]): void;
 	addListener(listener: (userId: string, local: boolean) => void): () => void;
+}
+
+/** How far the server is with a PDF (server/collab/pdfImport.js). */
+export interface PdfImportState {
+	state: 'waiting' | 'running' | 'done' | 'failed';
+	ahead?: number;
+	progress?: number;
+	pages?: number;
+	error?: string;
+	total?: number;
+	most?: number;
 }
 
 /** A grammar or style mistake LanguageTool found in a paragraph. */
@@ -707,6 +727,7 @@ class AccountSyncService {
 					orcid: result?.signIn?.orcid === true,
 				},
 				grammar: result?.grammar === true,
+				pdfImport: result?.pdfImport === true,
 			};
 		} catch {
 			return null;
@@ -2125,6 +2146,95 @@ class AccountSyncService {
 			{ token: session.token, body: check, timeout: 60_000 },
 		);
 		return Array.isArray(matches) ? (matches as GrammarMatch[]) : [];
+	}
+
+	/** Whether the account's server reads PDFs; false without a session. */
+	async pdfImportEnabled(userId: string): Promise<boolean> {
+		const session = this.getSession(userId);
+		if (!session) return false;
+		return this.request(session.server, 'GET', '/pdf-import')
+			.then((result) => result?.enabled === true)
+			.catch(() => false);
+	}
+
+	/** Sends a PDF to be read; its id, to ask about it. */
+	async startPdfImport(
+		userId: string,
+		pdf: Blob,
+		{ first, last }: { first: number; last: number },
+		signal?: AbortSignal,
+	): Promise<string> {
+		const response = await this.pdfImportFetch(
+			userId,
+			'POST',
+			`/pdf-import/jobs?first=${first}&last=${last}`,
+			signal,
+			pdf,
+		);
+		const { id } = await response.json();
+		return String(id);
+	}
+
+	async pdfImportState(userId: string, id: string): Promise<PdfImportState> {
+		const session = this.getSession(userId);
+		if (!session) throw new AccountServerError('signed_out', 401);
+		return this.request(session.server, 'GET', `/pdf-import/jobs/${id}`, {
+			token: session.token,
+		});
+	}
+
+	/** What was read of it, as a .zip. */
+	async pdfImportResult(
+		userId: string,
+		id: string,
+		signal?: AbortSignal,
+	): Promise<ArrayBuffer> {
+		const response = await this.pdfImportFetch(
+			userId,
+			'GET',
+			`/pdf-import/jobs/${id}/result`,
+			signal,
+		);
+		return response.arrayBuffer();
+	}
+
+	/** Stops the reading of a PDF, and erases it. */
+	async stopPdfImport(userId: string, id: string): Promise<void> {
+		const session = this.getSession(userId);
+		if (!session) return;
+		await this.request(session.server, 'DELETE', `/pdf-import/jobs/${id}`, {
+			token: session.token,
+		});
+	}
+
+	private async pdfImportFetch(
+		userId: string,
+		method: string,
+		path: string,
+		signal?: AbortSignal,
+		body?: Blob,
+	): Promise<Response> {
+		const session = this.getSession(userId);
+		if (!session) throw new AccountServerError('signed_out', 401);
+		let response: Response;
+		try {
+			response = await fetch(`${session.server}${path}`, {
+				method,
+				headers: { Authorization: `Bearer ${session.token}` },
+				body,
+				signal,
+			});
+		} catch {
+			throw new AccountServerError('unreachable');
+		}
+		if (!response.ok) {
+			const result = await response.json().catch(() => ({}));
+			throw new AccountServerError(
+				result?.error ?? 'server_error',
+				response.status,
+			);
+		}
+		return response;
 	}
 
 	private async syncPreferences(

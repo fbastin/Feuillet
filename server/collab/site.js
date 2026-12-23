@@ -6,7 +6,7 @@
 // from its settings, rather than its operator editing the page's code.
 //
 //   GET /site -> {contact, mail, webLogDays, backupDays, signIn: {google,
-//                orcid}, grammar}
+//                orcid}, grammar, pdfImport}
 //
 // `mail` is null when the server sends no email, else {provider, privacy}:
 // the service's name and its privacy policy, as MAIL_PROVIDER and
@@ -83,6 +83,7 @@ const createSite = ({
 	google = null,
 	orcid = null,
 	grammar = false,
+	pdfImport = false,
 	backupStatusDir = null,
 }) => {
 	const fixed = {
@@ -99,6 +100,7 @@ const createSite = ({
 		})(),
 		signIn: { google: Boolean(google?.enabled), orcid: Boolean(orcid?.enabled) },
 		grammar: Boolean(grammar),
+		pdfImport: Boolean(pdfImport),
 	};
 
 	// The last backup says how many are kept, BACKUP_KEEP.

@@ -11,7 +11,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY server.js accounts.js admin.js alerts.js shares.js history.js github.js review.js copy.js fetch.js \
      annotations.js compile.js compileTickets.js mcp.js oauth.js projectFiles.js mail.js git.js grammar.js \
      google.js orcid.js oidcSignIn.js docs.js releases.js reviewNotices.js site.js totp.js \
-     prompts.js promptRunner.js ./
+     prompts.js promptRunner.js pdfImport.js ./
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

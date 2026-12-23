@@ -80,6 +80,8 @@
 //                       turns that off
 //   GRAMMAR_URL         LanguageTool, for grammar checking (grammar.js; e.g.
 //                       http://languagetool:8010); unset turns that off
+//   PDF_IMPORT_URL      MinerU's server, for importing PDFs (pdfImport.js;
+//                       e.g. http://pdfimport:8020); unset turns that off
 //   TEXLIVE_ORIGIN      the Origin to show it (default: the first of
 //                       ALLOWED_ORIGINS)
 //   COMPILE_TICKET_KEY  the key that signs the tickets to compile on the TeX
@@ -137,6 +139,7 @@ const { createOpenLinks } = require('./docs');
 const { createReleaseAssets } = require('./releases');
 const { createReviewNotices } = require('./reviewNotices');
 const { createGrammar } = require('./grammar');
+const { createPdfImport } = require('./pdfImport');
 const { createGitBridge } = require('./git');
 const { createGitHub } = require('./github');
 const { createGoogle } = require('./google');
@@ -352,11 +355,14 @@ const openLinks = createOpenLinks({
 
 // Grammar and style checking with LanguageTool, for signed-in accounts.
 const grammar = createGrammar({ accounts, url: process.env.GRAMMAR_URL, log });
+// PDFs read by MinerU, for « Import a PDF », for signed-in accounts.
+const pdfImport = createPdfImport({ accounts, url: process.env.PDF_IMPORT_URL, log });
 // What the privacy page says of this server (site.js).
 const site = createSite({
 	google,
 	orcid,
 	grammar: Boolean(process.env.GRAMMAR_URL),
+	pdfImport: Boolean(process.env.PDF_IMPORT_URL),
 	backupStatusDir: process.env.BACKUP_STATUS_DIR
 		? path.resolve(process.env.BACKUP_STATUS_DIR)
 		: null,
@@ -401,6 +407,7 @@ const admin = createAdmin({
 	admins: (process.env.ADMIN_ACCOUNTS || '').split(','),
 	compileStatus: compiler ? () => compiler.status() : null,
 	grammarStatus: () => grammar.status(),
+	pdfImportStatus: () => pdfImport.status(),
 	alertRecipients: () => alerts.recipients().length,
 	accounts,
 	shares,
@@ -651,7 +658,9 @@ const server = http.createServer((req, res) => {
 											? { handle: (request, response) => oauth.handleAccount(request, response) }
 											: promptRunner.handles(url)
 												? promptRunner
-												: null;
+												: pdfImport.handles(url)
+													? pdfImport
+													: null;
 	if (api) {
 		const origin = req.headers.origin;
 		if (origin && !isAllowedOrigin(origin)) {
@@ -856,6 +865,7 @@ server.listen(port, host, () => {
 		process.env.TEXLIVE_URL ? 'assistants compile;' : 'assistants do not compile;',
 		compileTickets.enabled ? 'compile tickets on;' : 'compile tickets off;',
 		process.env.GRAMMAR_URL ? 'grammar checking on;' : 'grammar checking off;',
+		process.env.PDF_IMPORT_URL ? 'PDF import on;' : 'PDF import off;',
 		accounts.signUpOptions().mode === 'invitation'
 			? `sign-up by invitation${accounts.signUpOptions().domains.length > 0 ? ` or address at ${accounts.signUpOptions().domains.join(', ')}` : ''};`
 			: 'sign-up open;',

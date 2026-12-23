@@ -27,3 +27,11 @@ services:
   #     GRAMMAR_URL: ""
   # languagetool:
   #   profiles: ["languagetool"]
+
+  # Without the import of PDFs, whose MinerU downloads about 3 GB when it is
+  # built and takes up to 6 GB of memory while it reads one:
+  # collab:
+  #   environment:
+  #     PDF_IMPORT_URL: ""
+  # pdfimport:
+  #   profiles: ["pdfimport"]

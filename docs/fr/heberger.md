@@ -26,7 +26,9 @@ mises à jour.
   décompressée : prévoyez au moins 30 Go libres sur le disque, plus vos
   projets. Le serveur TeX Live est borné à 4 Go de mémoire et 4
   processeurs, deux compilations à la fois; celui de TeX Live 2025, à 3 Go
-  et 3 processeurs; la vérification de la grammaire (LanguageTool), à 3 Go.
+  et 3 processeurs; la vérification de la grammaire (LanguageTool), à 3 Go;
+  l'importation de PDF (MinerU, environ 3 Go à télécharger), à 6 Go et 3
+  processeurs, qu'elle ne prend que le temps de lire un PDF.
   Une machine de 4 processeurs et 8 Go de mémoire suffit pour commencer;
   ces bornes sont dans
   [`deploy/docker-compose.yml`](../../deploy/docker-compose.yml), et se
@@ -76,7 +78,7 @@ mises à jour.
    Il garde l'adresse et ce choix dans `/etc/feuillet/site.env`, crée le
    dossier du site (`/var/www/feuillet.exemple.org`, à votre compte), y
    installe le site, prépare les sauvegardes de chaque nuit, construit et lance les
-   serveurs avec Docker (collaboration, TeX Live, LanguageTool), puis
+   serveurs avec Docker (collaboration, TeX Live, LanguageTool, MinerU), puis
    demande le certificat HTTPS : certbot vous demande alors une adresse
    courriel et d'accepter ses conditions. La première fois, il télécharge
    quelques gigaoctets; comptez de longues minutes.

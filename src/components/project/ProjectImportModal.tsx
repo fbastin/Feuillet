@@ -1,6 +1,6 @@
 // src/components/project/ProjectImportModal.tsx
 import type React from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { t } from '@/i18n';
 import { useAuth } from '../../hooks/useAuth';
@@ -9,12 +9,14 @@ import {
 	type ImportableProject,
 	projectImportService,
 } from '../../services/ProjectImportService';
+import { accountSyncService } from '../../services/AccountSyncService';
 import { authService } from '../../services/AuthService';
 import { folderProjectService } from '../../services/FolderProjectService';
 import {
 	MARKDOWN_IMPORT_ACCEPT,
 	markdownImportService,
 } from '../../services/MarkdownImportService';
+import type { MarkdownProject } from '../../services/MarkdownImportService';
 import { projectSeedService } from '../../services/ProjectSeedService';
 import {
 	WORD_IMPORT_ACCEPT,
@@ -36,6 +38,7 @@ import {
 import Modal from '../common/Modal';
 import { findGitHubPlugin } from '../history/GitHubSyncButton';
 import GitHubImportModal from './GitHubImportModal';
+import PdfImportModal from './PdfImportModal';
 import TemplateImportModal from './TemplateImportModal';
 import UrlImportModal from './UrlImportModal';
 import YjsLinkImportModal from './YjsLinkImportModal';
@@ -86,6 +89,20 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 	const [showUrlModal, setShowUrlModal] = useState(false);
 	const [showYjsLinkModal, setShowYjsLinkModal] = useState(false);
 	const [showGitHubModal, setShowGitHubModal] = useState(false);
+	const [showPdfModal, setShowPdfModal] = useState(false);
+	// A PDF is read by the account's server, when it has what it takes.
+	const [canImportPdf, setCanImportPdf] = useState(false);
+	const userId = user && !isGuestUser(user) ? user.id : null;
+	useEffect(() => {
+		if (!isOpen || !userId) return;
+		let current = true;
+		void accountSyncService.pdfImportEnabled(userId).then((enabled) => {
+			if (current) setCanImportPdf(enabled);
+		});
+		return () => {
+			current = false;
+		};
+	}, [isOpen, userId]);
 
 	// A folder of the computer (FolderProjectService): linked to the project
 	// in Chrome and Edge, copied into it in Firefox and Safari.
@@ -242,6 +259,20 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 		);
 	};
 
+	const createConverted = async (made: MarkdownProject) => {
+		const project = await authService.createProject({
+			name: made.name,
+			description: '',
+			type: 'latex',
+			tags: [],
+			isFavorite: false,
+		});
+		await projectSeedService.storeFiles(project.id, made.files);
+		onProjectsImported();
+		handleClose();
+		onOpenProject?.(project, made.mainFile);
+	};
+
 	// A Markdown file, or an archive with one, as Overleaf's « Import
 	// Markdown », or a Word document, as its import of Word documents: a
 	// new project with the LaTeX Pandoc makes of it.
@@ -259,17 +290,7 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 				kind === 'word'
 					? await wordImportService.projectFrom(file)
 					: await markdownImportService.projectFrom(file);
-			const project = await authService.createProject({
-				name: made.name,
-				description: '',
-				type: 'latex',
-				tags: [],
-				isFavorite: false,
-			});
-			await projectSeedService.storeFiles(project.id, made.files);
-			onProjectsImported();
-			handleClose();
-			onOpenProject?.(project, made.mainFile);
+			await createConverted(made);
 		} catch (error) {
 			setError(
 				error instanceof Error
@@ -574,6 +595,32 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 										/>
 									</label>
 								)}
+
+								{canImportPdf && userId && (
+									<label
+										className='ui-choice-card'
+										data-role='import-pdf'
+										onClick={() => setShowPdfModal(true)}
+										style={{
+											pointerEvents:
+												isScanning || isImporting || isConverting
+													? 'none'
+													: 'auto',
+											opacity:
+												isScanning || isImporting || isConverting ? 0.5 : 1,
+										}}
+									>
+										<FileTextIcon />
+										<div>
+											<strong>{t('From a PDF')}</strong>
+											<p>
+												{t(
+													'Its text, formulas, tables and figures read by MinerU and written in LaTeX, to proofread',
+												)}
+											</p>
+										</div>
+									</label>
+								)}
 							</div>
 
 							{isScanning && (
@@ -764,6 +811,18 @@ const ProjectImportModal: React.FC<ProjectImportModalProps> = ({
 				onClose={() => setShowYjsLinkModal(false)}
 				onYjsLinkOpen={handleYjsLinkSelect}
 			/>
+
+			{showPdfModal && userId ? (
+				<PdfImportModal
+					isOpen={showPdfModal}
+					userId={userId}
+					onClose={() => setShowPdfModal(false)}
+					onImported={async (made) => {
+						await createConverted(made);
+						setShowPdfModal(false);
+					}}
+				/>
+			) : null}
 
 			{showGitHubModal && gitHubPlugin?.gitRemote ? (
 				<GitHubImportModal

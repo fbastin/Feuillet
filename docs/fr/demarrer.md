@@ -107,7 +107,8 @@ compilée à part (`figures/schema.tex`) que vos documents affichent.
   Markdown), dans sa langue, avec son titre, ses sections, l'emphase, les
   listes, les liens, les tableaux, les mathématiques et les images. Pour les
   comptes;
-- d'un document Word (`.docx`) : voir ci-dessous.
+- d'un document Word (`.docx`) : voir ci-dessous;
+- d'un PDF : voir plus bas.
 
 ### Depuis un document Word
 
@@ -139,6 +140,39 @@ Ce que LaTeX ne peut pas reprendre (les graphiques et les SmartArt de Word,
 une image dans un autre format) est signalé dans un commentaire en tête de
 `main.tex`. La mise en page de Word (polices, marges, couleurs) n'est pas
 reprise : c'est celle de LaTeX. Pour les comptes.
+
+### Depuis un PDF
+
+**Depuis un PDF** fait un projet LaTeX d'un PDF dont vous n'avez plus la
+source. [MinerU](https://github.com/opendatalab/MinerU), un logiciel libre
+qui tourne sur le serveur de Feuillet, en lit les pages; le PDF ne va à aucun
+autre service, et le serveur l'efface une fois lu. Il reste dans le projet, à
+côté du document LaTeX, où une ligne de commentaire marque le début de chaque
+page. Le document LaTeX a :
+
+- le titre, les auteurs, le résumé, les sections et les listes;
+- les formules, en LaTeX, numérotées comme dans le PDF;
+- les tableaux, et les figures, en images dans le dossier `figures`, avec
+  leurs légendes;
+- les notes de bas de page, à leur appel;
+- la bibliographie, en `thebibliography`, et les renvois du texte
+  (« équation (2) », « figure 1 », « [3] ») en `\eqref`, `\ref` et `\cite`.
+
+C'est un point de départ, **à relire à côté du PDF** :
+
+- une formule peut être mal lue sans que rien ne le signale : le document
+  compile quand même. Vérifiez-les toutes; celles que MinerU n'a pas données
+  entières restent en texte, dans un cadre;
+- un PDF ne contient ni les commandes de l'auteur, ni ses environnements
+  (théorèmes, algorithmes), ni son fichier `.bib` : les théorèmes et les
+  algorithmes deviennent du texte;
+- la mise en page (colonnes, polices, marges) n'est pas reprise;
+- les pages numérisées sont moins sûres, l'écriture manuscrite encore moins.
+
+La lecture prend de 15 à 35 secondes par page, et les PDF passent un à la
+fois : laissez la fenêtre ouverte, la fermer arrête l'importation. 40 pages au
+plus à la fois, et 50 Mo : pour un livre, choisissez les pages. Pour les
+comptes, si le serveur l'offre.
 
 ### Ouvrir dans Feuillet
 

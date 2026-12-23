@@ -220,6 +220,7 @@ const createAdmin = ({
 	// The TeX Live servers' load and LanguageTool's state, or null.
 	compileStatus = null,
 	grammarStatus = null,
+	pdfImportStatus = null,
 	// How many administrators the alerts reach (alerts.js), or null.
 	alertRecipients = null,
 	log,
@@ -310,9 +311,10 @@ const createAdmin = ({
 
 	const overview = async (req) => {
 		const caller = await requireAdmin(req);
-		const [compile, grammar] = await Promise.all([
+		const [compile, grammar, pdfImport] = await Promise.all([
 			compileStatus ? compileStatus() : null,
 			grammarStatus ? grammarStatus() : null,
+			pdfImportStatus ? pdfImportStatus() : null,
 		]);
 		const [files, versions, documents, accountBytes, gitBytes, freeBytes] =
 			await Promise.all([
@@ -359,6 +361,7 @@ const createAdmin = ({
 			alerts: alertRecipients ? { recipients: alertRecipients() } : null,
 			compile,
 			grammar,
+			pdfImport,
 			// Never their ids.
 			orphans: orphans.map(({ project, ...orphan }) => orphan),
 			accounts: accounts.summaries().map((account) => {

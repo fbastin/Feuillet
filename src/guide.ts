@@ -22,6 +22,10 @@ export const GUIDE_TOPICS = {
 		fr: 'demarrer.html#importer',
 		en: 'getting-started.html#import',
 	},
+	importPdf: {
+		fr: 'demarrer.html#depuis-un-pdf',
+		en: 'getting-started.html#from-a-pdf',
+	},
 	openLink: {
 		fr: 'demarrer.html#ouvrir-dans-feuillet',
 		en: 'getting-started.html#open-in-feuillet',

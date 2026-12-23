@@ -452,6 +452,7 @@ const AdminModal: React.FC<AdminModalProps> = ({ isOpen, onClose }) => {
 							<AdminCompile
 								compile={overview.compile}
 								grammar={overview.grammar}
+								pdfImport={overview.pdfImport}
 							/>
 						</div>
 

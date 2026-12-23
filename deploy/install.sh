@@ -445,7 +445,7 @@ CRON
 	echo "Created /etc/cron.d/feuillet-refresh-images."
 fi
 
-echo "== Collaboration, TeX Live and LanguageTool servers (the first builds download about 3 GB for each year of TeX Live, and 250 MB)"
+echo "== Collaboration, TeX Live, LanguageTool and PDF import servers (the first builds download about 3 GB for each year of TeX Live, 3 GB for the PDF import, and 250 MB)"
 install -d -o root -g www-data -m 0750 "$TEXLIVE_SOCKET_DIR"
 # The TeX Live the main server is built on, kept here under its name: its
 # year then changes only when another is pulled (deploy/README.md, "Years of
@@ -509,6 +509,16 @@ for _ in $(seq 1 90); do
 	sleep 2
 done
 echo "LanguageTool: $(docker inspect --format '{{.State.Health.Status}}' feuillet-languagetool 2>/dev/null || echo missing)"
+
+# So does the server that reads PDFs, unless it is left out
+# (docker-compose.override.yml).
+if "${COMPOSE[@]}" config --services 2>/dev/null | grep -qx pdfimport; then
+	for _ in $(seq 1 60); do
+		if [ "$(docker inspect --format '{{.State.Health.Status}}' feuillet-pdfimport 2>/dev/null)" = healthy ]; then break; fi
+		sleep 2
+	done
+	echo "PDF import: $(docker inspect --format '{{.State.Health.Status}}' feuillet-pdfimport 2>/dev/null || echo missing)"
+fi
 
 if [ "$WEB" = apache ]; then
 	echo "== Apache: /texlive/ through the TeX Live server's socket"

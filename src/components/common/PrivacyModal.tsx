@@ -51,6 +51,7 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
 	const google = site?.signIn.google ?? true;
 	const orcid = site?.signIn.orcid ?? true;
 	const grammar = site?.grammar ?? true;
+	const pdfImport = site?.pdfImport ?? true;
 	const backupDays = site?.backupDays ?? 14;
 	const contact = site?.contact ?? null;
 
@@ -206,6 +207,14 @@ const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
 							<strong>{t('Grammar checking:')}</strong>&nbsp;
 							{t(
 								'when it is on (Settings), the paragraphs in view of the document you edit go to the server, which checks them with LanguageTool, on the same machine and without access to the Internet, and keeps nothing of them, not even in its logs.',
+							)}
+						</li>
+					)}
+					{pdfImport && (
+						<li data-role='privacy-pdf-import'>
+							<strong>{t('Import of PDFs:')}</strong>&nbsp;
+							{t(
+								'a PDF you import goes to the server, where MinerU reads it, on the same machine and without access to the Internet. It is erased once the import ends or its window is closed, within the hour at most; only its number of pages and the time it took are noted.',
 							)}
 						</li>
 					)}

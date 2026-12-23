@@ -630,7 +630,7 @@ What is yours stays out of the repository, in `/etc/feuillet`, so that
 - `docker-compose.override.yml`: changes to the servers of
   `docker-compose.yml`, which Docker Compose merges with it: without
   TeX Live 2025 on a modest machine, other memory or processor bounds,
-  without grammar checking... Copy
+  without grammar checking or the import of PDFs... Copy
   [`docker-compose.override.example.yml`](docker-compose.override.example.yml)
   there and keep what you need, then `sudo deploy/install.sh`.
 - `backup.env`: the backups (see Backups).
@@ -648,7 +648,7 @@ differs from one server to another as the collaboration server tells it
   as Debian and Ubuntu rotate Apache's and nginx's);
 - how long the backups keep what was erased, from `BACKUP_KEEP`
   (`backup.env`), as the last backup tells; Google and ORCID sign-in, and
-  grammar checking, only when they are on.
+  grammar checking and the import of PDFs, only when they are on.
 
 Beyond that, the page describes Feuillet as this repository makes it: if
 you change what your server does, change the page with it
@@ -753,6 +753,33 @@ take milliseconds. `sudo docker inspect --format
 '{{.State.Health.Status}}' feuillet-languagetool` says how it is. Leaving
 `GRAMMAR_URL` empty (`docker-compose.override.example.yml`) turns grammar
 checking off.
+
+## Import of PDFs (MinerU)
+
+« From a PDF » makes a LaTeX project of a PDF, which
+[MinerU](https://github.com/opendatalab/MinerU) 4.4.6 reads
+([`server/pdfimport`](../server/pdfimport); its packages and its models,
+about 3 GB in all, are fixed with their checksums, checked when the image is
+built). Its container (`feuillet-pdfimport`, 6 GB of memory and 3 CPUs at
+most, a few tens of MB when idle) is on a Docker network of its own with the
+collaboration server only, without access to the Internet. It reads one PDF
+at a time, 4 waiting at most, for signed-in accounts only (`PDF_IMPORT_URL`,
+`server/collab/pdfImport.js`): one each at a time, 30 a day, 50 MB and
+`MAX_PAGES` (40) pages at most. On 3 threads of an Intel Core i5-8500, a page
+takes 13 to 35 seconds. A PDF is in memory only, erased once imported, when
+its window is closed, or after an hour; the logs note its number of pages and
+the time taken.
+
+MinerU's [licence](https://github.com/opendatalab/MinerU/blob/master/LICENSE.md)
+(Apache 2.0 with terms) asks online services to say that they use it, as the
+import window and the guide do, and those above 100 million users or 20
+million dollars a month to buy another. To do without it, leave
+`PDF_IMPORT_URL` empty (`docker-compose.override.example.yml`). To move to
+another version, change `requirements.in`, make `requirements.txt` again
+(`uv pip compile --generate-hashes --python-version 3.12 --python-platform
+x86_64-manylinux_2_28 --no-emit-index-url --no-header -o requirements.txt
+requirements.in`), and compare `models.txt` with its
+`mineru/model/registry.py`.
 
 ## TeX Live server limits
 

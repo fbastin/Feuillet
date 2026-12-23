@@ -39,7 +39,7 @@ It shows:
 - **Compiling**: each TeX Live server's compiles running and waiting, and
   since it started those with errors, stopped at the time limit or refused
   for lack of room, how long they took and waited; and whether LanguageTool
-  answers;
+  and the import of PDFs (MinerU) answer;
 - **Creating accounts**, when sign-up is kept to invitations: the links to
   create an account (see below);
 - **Accounts**: every account, when it was made and last used, its

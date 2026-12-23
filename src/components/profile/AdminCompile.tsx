@@ -66,9 +66,14 @@ const ServerLines: React.FC<{ server: AdminCompileStatus }> = ({ server }) => (
 interface AdminCompileProps {
 	compile: AdminOverview['compile'];
 	grammar: AdminOverview['grammar'];
+	pdfImport?: AdminOverview['pdfImport'];
 }
 
-const AdminCompile: React.FC<AdminCompileProps> = ({ compile, grammar }) => {
+const AdminCompile: React.FC<AdminCompileProps> = ({
+	compile,
+	grammar,
+	pdfImport,
+}) => {
 	// An older collaboration server tells neither.
 	if (compile === undefined && grammar === undefined) return null;
 	const servers = compile?.ok ? [compile, ...(compile.others ?? [])] : [];
@@ -159,6 +164,24 @@ const AdminCompile: React.FC<AdminCompileProps> = ({ compile, grammar }) => {
 							: t(
 									'Grammar checking (LanguageTool) does not answer: sudo docker logs feuillet-languagetool.',
 								)}
+				</p>
+			)}
+			{pdfImport && (
+				<p data-role='admin-pdf-import'>
+					{!pdfImport.enabled
+						? t('The import of PDFs is off (PDF_IMPORT_URL).')
+						: !pdfImport.ok
+							? t(
+									'The import of PDFs (MinerU) does not answer: sudo docker logs feuillet-pdfimport.',
+								)
+							: pdfImport.busy
+								? t(
+										'The import of PDFs (MinerU) is reading one; {waiting} waiting.',
+										{
+											waiting: pdfImport.waiting ?? 0,
+										},
+									)
+								: t('The import of PDFs (MinerU) answers.')}
 				</p>
 			)}
 		</section>

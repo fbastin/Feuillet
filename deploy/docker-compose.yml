@@ -79,6 +79,8 @@ services:
       BACKUP_STATUS_DIR: "/backup-status"
       # Grammar and style checking (server/collab/grammar.js).
       GRAMMAR_URL: "http://languagetool:8010"
+      # Reading PDFs, for « Import a PDF » (server/collab/pdfImport.js).
+      PDF_IMPORT_URL: "http://pdfimport:8020"
     # GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, for "Sign in with GitHub",
     # GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, for "Sign in with Google",
     # ORCID_CLIENT_ID and ORCID_CLIENT_SECRET, for "Sign in with ORCID", the
@@ -101,10 +103,12 @@ services:
     # The group of the TeX Live socket's directory (www-data).
     group_add:
       - "33"
-    # Apache reaches it on the default network; LanguageTool on its own.
+    # Apache reaches it on the default network; LanguageTool and MinerU each
+    # on its own.
     networks:
       - default
       - grammar
+      - pdfimport
 
   # Compiles documents written by anyone who can open Feuillet: each
   # connection under its own uid, bounded in memory, processes and disk, and
@@ -167,9 +171,45 @@ services:
     cpus: 2
     pids_limit: 128
 
+  # Reads PDFs for « Import a PDF » (server/collab/pdfImport.js): MinerU, on
+  # a network of its own with the collaboration server only, without access
+  # to the Internet. One PDF at a time; it keeps each until its import ends,
+  # an hour at most, and logs only its number of pages and how long it took.
+  # Idle, it takes a few tens of MB of memory.
+  pdfimport:
+    build: ../server/pdfimport
+    container_name: feuillet-pdfimport
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      MAX_PAGES: "40"
+      MAX_WAITING: "4"
+      # As many threads as cpus below.
+      MINERU_INTRA_OP_NUM_THREADS: "3"
+      OMP_NUM_THREADS: "3"
+    networks:
+      - pdfimport
+    read_only: true
+    tmpfs:
+      - /work:size=1g,mode=0700,uid=65534,gid=65534
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Up to 4.4 GB measured on an article of 15 pages, and its files above.
+    mem_limit: 6g
+    cpus: 3
+    # After everyone else's: the editor and the compiles come first.
+    cpu_shares: 256
+    pids_limit: 256
+
 networks:
   # Without a way out: LanguageTool and the collaboration server only.
   grammar:
+    internal: true
+  # As well: MinerU and the collaboration server only.
+  pdfimport:
     internal: true
 
 volumes:
