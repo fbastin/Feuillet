@@ -1,5 +1,9 @@
 // src/services/NotificationService.ts
-import type { NotificationType, ToastEventType } from '../types/notifications';
+import type {
+	NotificationType,
+	ToastAction,
+	ToastEventType,
+} from '../types/notifications';
 
 export type { NotificationType } from '../types/notifications';
 
@@ -38,6 +42,8 @@ export interface NotificationOptions<F extends string = string> {
 	operationId?: string;
 	duration?: number;
 	data?: Record<string, unknown>;
+	/** Buttons, which dismiss it too. */
+	actions?: ToastAction[];
 	format?: F;
 }
 
@@ -52,7 +58,7 @@ class NotificationService {
 		message: string,
 		options: NotificationOptions = {},
 	): void {
-		const { operationId, duration, data } = options;
+		const { operationId, duration, data, actions } = options;
 
 		// Clear any existing timeout for this operation
 		if (operationId) {
@@ -63,7 +69,7 @@ class NotificationService {
 			this.activeOperations.set(operationId, { type, message });
 		}
 
-		this.emit(type, message, operationId, duration, data);
+		this.emit(type, message, operationId, duration, data, actions);
 	}
 
 	showLoading(message: string, operationId?: string): void {
@@ -113,10 +119,11 @@ class NotificationService {
 		operationId?: string,
 		duration?: number,
 		data?: Record<string, unknown>,
+		actions?: ToastAction[],
 	): void {
 		document.dispatchEvent(
 			new CustomEvent('toast-notification', {
-				detail: { type, message, operationId, duration, data },
+				detail: { type, message, operationId, duration, data, actions },
 			}),
 		);
 	}

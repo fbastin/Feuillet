@@ -64,7 +64,8 @@ avec ses sous-dossiers, comme TeXstudio ouvre un dossier. Le projet prend le
 nom du dossier. On peut aussi déposer le dossier sur la liste des projets.
 Ce qu'une compilation a écrit à côté d'un fichier `.tex` (`main.aux`,
 `main.log`, `main.pdf`...) reste sur l'ordinateur : Feuillet compile de
-nouveau. Le `.bbl` et l'index suivent les sources.
+nouveau. Le `.bbl` et l'index suivent les sources, comme le PDF d'une figure
+compilée à part (`figures/schema.tex`) que vos documents affichent.
 
 - Dans Chrome et Edge, le projet reste lié au dossier, dans les deux sens :
   ce que vous modifiez dans Feuillet s'enregistre dans le dossier, et ce que
@@ -82,7 +83,10 @@ nouveau. Le `.bbl` et l'index suivent les sources.
   place, ou plusieurs dans une archive `.zip`, avec leurs chemins, à
   décompresser dans le dossier en remplaçant ses fichiers (`unzip -o`). Il
   dit aussi quels fichiers ne sont plus dans le projet. Ce navigateur s'en
-  souvient pour ce dossier. Un fichier seul se télécharge aussi par le menu
+  souvient pour ce dossier. Si un téléchargement n'est pas arrivé jusqu'au
+  dossier, cliquez de nouveau : quand rien n'a changé depuis, **Tout
+  télécharger de nouveau** redonne toutes les modifications depuis
+  l'importation. Un fichier seul se télécharge aussi par le menu
   ⋮ de l'arborescence (**Télécharger**); `git pull` dans le clone du projet
   (voir [Git](git.md)) ou l'archive `.zip` du projet donnent tout le projet.
   Dans Firefox, « Toujours demander où enregistrer les fichiers »

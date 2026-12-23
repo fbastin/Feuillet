@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 
 import { t } from '@/i18n';
 import {
+	type FolderChangesSince,
 	type FolderCopy,
 	folderCopyService,
 } from '../../services/FolderCopyService';
@@ -38,10 +39,29 @@ const FolderCopyIndicator: React.FC<{ projectId: string }> = ({
 	}
 	const { folder } = copy;
 
-	const download = async () => {
+	const download = async (since: FolderChangesSince = 'last-download') => {
 		setBusy(true);
 		try {
-			const done = await folderCopyService.downloadChanges(projectId);
+			const done = await folderCopyService.downloadChanges(projectId, since);
+			if (!done && since === 'last-download' && copy.imported) {
+				// The last download may have failed, or been cancelled.
+				notificationService.showInfo(
+					t(
+						'No file changed since the last download. If it did not reach the folder {folder}, download all the changes since the import again.',
+						{ folder },
+					),
+					{
+						duration: 15000,
+						actions: [
+							{
+								label: t('Download them all again'),
+								onClick: () => void download('import'),
+							},
+						],
+					},
+				);
+				return;
+			}
 			if (!done) {
 				notificationService.showInfo(
 					t('No file changed since the import or the last download.'),
@@ -93,7 +113,7 @@ const FolderCopyIndicator: React.FC<{ projectId: string }> = ({
 				'Download the files changed since the folder {folder} last got them, to save them over its own',
 				{ folder },
 			)}
-			onClick={download}
+			onClick={() => void download()}
 			disabled={busy}
 		>
 			<DownloadIcon />

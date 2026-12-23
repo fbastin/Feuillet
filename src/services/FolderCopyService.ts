@@ -5,8 +5,9 @@
 // changes » gives only the files changed since, to save over the folder's:
 // one file as itself, several in a .zip with their paths. It also says which
 // files the project no longer has. Each download moves the mark, so that a
-// file comes again only once changed again. Per browser: the folder is on
-// that computer.
+// file comes again only once changed again; but the page is not told of a
+// download that failed or was cancelled, so all the changes since the import
+// can be had again. Per browser: the folder is on that computer.
 import type { FileNode } from '../types/files';
 import {
 	createArchiveBlob,
@@ -32,7 +33,12 @@ export interface FolderCopy {
 	files: Fingerprints;
 	/** When: the import, or the last download. */
 	at: number;
+	/** Once there was a download, each file as the import found it. */
+	imported?: Fingerprints;
 }
+
+/** Since when the changes are wanted. */
+export type FolderChangesSince = 'last-download' | 'import';
 
 export interface FolderDownload {
 	/** The files downloaded, by path: main.tex, sections/intro.tex. */
@@ -79,6 +85,9 @@ class FolderCopyService {
 				folder: stored.folder,
 				files: stored.files,
 				at: Number(stored.at) || 0,
+				...(isFingerprints(stored.imported)
+					? { imported: stored.imported }
+					: {}),
 			};
 		} catch {
 			return null;
@@ -109,17 +118,24 @@ class FolderCopyService {
 	}
 
 	/**
-	 * Downloads the project's files changed since the folder last got
-	 * them; null when none changed and none was removed.
+	 * Downloads the project's files changed since the folder last got them,
+	 * or since the import; null when none changed and none was removed.
 	 */
-	async downloadChanges(projectId: string): Promise<FolderDownload | null> {
+	async downloadChanges(
+		projectId: string,
+		since: FolderChangesSince = 'last-download',
+	): Promise<FolderDownload | null> {
 		const copy = this.get(projectId);
 		if (!copy) return null;
+		const imported = copy.imported ?? copy.files;
 
 		await saveOpenDocuments();
 		const files = await this.folderFiles(projectId);
 		const now = await this.fingerprints(files);
-		const { changed, added, removed } = folderChanges(copy.files, now);
+		const { changed, added, removed } = folderChanges(
+			since === 'import' ? imported : copy.files,
+			now,
+		);
 		const wanted = new Set([...changed, ...added]);
 		const given = files.filter((file) => wanted.has(file.path));
 		if (given.length === 0 && removed.length === 0) return null;
@@ -146,7 +162,7 @@ class FolderCopyService {
 			);
 		}
 
-		this.put(projectId, { ...copy, files: now, at: Date.now() });
+		this.put(projectId, { ...copy, files: now, at: Date.now(), imported });
 		return {
 			downloaded: given.map((file) => file.path),
 			removed,

@@ -4889,5 +4889,7 @@
   "Sharing emails:": "Courriels de partage :",
   "when the owner of a project gives your account access to it by its name, the server mails your confirmed address the name of the project, of its owner and the link; unticking « Sharing emails » in the profile stops them. The owner is not told whether it was sent.": "quand le propriétaire d'un projet donne accès à votre compte par son nom, le serveur écrit à votre adresse confirmée le nom du projet, celui du propriétaire et le lien; décocher « Courriels de partage » dans le profil les arrête. Le propriétaire ne sait pas si le courriel est parti.",
   "BusyTeX and Typst packages and compilation cache. They are downloaded or rebuilt again when needed; downloaded packages require an internet connection.": "Paquets BusyTeX et Typst et cache de compilation. Ils sont téléchargés ou reconstruits au besoin; les paquets téléchargés nécessitent une connexion Internet.",
-  "The project files could not be imported.": "Les fichiers du projet n'ont pas pu être importés."
+  "The project files could not be imported.": "Les fichiers du projet n'ont pas pu être importés.",
+  "No file changed since the last download. If it did not reach the folder {folder}, download all the changes since the import again.": "Aucun fichier n'a changé depuis le dernier téléchargement. S'il n'est pas arrivé dans le dossier {{folder}}, téléchargez de nouveau toutes les modifications depuis l'importation.",
+  "Download them all again": "Tout télécharger de nouveau"
 }

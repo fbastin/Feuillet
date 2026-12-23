@@ -65,6 +65,49 @@ describe('folderProjectFiles', () => {
 		]);
 	});
 
+	it('keeps the figures compiled apart that the documents show', async () => {
+		const made = await folderProjectFiles({
+			files: Object.entries({
+				'these/main.tex': `\\documentclass{book}
+\\newcommand{\\fig}[1]{\\includegraphics{figures/#1}}
+\\begin{document}
+\\input{chapitres/un}
+\\includegraphics[width=.8\\linewidth, trim={0 0 1cm 0}, clip]{figures/schema}
+\\fig{réseau}
+\\begin{overpic}[width=3cm]{carte}\\end{overpic}
+\\bibliography{main}
+\\end{document}`,
+				'these/main.pdf': '',
+				'these/chapitres/un.tex': 'Voir \\includepdf[pages=-]{annexes/plan.pdf}.',
+				'these/chapitres/un.pdf': '',
+				'these/figures/schema.tex': '\\documentclass{article}',
+				'these/figures/schema.pdf': '',
+				// As macOS gives names: the accent apart.
+				'these/figures/re\u0301seau.tex': '\\documentclass{article}',
+				'these/figures/re\u0301seau.pdf': '',
+				'these/figures/carte.tex': '\\documentclass{article}',
+				'these/figures/carte.pdf': '',
+				'these/figures/etape-1.tex': '\\documentclass[tikz, border=2pt]{standalone}',
+				'these/figures/etape-1.pdf': '',
+				'these/figures/etape-1.log': '',
+				'these/annexes/plan.tex': '\\documentclass{article}',
+				'these/annexes/plan.pdf': '',
+				'these/annexes/lettre.tex': '\\documentclass{letter}',
+				'these/annexes/lettre.pdf': '',
+			}).map(([path, text]) => ({
+				path,
+				file: file(path.split('/').pop() ?? path, text),
+			})),
+			directories: ['these', 'these/chapitres', 'these/figures', 'these/annexes'],
+		});
+		expect(made?.leftOut).toEqual([
+			'main.pdf',
+			'chapitres/un.pdf',
+			'figures/etape-1.log',
+			'annexes/lettre.pdf',
+		]);
+	});
+
 	it('reads each file', async () => {
 		const made = await folderProjectFiles({
 			files: [{ path: 'd/main.tex', file: file('main.tex', '\\documentclass{article}') }],

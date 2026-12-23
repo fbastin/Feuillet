@@ -59,7 +59,8 @@ folder of your computer in one step, with its subfolders, as TeXstudio opens
 a folder. The project takes the folder's name. You can also drop the folder
 on the project list. What a compile wrote beside a `.tex` file (`main.aux`,
 `main.log`, `main.pdf`...) stays on the computer: Feuillet compiles again.
-The `.bbl` and the index come with the sources.
+The `.bbl` and the index come with the sources, as does the PDF of a figure
+compiled apart (`figures/schema.tex`) that your documents show.
 
 - In Chrome and Edge, the project stays linked to the folder, both ways:
   what you change in Feuillet is saved in the folder, and what you change in
@@ -75,8 +76,10 @@ The `.bbl` and the index come with the sources.
   the import or the last download: a single file as itself, to save in its
   place, or several in a `.zip` archive, with their paths, to unpack in the
   folder over its files (`unzip -o`). It also says which files the project
-  no longer has. This browser remembers it for that folder. A single file
-  also downloads from the file tree's ⋮ menu (**Download**); `git pull` in
+  no longer has. This browser remembers it for that folder. If a download
+  did not reach the folder, click again: when nothing changed since,
+  **Download them all again** gives all the changes since the import once
+  more. A single file also downloads from the file tree's ⋮ menu (**Download**); `git pull` in
   the project's clone (see [Git](git.md)) or the project's `.zip` archive
   give the whole project. In Firefox, "Always ask you where to save files"
   (Settings, General) lets you choose the folder at each download.
