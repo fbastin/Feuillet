@@ -18,17 +18,15 @@ import {
 	accountSyncService,
 } from '../../services/AccountSyncService';
 import { collabService } from '../../services/CollabService';
-import {
-	FileImportError,
-	fileImportService,
-} from '../../services/FileImportService';
-import { fileStoreService } from '../../services/FileStoreService';
+import { FileImportError } from '../../services/FileImportService';
 import { notificationService } from '../../services/NotificationService';
 import { projectLinkService } from '../../services/ProjectLinkService';
+import { projectSeedService } from '../../services/ProjectSeedService';
 import {
 	shareTargetService,
 	type PendingShare,
 } from '../../services/ShareTargetService';
+import type { FileNode } from '../../types/files';
 import type { YjsDocUrl } from '../../types/yjs';
 import {
 	confirmEmailOf,
@@ -39,10 +37,6 @@ import {
 	replaceHash,
 	resetPasswordOf,
 } from '../../utils/urlUtils';
-import {
-	batchExtractArchive,
-	normalizeProjectArchiveEntries,
-} from '../../utils/archiveUtils';
 import AuthApp from './AuthApp';
 import EditorApp from './EditorApp';
 import LoadingScreen from './LoadingScreen';
@@ -100,48 +94,6 @@ const parseUrlProjectParams = (hashUrl: string): UrlProjectParams | null => {
 	} catch (error) {
 		moduleLog.error('Error parsing URL project params:', error);
 		return null;
-	}
-};
-
-const downloadAndExtractZip = async (
-	zipUrl: string,
-	projectId: string,
-): Promise<void> => {
-	try {
-		// The site's own templates directly; an archive elsewhere through the
-		// collaboration server, which may download from any site, as « Add
-		// files from a URL » (most sites do not let pages download, CORS).
-		const address = new URL(zipUrl, window.location.href);
-		let zipBlob: Blob;
-		if (address.origin === window.location.origin) {
-			const response = await fetch(address);
-			if (!response.ok) {
-				throw new Error(`Failed to download zip: ${response.statusText}`);
-			}
-			zipBlob = await response.blob();
-		} else {
-			zipBlob = new Blob([await fileImportService.fetchUrl(address.href)]);
-		}
-		const zipFile = new File([zipBlob], 'template.zip', {
-			type: 'application/zip',
-		});
-
-		await fileStoreService.initialize(`yjs:${projectId}`);
-
-		const { files, directories } = await batchExtractArchive(zipFile, '/');
-		const allFiles = normalizeProjectArchiveEntries([...directories, ...files]);
-
-		await fileStoreService.batchStoreFiles(allFiles, {
-			showConflictDialog: false,
-			preserveTimestamp: false,
-		});
-	} catch (error) {
-		moduleLog.error('Error downloading and extracting zip:', error);
-		notificationService.showError(
-			error instanceof FileImportError
-				? error.message
-				: t('The project files could not be imported.'),
-		);
 	}
 };
 
@@ -221,8 +173,31 @@ const AppRouter: React.FC = () => {
 			if (!isAuthenticated || !params.newProjectName) return null;
 
 			setIsCreatingProject(true);
+			const fail = (error: unknown, message: string) => {
+				moduleLog.error('Error creating project from URL:', error);
+				notificationService.showError(message);
+				return null;
+			};
 
 			try {
+				// The files before the project: when they do not come, no empty
+				// project stays in the list.
+				let files: FileNode[] = [];
+				if (params.newProjectFiles) {
+					try {
+						files = await projectSeedService.filesFromAddress(
+							params.newProjectFiles,
+						);
+					} catch (error) {
+						return fail(
+							error,
+							error instanceof FileImportError
+								? error.message
+								: t('The project files could not be imported.'),
+						);
+					}
+				}
+
 				const newProject = await createProject({
 					name: params.newProjectName,
 					description: params.newProjectDescription || '',
@@ -236,14 +211,11 @@ const AppRouter: React.FC = () => {
 					? newProject.docUrl.slice(4)
 					: newProject.docUrl;
 
-				if (params.newProjectFiles) {
-					await downloadAndExtractZip(params.newProjectFiles, projectId);
-				}
+				await projectSeedService.storeFiles(projectId, files);
 
 				return newProject.docUrl;
 			} catch (error) {
-				moduleLog.error('Error creating project from URL:', error);
-				return null;
+				return fail(error, t('Failed to create project'));
 			} finally {
 				setIsCreatingProject(false);
 			}

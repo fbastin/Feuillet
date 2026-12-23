@@ -253,6 +253,14 @@ class FileImportService {
 			}
 		}
 
+		const refused = (code: string, status?: number) =>
+			new FileImportError(
+				accountSyncService.isLinked()
+					? urlFetchErrorMessage(code, status)
+					: t(
+							'This site does not let web pages download its files. Sign in to a server account to fetch files from any site.',
+						),
+			);
 		let direct: Response;
 		try {
 			direct = await fetch(url, {
@@ -260,14 +268,10 @@ class FileImportService {
 				signal: AbortSignal.timeout(DIRECT_TIMEOUT_MS),
 			});
 		} catch {
-			throw new FileImportError(
-				accountSyncService.isLinked()
-					? urlFetchErrorMessage('fetch_failed')
-					: t(
-							'This site does not let web pages download its files. Sign in to a server account to fetch files from any site.',
-						),
-			);
+			throw refused('fetch_failed');
 		}
+		// GitLab's answer to web pages, for what it sends to servers.
+		if (direct.status === 406) throw refused('upstream_status', 406);
 		if (!direct.ok) {
 			throw new FileImportError(
 				urlFetchErrorMessage('upstream_status', direct.status),

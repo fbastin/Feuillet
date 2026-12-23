@@ -5,6 +5,7 @@ import {
 	batchExtractArchive,
 	normalizeProjectArchiveEntries,
 } from '../utils/archiveUtils';
+import { fileImportService } from './FileImportService';
 import { fileStoreService } from './FileStoreService';
 
 const ARCHIVE_EXTENSION = /\.(zip|tar\.gz|tgz|tar|7z|rar)$/i;
@@ -30,6 +31,29 @@ class ProjectSeedService {
 	async filesFromArchive(archive: File): Promise<FileNode[]> {
 		const { files, directories } = await batchExtractArchive(archive, '/');
 		return normalizeProjectArchiveEntries([...directories, ...files]);
+	}
+
+	/**
+	 * The files of an archive at an address: the site's own templates
+	 * directly; elsewhere through the collaboration server, which may
+	 * download from any site, as « Add files from a URL » (most sites do not
+	 * let pages download, CORS).
+	 */
+	async filesFromAddress(address: string): Promise<FileNode[]> {
+		const url = new URL(address, window.location.href);
+		let content: Blob;
+		if (url.origin === window.location.origin) {
+			const response = await fetch(url);
+			if (!response.ok) {
+				throw new Error(`${url.pathname}: ${response.status}`);
+			}
+			content = await response.blob();
+		} else {
+			content = new Blob([await fileImportService.fetchUrl(url.href)]);
+		}
+		return this.filesFromArchive(
+			new File([content], 'project.zip', { type: 'application/zip' }),
+		);
 	}
 
 	projectNameFromArchive(fileName: string): string {

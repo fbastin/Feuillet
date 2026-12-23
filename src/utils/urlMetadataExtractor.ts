@@ -99,7 +99,8 @@ async function fetchGitLabMetadata(
 			: {};
 
 		const detectedType = detectTypeFromLanguages(languages);
-		// Through the API, which lets pages download it (CORS).
+		// GitLab refuses it to pages (406): the collaboration server downloads
+		// it, for those signed in.
 		const zipUrl = `https://${hostname}/api/v4/projects/${projectPath}/repository/archive.zip?sha=${encodeURIComponent(data.default_branch)}`;
 
 		return {

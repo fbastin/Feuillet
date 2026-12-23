@@ -306,6 +306,13 @@ describe('files from a URL', () => {
 			fileImportService.fetchUrl('https://a.org/x.bib'),
 		).rejects.toThrow('The site answered with error 404.');
 
+		// GitLab, for its archives.
+		global.fetch = jest.fn(async () => response(406, '')) as never;
+		server.mockResolvedValue(null);
+		await expect(
+			fileImportService.fetchUrl('https://gitlab.com/x.zip'),
+		).rejects.toThrow(/Sign in to a server account/);
+
 		global.fetch = jest.fn(async () => response(404, 'missing')) as never;
 		server.mockResolvedValue(null);
 		await expect(
