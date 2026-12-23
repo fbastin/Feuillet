@@ -418,7 +418,9 @@ fixes come only with a rebuild. On the 10th of each month,
 `/usr/local/sbin/feuillet-refresh-images`), which:
 
 - rebuilds every server's image on fresh base images (`docker compose build
-  --pull`), which also brings TeX Live's package updates;
+  --pull`), which also brings TeX Live's package updates; from the version
+  of Feuillet that `install.sh` last installed (its copy, in
+  `/usr/local/lib/feuillet`), not from what the repository holds that day;
 - restarts the servers whose image changed, a few seconds each: open
   connections reconnect, a compile running then is lost;
 - waits up to five minutes for all of them to be healthy, or else puts the
@@ -568,19 +570,21 @@ connect again with new tickets.
 
 ## Updating
 
-- Servers and web server routes: `sudo deploy/install.sh` again. With
+- Servers and web server routes: `sudo deploy/install.sh` again. It copies
+  what the servers are built from to `/usr/local/lib/feuillet`, which
+  `feuillet-compose` and the monthly refresh of the images then use. With
   Apache, it adds any missing proxy route to the HTTPS virtual host created
   by certbot (keeping a copy of the previous file next to it); with nginx,
   it writes the routes and maps again. It rebuilds the containers and
   leaves the certificate alone.
 - Application: `deploy/publish.sh`, built here or downloaded (see
   Application archives).
-- TeX Live packages: `sudo feuillet-compose build --pull texlive` then
-  `sudo feuillet-compose up -d texlive`.
+- TeX Live packages: by themselves each month, or now with
+  `sudo feuillet-refresh-images` (see Keeping the images up to date).
 
 `feuillet-compose`, which `install.sh` writes in `/usr/local/sbin`, is
-`docker compose` with the files `install.sh` uses: `deploy/docker-compose.yml`,
-the address in `/etc/feuillet/site.env`, and your
+`docker compose` with the files `install.sh` uses: its copy of
+`deploy/docker-compose.yml`, the address in `/etc/feuillet/site.env`, and your
 `/etc/feuillet/docker-compose.override.yml` if any. `sudo feuillet-compose
 ps`, `logs collab` or `restart collab` work the same way.
 
@@ -663,9 +667,12 @@ which the compile menu offers. Each year is an image of about 3 GB
 (`texlive/texlive:TL2025-historic`, made by the Island of TeX; their
 historic images go back to 2013) and an idle server of a few dozen MB.
 
-Each spring, when `latest` moves to a new year, `install.sh` says so. The
-projects that chose the year before then compile with the new one (their
-menu says so), unless a server offers it. To keep it, as for 2026:
+Each spring, `latest` moves to a new year. The main server stays on its
+own until you move it: `install.sh` builds it on the `texlive/texlive:latest`
+this machine has, which the monthly refresh leaves on the year in use,
+telling the administrators that another is out. Once it moves, the projects
+that chose the year before compile with the new one (their menu says so),
+unless a server offers it. To keep it, as for 2026, and move:
 
 1. In `/etc/feuillet/docker-compose.override.yml` (see Your own settings),
    add a service `texlive-2026` as `texlive-2025` is in
@@ -674,7 +681,8 @@ menu says so), unless a server offers it. To keep it, as for 2026:
    `SOCKET_PATH: "/socket/texlive-2026.sock"`.
 2. Give the latest's `OTHER_YEARS` there:
    `"2025=/socket/texlive-2025.sock,2026=/socket/texlive-2026.sock"`.
-3. Run `sudo deploy/install.sh`.
+3. Take the new year, `sudo docker pull texlive/texlive:latest`, then run
+   `sudo deploy/install.sh`.
 
 Keep 2026 in any case while the compiler that runs in the browser (BusyTeX)
 is TeX Live 2026: it downloads the packages it lacks from the server of its
@@ -826,7 +834,7 @@ sudo rm -f /etc/cron.d/feuillet-backup /usr/local/sbin/feuillet-backup \
   /usr/local/sbin/feuillet-restore /usr/local/sbin/feuillet-compose \
   /etc/cron.d/feuillet-restore-check /usr/local/sbin/feuillet-restore-check \
   /etc/cron.d/feuillet-refresh-images /usr/local/sbin/feuillet-refresh-images
-sudo rm -rf /etc/feuillet /var/lib/feuillet /var/www/feuillet.example.org
+sudo rm -rf /usr/local/lib/feuillet /etc/feuillet /var/lib/feuillet /var/www/feuillet.example.org
 ```
 
 With Apache, its sites (and the copies `install.sh` kept of them,

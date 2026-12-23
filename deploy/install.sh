@@ -168,7 +168,9 @@ TEXLIVE_SOCKET=$TEXLIVE_SOCKET_DIR/texlive.sock
 # Changes of one's own to the servers, out of the repository so that git
 # pull never meets them (deploy/docker-compose.override.example.yml).
 OVERRIDE=/etc/feuillet/docker-compose.override.yml
-COMPOSE=(docker compose --env-file "$SITE_ENV" -f "$HERE/docker-compose.yml")
+# Root's own copy of what the servers are built from (install_sources).
+SOURCES=/usr/local/lib/feuillet
+COMPOSE=(docker compose --env-file "$SITE_ENV" -f "$SOURCES/deploy/docker-compose.yml")
 if [ -e "$OVERRIDE" ]; then COMPOSE+=(-f "$OVERRIDE"); fi
 
 # certbot copies the virtual host once; later proxy routes are added to its
@@ -397,18 +399,37 @@ if docker inspect feuillet-collab >/dev/null 2>&1; then
 		echo "The backup failed; the update goes on."
 fi
 
+# What the servers are built from, as it is now: feuillet-compose and the
+# images rebuilt each month take this copy, the version installed, not what
+# the repository holds that day nor files another account may change.
+install_sources() {
+	local new=$SOURCES.new
+	rm -rf "$new"
+	install -d -m 755 "$new"
+	# Without what a server run from the repository leaves there.
+	tar -C "$HERE/.." -cf - --exclude=node_modules \
+		--exclude=server/collab/{data,files,accounts,shares,history} \
+		deploy/docker-compose.yml server |
+		tar -C "$new" -xf - --no-same-owner
+	chmod -R u=rwX,go=rX "$new"
+	rm -rf "$SOURCES"
+	mv "$new" "$SOURCES"
+}
+echo "== Servers' sources ($SOURCES)"
+install_sources
+
 # The same command for whoever administers the servers, with the same files:
 #   sudo feuillet-compose logs collab
 cat >/usr/local/sbin/feuillet-compose <<COMPOSE_COMMAND
 #!/bin/sh
 # Feuillet's servers, as deploy/install.sh runs them (written by it): docker
-# compose with $HERE/docker-compose.yml, the address in $SITE_ENV,
+# compose with $SOURCES/deploy/docker-compose.yml, the address in $SITE_ENV,
 # and $OVERRIDE if there is one.
-#   sudo feuillet-compose ps | logs collab | restart collab | build --pull texlive
+#   sudo feuillet-compose ps | logs collab | restart collab | up -d collab
 if [ -e "$OVERRIDE" ]; then
-	exec docker compose --env-file "$SITE_ENV" -f "$HERE/docker-compose.yml" -f "$OVERRIDE" "\$@"
+	exec docker compose --env-file "$SITE_ENV" -f "$SOURCES/deploy/docker-compose.yml" -f "$OVERRIDE" "\$@"
 fi
-exec docker compose --env-file "$SITE_ENV" -f "$HERE/docker-compose.yml" "\$@"
+exec docker compose --env-file "$SITE_ENV" -f "$SOURCES/deploy/docker-compose.yml" "\$@"
 COMPOSE_COMMAND
 chmod 755 /usr/local/sbin/feuillet-compose
 # Each month, on the 10th, the servers' images rebuilt on fresh base images
@@ -426,6 +447,13 @@ fi
 
 echo "== Collaboration, TeX Live and LanguageTool servers (the first builds download about 3 GB for each year of TeX Live, and 250 MB)"
 install -d -o root -g www-data -m 0750 "$TEXLIVE_SOCKET_DIR"
+# The TeX Live the main server is built on, kept here under its name: its
+# year then changes only when another is pulled (deploy/README.md, "Years of
+# TeX Live"), not with an update of Feuillet.
+if ! docker image inspect texlive/texlive:latest >/dev/null 2>&1 &&
+	! "${COMPOSE[@]}" config texlive | grep -q 'TEXLIVE_IMAGE:'; then
+	docker pull -q texlive/texlive:latest || warn "texlive/texlive:latest could not be downloaded."
+fi
 "${COMPOSE[@]}" up -d --build
 # Waits for a server to answer; otherwise shows why, from its last lines.
 wait_for() {

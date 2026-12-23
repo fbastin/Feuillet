@@ -7,11 +7,13 @@
 #   - all of them must be healthy within HEALTH_SECONDS, or the previous
 #     images are put back and the servers restarted on them;
 #   - the images nothing uses any more are removed (docker image prune).
-# The data is not touched. The year of TeX Live never changes here: when
+# The data is not touched, and the servers stay on the version of Feuillet
+# that install.sh last installed (/usr/local/lib/feuillet), whatever the
+# repository holds that day. The year of TeX Live never changes here: when
 # texlive/texlive:latest has moved to a new year, the main TeX Live server
-# keeps its image and the administrators are told (server/collab/
-# alerts.js); moving to the new year is done by hand (deploy/README.md,
-# Years of TeX Live).
+# keeps its image, that name stays on this machine's image of the year in
+# use, and the administrators are told (server/collab/alerts.js); moving to
+# the new year is done by hand (deploy/README.md, Years of TeX Live).
 # It tells how it went in BACKUP_STATUS_DIR/images.json, which the
 # administration page shows and the alerts mail about.
 #
@@ -58,11 +60,15 @@ started=$(date +%s)
 year=
 newer=
 rolled_back=false
+told=false
 fail() {
+	told=true
 	log "image refresh failed: $*"
 	write_status images.json "{\"time\":$(json_string "$(date -Is)"),\"ok\":false,\"error\":$(json_string "$*"),\"rolledBack\":$rolled_back${year:+,\"texlive\":$year}${newer:+,\"newTexlive\":$newer}}" || true
 	exit 1
 }
+# What stops it anywhere else is told too, rather than nothing.
+trap '$told || fail "it stopped before its end (see /var/log/feuillet-refresh-images.log)"' EXIT
 
 # The year of a TeX Live, as pdftex says: "pdfTeX 3.14… (TeX Live 2026)".
 year_of() { grep -o 'TeX Live [0-9]\{4\}' | head -n 1 | grep -o '[0-9]\{4\}' || true; }
@@ -120,13 +126,24 @@ healthy() {
 }
 
 # The year of TeX Live now, and of the latest image.
-year=$($DOCKER exec "$TEXLIVE_CONTAINER" pdftex --version 2>/dev/null | year_of)
+year=$($DOCKER exec "$TEXLIVE_CONTAINER" pdftex --version 2>/dev/null | year_of) || true
 [ -n "$year" ] || fail "cannot read the year of $TEXLIVE_CONTAINER"
+base=$($DOCKER image inspect --format '{{ .Id }}' "$TEXLIVE_LATEST" 2>/dev/null) || base=
 $DOCKER pull -q "$TEXLIVE_LATEST" >/dev/null || fail "cannot pull $TEXLIVE_LATEST"
-latest=$($DOCKER run --rm --network none --entrypoint pdftex "$TEXLIVE_LATEST" --version 2>/dev/null | year_of)
+latest=$($DOCKER run --rm --network none --entrypoint pdftex "$TEXLIVE_LATEST" --version 2>/dev/null | year_of) || true
+# install.sh builds the main TeX Live server on what this name is here: it
+# stays on the year in use, or an update of Feuillet would change it.
+if [ "$latest" != "$year" ]; then
+	if [ -n "$base" ]; then
+		$DOCKER tag "$base" "$TEXLIVE_LATEST" || log "could not put $TEXLIVE_LATEST back"
+	else
+		$DOCKER image rm "$TEXLIVE_LATEST" >/dev/null || log "could not remove $TEXLIVE_LATEST"
+	fi
+fi
 [ -n "$latest" ] || fail "cannot read the year of $TEXLIVE_LATEST"
 
 mapfile -t services < <($COMPOSE config --services)
+[ "${#services[@]}" -gt 0 ] || fail "cannot read the list of Feuillet's servers"
 build=()
 for service in "${services[@]}"; do
 	if [ "$service" = "$TEXLIVE_SERVICE" ] && [ "$latest" != "$year" ]; then
@@ -170,4 +187,5 @@ write_status images.json "{\"time\":$(json_string "$(date -Is)"),\"ok\":true,\"t
 	IFS=,
 	echo "${changed[*]}"
 )],\"seconds\":$seconds}" || true
+told=true
 log "images refreshed in ${seconds} s; changed: ${#changed[@]}; TeX Live $year${newer:+ (TeX Live $newer is out)}"
