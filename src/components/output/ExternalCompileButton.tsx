@@ -381,9 +381,11 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 	}, [useSharedSettings, provider.id, settings, runCompile]);
 
 	const canStop = provider.capabilities.stop === true;
-	const compileStateRef = useRef({ isCompiling, runCompile });
-	compileStateRef.current = { isCompiling, runCompile };
-	// A save during a compile, compiled once that one ends.
+	// Exporting too: an automatic compile would come between its steps.
+	const isBusy = isCompiling || isExporting;
+	const compileStateRef = useRef({ isCompiling, isBusy, runCompile });
+	compileStateRef.current = { isCompiling, isBusy, runCompile };
+	// A save during a compile or an export, compiled once that one ends.
 	const autoCompilePendingRef = useRef(false);
 
 	const handleStop = useCallback(() => {
@@ -396,7 +398,7 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 
 		const handleFileSaved = async () => {
 			const state = compileStateRef.current;
-			if (state.isCompiling) {
+			if (state.isBusy) {
 				autoCompilePendingRef.current = true;
 				return;
 			}
@@ -424,7 +426,7 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 			await saveOpenDocuments();
 			if (compilesOnSaveRef.current) return;
 			const state = compileStateRef.current;
-			if (state.isCompiling) {
+			if (state.isBusy) {
 				autoCompilePendingRef.current = true;
 				return;
 			}
@@ -441,10 +443,10 @@ const ExternalCompileButton: React.FC<ExternalCompileButtonProps> = ({
 	}, [useSharedSettings, effectiveAutoCompile]);
 
 	useEffect(() => {
-		if (isCompiling || !autoCompilePendingRef.current) return;
+		if (isBusy || !autoCompilePendingRef.current) return;
 		autoCompilePendingRef.current = false;
 		void compileStateRef.current.runCompile(false);
-	}, [isCompiling]);
+	}, [isBusy]);
 
 	// F8, as with the built-in compiler.
 	useEffect(() => {

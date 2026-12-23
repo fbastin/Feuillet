@@ -112,6 +112,14 @@ interface PendingRequest {
 	timer: ReturnType<typeof setTimeout>;
 }
 
+/** What a server does now, asked by compile(). */
+interface RunningRequest {
+	kind: string;
+	/** A step of an export, which Stop leaves alone. */
+	exporting: boolean;
+	result: Promise<TypesetterCompileResult>;
+}
+
 interface Connection {
 	transport: ClientTransport;
 	pending: Map<string, PendingRequest>;
@@ -144,15 +152,17 @@ const DEFAULT_COMPILE_TIMEOUT_MS = 10 * 60 * 1000;
 const BASE64_CHUNK_SIZE = 0x8000;
 const BASE64_YIELD_BYTES = 4 * 1024 * 1024;
 
+const isExportStep = ({ options }: TypesetterCompileRequest): boolean =>
+	options?.export === true || options?.action === 'pandoc';
+
 class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfig> {
 	protected readonly transportLabel = 'typesetter';
 
 	private readonly connections = new Map<string, Connection>();
 	private readonly connecting = new Map<string, Promise<Connection>>();
-	private readonly compiling = new Map<
-		string,
-		Promise<TypesetterCompileResult>
-	>();
+	private readonly compiling = new Map<string, RunningRequest>();
+	/** How many times Stop was asked, for what waits for its turn. */
+	private readonly stops = new Map<string, number>();
 	private readonly hashCaches = new Map<string, Map<string, HashCacheEntry>>();
 	private readonly sentHashes = new Map<string, Map<string, string>>();
 
@@ -200,26 +210,57 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 	/**
 	 * Asks the server to stop the compiles it was sent: the compile running
 	 * then ends with its log. Only for servers that can (capabilities.stop).
+	 * A compile that waits for an export does not start, and the export goes
+	 * on.
 	 */
 	stop(configId: string): void {
+		this.stops.set(configId, (this.stops.get(configId) ?? 0) + 1);
+		if (this.compiling.get(configId)?.exporting) return;
 		const connection = this.connections.get(configId);
 		if (!connection?.transport.isOpen || connection.pending.size === 0) return;
 		connection.transport.send(JSON.stringify({ action: 'stop' }));
 	}
 
+	/**
+	 * One request at a time on each server: the same one, asked again while
+	 * it runs, gets its result; another (an export during a compile, another
+	 * compiler, a cleared cache) waits for its turn.
+	 */
 	async compile(
 		configId: string,
 		request: TypesetterCompileRequest,
 	): Promise<TypesetterCompileResult> {
-		const pending = this.compiling.get(configId);
-		if (pending) return pending;
+		const kind = JSON.stringify([
+			request.mainFile,
+			request.format,
+			request.options ?? {},
+		]);
+		const exporting = isExportStep(request);
+		const stops = this.stops.get(configId);
+		let running = this.compiling.get(configId);
+		while (running) {
+			if (running.kind === kind) return running.result;
+			await running.result.catch(() => undefined);
+			if (!exporting && this.stops.get(configId) !== stops) {
+				return {
+					status: 1,
+					log: '! Compilation stopped.\n',
+					format: request.format,
+				};
+			}
+			running = this.compiling.get(configId);
+		}
 
-		const attempt = this.performCompile(configId, request);
-		this.compiling.set(configId, attempt);
+		const own: RunningRequest = {
+			kind,
+			exporting,
+			result: this.performCompile(configId, request),
+		};
+		this.compiling.set(configId, own);
 		try {
-			return await attempt;
+			return await own.result;
 		} finally {
-			if (this.compiling.get(configId) === attempt) {
+			if (this.compiling.get(configId) === own) {
 				this.compiling.delete(configId);
 			}
 		}
@@ -237,7 +278,7 @@ class GenericTypesetterService extends ExternalServiceBase<TypesetterServerConfi
 		const config = this.configs.get(configId);
 		if (!config) throw new Error(`Typesetter config not found: ${configId}`);
 		// After the compile running, which may write it again.
-		await this.compiling.get(configId)?.catch(() => undefined);
+		await this.compiling.get(configId)?.result.catch(() => undefined);
 		const connection = this.connections.get(configId);
 		if (!connection?.transport.isOpen) return null;
 		const result = await this.send(

@@ -101,7 +101,7 @@
   },
   "src/components/output/ExternalExportButton.tsx": {
     "react-hooks/exhaustive-deps": {
-      "count": 5
+      "count": 3
     }
   },
   "src/components/output/LaTeXCompileButton.tsx": {

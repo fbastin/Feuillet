@@ -23,6 +23,7 @@ import {
 import type { ArxivPackage, ArxivWarning } from '../../utils/arxivPackage';
 import { getFilenameFromPath } from '../../utils/fileUtils';
 import { optionsWith } from '../../utils/projectCompileSettings';
+import { withNeededEngine } from '../../utils/projectEngine';
 import { TEXLIVE_TYPESETTER_ID } from '../../utils/texliveTypesetter';
 import { EXPORT_MARKDOWN, EXPORT_WORD } from '../../utils/workspaceEvents';
 import type {
@@ -209,34 +210,53 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 		[setProperty, projectId, fieldPropertyId],
 	);
 
+	// What to export with: as for compiling, the compiler the document needs
+	// when the project has none set yet.
+	const exportValues = useCallback(
+		async (mainFile: string) => {
+			const { format, options } = collectValues(fields, readValue);
+			const includeLog = options[LOG_FIELD_KEY] === true;
+			delete options[LOG_FIELD_KEY];
+			return {
+				format,
+				includeLog,
+				options: await withNeededEngine(
+					provider.id,
+					mainFile,
+					options,
+					settings,
+				),
+			};
+		},
+		[fields, readValue, provider.id, settings],
+	);
+
 	const handleExport = useCallback(async () => {
 		if (!effectiveMainFile) return;
-		const { format, options } = collectValues(fields, readValue);
+		const { format, includeLog, options } =
+			await exportValues(effectiveMainFile);
 		const resolvedFormat = format ?? provider.outputFormats[0]?.id ?? 'pdf';
-		const includeLog = options[LOG_FIELD_KEY] === true;
-		delete options[LOG_FIELD_KEY];
 
 		await exportDocument(provider.id, effectiveMainFile, resolvedFormat, {
 			includeLog,
 			options,
 		});
 		setIsDropdownOpen(false);
-	}, [effectiveMainFile, fields, readValue, provider, exportDocument]);
+	}, [effectiveMainFile, exportValues, provider, exportDocument]);
 
 	const handleArxiv = useCallback(async () => {
 		if (!effectiveMainFile) return;
 		setArxivMade(null);
 		setArxivBusy(true);
-		const { options } = collectValues(fields, readValue);
-		delete options[LOG_FIELD_KEY];
 		try {
+			const { options } = await exportValues(effectiveMainFile);
 			setArxivMade(
 				await exportArxivPackage(provider.id, effectiveMainFile, options),
 			);
 		} finally {
 			setArxivBusy(false);
 		}
-	}, [effectiveMainFile, fields, readValue, provider.id, exportArxivPackage]);
+	}, [effectiveMainFile, exportValues, provider.id, exportArxivPackage]);
 
 	const handleMarkdown = useCallback(async () => {
 		if (!effectiveMainFile) return;
@@ -257,14 +277,13 @@ const ExternalExportButton: React.FC<ExternalExportButtonProps> = ({
 		setMarkdownMade(null);
 		setWordMade(null);
 		setWordBusy(true);
-		const { options } = collectValues(fields, readValue);
-		delete options[LOG_FIELD_KEY];
 		try {
+			const { options } = await exportValues(effectiveMainFile);
 			setWordMade(await exportWord(provider.id, effectiveMainFile, options));
 		} finally {
 			setWordBusy(false);
 		}
-	}, [effectiveMainFile, fields, readValue, provider.id, exportWord]);
+	}, [effectiveMainFile, exportValues, provider.id, exportWord]);
 
 	// Asked from elsewhere (the command palette): the menu shows how it went.
 	useEffect(() => {

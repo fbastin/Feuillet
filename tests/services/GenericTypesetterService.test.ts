@@ -49,7 +49,10 @@ jest.mock('../../src/services/OfflineService', () => ({
 
 import { openTransport } from '@chelys/peer/TransportFactory';
 import { TransportAuthError } from '@chelys/peer/TransportResolution';
-import { genericTypesetterService } from '../../src/services/GenericTypesetterService';
+import {
+	genericTypesetterService,
+	type TypesetterCompileRequest,
+} from '../../src/services/GenericTypesetterService';
 
 const file = (path: string, text: string) => ({
 	path,
@@ -72,6 +75,83 @@ const register = () => {
 	} as never);
 	return configId;
 };
+
+describe('what is asked while the server works', () => {
+	// What the server does, each until the test ends it.
+	const works: Array<{ request: TypesetterCompileRequest; end: (log: string) => void }> = [];
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+	const compile = (options: Record<string, string | boolean> = { engine: 'pdflatex' }) => ({
+		mainFile: 'main.tex',
+		format: 'pdf',
+		files,
+		options,
+	});
+	const word = { ...compile({ action: 'pandoc', to: 'docx' }), format: 'docx' };
+
+	beforeEach(() => {
+		works.length = 0;
+		jest
+			.spyOn(genericTypesetterService as unknown as { performCompile: unknown }, 'performCompile' as never)
+			.mockImplementation(((_id: string, request: TypesetterCompileRequest) =>
+				new Promise((resolve) => {
+					works.push({ request, end: (log) => resolve({ status: 0, log, format: request.format }) });
+				})) as never);
+	});
+	afterEach(() => jest.restoreAllMocks());
+
+	it('gives the same request the result of the one that runs', async () => {
+		const configId = register();
+		const first = genericTypesetterService.compile(configId, compile());
+		const second = genericTypesetterService.compile(configId, compile());
+		await settle();
+		expect(works).toHaveLength(1);
+		works[0].end('once');
+		expect((await first).log).toBe('once');
+		expect((await second).log).toBe('once');
+	});
+
+	it('has another wait for its turn, never given what it did not ask', async () => {
+		const configId = register();
+		const exported = genericTypesetterService.compile(configId, word);
+		const compiled = genericTypesetterService.compile(configId, compile());
+		const again = genericTypesetterService.compile(configId, compile());
+		const other = genericTypesetterService.compile(configId, compile({ engine: 'xelatex' }));
+		await settle();
+		expect(works.map(({ request }) => request.format)).toEqual(['docx']);
+
+		works[0].end('a Word document');
+		expect(await exported).toEqual({ status: 0, log: 'a Word document', format: 'docx' });
+		await settle();
+		expect(works).toHaveLength(2);
+		works[1].end('a PDF');
+		expect((await compiled).log).toBe('a PDF');
+		expect((await again).log).toBe('a PDF');
+		await settle();
+		expect(works[2].request.options).toEqual({ engine: 'xelatex' });
+		works[2].end('another PDF');
+		expect((await other).log).toBe('another PDF');
+	});
+
+	it('does not start a compile stopped while it waited, and lets the export end', async () => {
+		const configId = register();
+		const exported = genericTypesetterService.compile(configId, compile({ export: true }));
+		const compiled = genericTypesetterService.compile(configId, compile());
+		await settle();
+		sent.length = 0;
+		genericTypesetterService.stop(configId);
+		expect(sent).toEqual([]);
+
+		works[0].end('exported');
+		expect((await exported).log).toBe('exported');
+		expect(await compiled).toEqual({ status: 1, log: '! Compilation stopped.\n', format: 'pdf' });
+		expect(works).toHaveLength(1);
+
+		const next = genericTypesetterService.compile(configId, compile());
+		await settle();
+		works[1].end('compiled');
+		expect((await next).log).toBe('compiled');
+	});
+});
 
 describe('a server keeping the project files', () => {
 	beforeEach(() => {
