@@ -1,5 +1,6 @@
 // extras/bibliography/zotero/ZoteroBibliographyPlugin.ts
 import type { BibliographyPlugin } from '@/plugins/PluginInterface';
+import { currentProjectId } from '@/utils/currentProject';
 import { ZoteroIcon } from './Icon';
 import { getZoteroSettings } from './settings';
 import { zoteroService } from './ZoteroService';
@@ -7,11 +8,6 @@ import ZoteroPanel from './ZoteroPanel';
 
 export const PLUGIN_NAME = 'Zotero';
 
-function currentProjectId(): string | undefined {
-	const fragments = window.location.hash.substring(1).split('/');
-	const yjsFragment = fragments.find((f) => f.startsWith('yjs='));
-	return yjsFragment ? yjsFragment.slice(4) : undefined;
-}
 export const PLUGIN_VERSION = '1.0.0';
 
 const zoteroBibliographyPlugin: BibliographyPlugin = {

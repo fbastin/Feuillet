@@ -5,6 +5,7 @@ import {
 	createContext,
 	useCallback,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 } from 'react';
@@ -24,11 +25,11 @@ import { genericLSPService } from '../services/GenericLSPService';
 import { bibliographyImportService } from '../services/BibliographyImportService';
 import { notificationService } from '../services/NotificationService';
 import { filePathCacheService } from '../services/FilePathCacheService';
-import { projectLinkService } from '../services/ProjectLinkService';
-import { parseUrlFragments } from '../utils/urlUtils';
 import { isBibFile } from '../utils/fileUtils';
 import { cleanDoi } from '../utils/bibCleanup';
 import { fieldText, parseBibDocument } from '../utils/bibDocument';
+import { indexCopies } from '../utils/bibliographyCopies';
+import { currentProjectId } from '../utils/currentProject';
 import type { FileNode } from '../types/files';
 import type {
 	BibDifference,
@@ -118,7 +119,10 @@ export interface BibliographyContextType {
 	deleteSelectedEntries: () => Promise<void>;
 	isBulkOperating: boolean;
 
-	/** Whether the reference manager shown can receive entries now. */
+	/** The reference manager's copy of a local entry, if it has one. */
+	copyOf: (entry: BibEntry) => BibEntry | undefined;
+	/** Whether the reference manager shown can receive entries now: it is
+	 * connected, and what it holds is known. */
 	canExport: boolean;
 	/** Whether this entry is local and the reference manager lacks it. */
 	isExportable: (entry: BibEntry) => boolean;
@@ -186,13 +190,6 @@ function getScopeOptions(
 		: { scope: 'global' as const };
 }
 
-function getProjectId(): string | undefined {
-	const currentFragment = parseUrlFragments(window.location.hash.substring(1));
-	return currentFragment.yjsUrl
-		? projectLinkService.localId(currentFragment.yjsUrl.slice(4))
-		: undefined;
-}
-
 export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 	children,
 }) => {
@@ -215,6 +212,12 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 	const [entries, setEntries] = useState<BibEntry[]>([]);
 	const [localEntries, setLocalEntries] = useState<BibEntry[]>([]);
 	const [externalEntries, setExternalEntries] = useState<BibEntry[]>([]);
+	// Whether externalEntries is the whole library of the reference manager
+	// shown: before, an entry it lacks may well be there, and sending it
+	// would add it a second time.
+	const [libraryLoaded, setLibraryLoaded] = useState(false);
+	// The last request for it: what answers an earlier one comes too late.
+	const externalRequestRef = useRef(0);
 	const [filteredEntries, setFilteredEntries] = useState<BibEntry[]>([]);
 	const [availableBibFiles, setAvailableBibFiles] = useState<
 		BibliographyFile[]
@@ -300,7 +303,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 
 	const loadFilterState = useCallback(
 		(pluginId: string) => {
-			const scopeOptions = getScopeOptions(getProjectId());
+			const scopeOptions = getScopeOptions(currentProjectId());
 			const get = (key: string) =>
 				getProperty(getFilterPropertyId(pluginId, key), scopeOptions) as
 					| string
@@ -321,7 +324,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 			setProperty(
 				getFilterPropertyId(pluginId, key),
 				value,
-				getScopeOptions(getProjectId()),
+				getScopeOptions(currentProjectId()),
 			);
 		},
 		[setProperty],
@@ -607,18 +610,27 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		};
 	}, [fetchLocalEntries]);
 
+	/** Forgets the reference manager's entries, those on their way included. */
+	const clearExternalEntries = useCallback(() => {
+		externalRequestRef.current++;
+		setExternalEntries([]);
+		setLibraryLoaded(false);
+		setIsLoading(false);
+	}, []);
+
 	const fetchExternalEntries = useCallback(
 		async (query?: string) => {
 			const provider = currentProviderRef.current;
-			if (!provider || selectedProvider === 'local') {
-				setExternalEntries([]);
-				return;
-			}
-			if (provider.getConnectionStatus() !== 'connected') {
-				setExternalEntries([]);
+			if (
+				!provider ||
+				selectedProvider === 'local' ||
+				provider.getConnectionStatus() !== 'connected'
+			) {
+				clearExternalEntries();
 				return;
 			}
 
+			const request = ++externalRequestRef.current;
 			setIsLoading(true);
 			try {
 				const local = await getLocalEntriesAsync();
@@ -627,6 +639,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 					local,
 					maxCompletions,
 				);
+				if (request !== externalRequestRef.current) return;
 				setExternalEntries(
 					bibEntries.map((entry: any) => ({
 						...entry,
@@ -634,14 +647,23 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 						isImported: false,
 					})),
 				);
+				// One that could not be read answers with no entry, and says so.
+				setLibraryLoaded(provider.getConnectionStatus() === 'connected');
 			} catch (error) {
 				moduleLog.error('Error fetching external entries:', error);
+				if (request !== externalRequestRef.current) return;
 				setExternalEntries([]);
+				setLibraryLoaded(false);
 			} finally {
-				setIsLoading(false);
+				if (request === externalRequestRef.current) setIsLoading(false);
 			}
 		},
-		[selectedProvider, getLocalEntriesAsync, maxCompletions],
+		[
+			selectedProvider,
+			getLocalEntriesAsync,
+			maxCompletions,
+			clearExternalEntries,
+		],
 	);
 
 	const triggerSearch = useCallback(() => {
@@ -668,10 +690,12 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 			(p) => p.getConnectionStatus() === 'connected',
 		);
 		if (providers.length === 0) {
-			setExternalEntries([]);
+			clearExternalEntries();
 			return;
 		}
 
+		const request = ++externalRequestRef.current;
+		setLibraryLoaded(false);
 		setIsLoading(true);
 		try {
 			const local = await getLocalEntriesAsync();
@@ -696,29 +720,32 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 					moduleLog.error(`Error from ${provider.name}:`, error);
 				}
 			}
-			setExternalEntries(allExternal);
+			if (request === externalRequestRef.current) {
+				setExternalEntries(allExternal);
+			}
 		} finally {
-			setIsLoading(false);
+			if (request === externalRequestRef.current) setIsLoading(false);
 		}
 	}, [
 		availableProviders,
 		selectedProvider,
 		getLocalEntriesAsync,
 		maxCompletions,
+		clearExternalEntries,
 	]);
 
-	/** The id, in the reference manager, of the copy a local entry is linked
-	 * to (by its remote-id, or by having the same key). */
+	const copies = useMemo(() => indexCopies(externalEntries), [externalEntries]);
+
+	/** The reference manager's copy of a local entry (bibliographyCopies). */
+	const copyOf = useCallback(
+		(entry: BibEntry): BibEntry | undefined =>
+			entry.source === 'local' ? copies.of(entry) : undefined,
+		[copies],
+	);
+
 	const remoteIdOf = useCallback(
-		(entry: BibEntry): string | undefined =>
-			entry.source === 'local'
-				? externalEntries.find(
-						(ext) =>
-							(ext.remoteId && ext.remoteId === entry.remoteId) ||
-							ext.key === entry.key,
-					)?.remoteId
-				: undefined,
-		[externalEntries],
+		(entry: BibEntry): string | undefined => copyOf(entry)?.remoteId,
+		[copyOf],
 	);
 
 	const [differences, setDifferences] = useState<Record<
@@ -854,11 +881,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 				Array<{ entryKey: string; rawEntry: string; remoteId?: string }>
 			>();
 			for (const entry of localEntries) {
-				const remoteEntry = externalEntries.find(
-					(ext) =>
-						(ext.remoteId && ext.remoteId === entry.remoteId) ||
-						ext.key === entry.key,
-				);
+				const remoteEntry = copyOf(entry);
 				if (remoteEntry && entry.filePath && updateWouldChange(entry)) {
 					if (!byFile.has(entry.filePath)) byFile.set(entry.filePath, []);
 					byFile.get(entry.filePath)!.push({
@@ -879,7 +902,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		}
 	}, [
 		localEntries,
-		externalEntries,
+		copyOf,
 		isBulkOperating,
 		fetchLocalEntries,
 		updateWouldChange,
@@ -951,27 +974,10 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		}
 
 		if (sourceFilter === 'synced') {
-			const externalKeys = new Set(externalEntries.map((e) => e.key));
-			const externalRemoteIds = new Set(
-				externalEntries.map((e) => e.remoteId).filter(Boolean),
-			);
-			result = result.filter(
-				(e) =>
-					e.source === 'local' &&
-					(externalKeys.has(e.key) ||
-						(e.remoteId && externalRemoteIds.has(e.remoteId))),
-			);
+			result = result.filter((e) => copyOf(e));
 		} else if (sourceFilter === 'synced-external') {
-			const externalKeys = new Set(externalEntries.map((e) => e.key));
-			const externalRemoteIds = new Set(
-				externalEntries.map((e) => e.remoteId).filter(Boolean),
-			);
 			result = result.filter(
-				(e) =>
-					(e.source === 'local' &&
-						(externalKeys.has(e.key) ||
-							(e.remoteId && externalRemoteIds.has(e.remoteId)))) ||
-					(e.source === 'external' && !e.isImported),
+				(e) => copyOf(e) || (e.source === 'external' && !e.isImported),
 			);
 		} else if (sourceFilter !== 'all') {
 			result = result.filter((e) => e.source === sourceFilter);
@@ -1021,7 +1027,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		sortField,
 		sortOrder,
 		currentProvider,
-		externalEntries,
+		copyOf,
 	]);
 
 	useEffect(() => {
@@ -1039,7 +1045,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 	useEffect(() => {
 		if (!currentProvider || availableBibFiles.length === 0) return;
 
-		const projectId = getProjectId();
+		const projectId = currentProjectId();
 		const saved = getTargetFile(currentProvider.id, projectId);
 
 		if (saved && availableBibFiles.some((f) => f.path === saved)) {
@@ -1050,7 +1056,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 	useEffect(() => {
 		if (selectedProvider === 'local') {
 			fetchLocalEntries();
-			setExternalEntries([]);
+			clearExternalEntries();
 			return;
 		}
 		if (selectedProvider === 'all') {
@@ -1086,6 +1092,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		fetchLocalEntries,
 		fetchExternalEntries,
 		fetchAllEntries,
+		clearExternalEntries,
 	]);
 
 	useEffect(() => {
@@ -1131,7 +1138,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		setSearchQuery('');
 		setEntries([]);
 		setLocalEntries([]);
-		setExternalEntries([]);
+		clearExternalEntries();
 		setFilteredEntries([]);
 		if (providerId !== 'local') setTargetBibFile('');
 		loadFilterState(providerId);
@@ -1333,11 +1340,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 					!entry.filePath
 				)
 					continue;
-				const remoteEntry = externalEntries.find(
-					(ext) =>
-						(ext.remoteId && ext.remoteId === entry.remoteId) ||
-						ext.key === entry.key,
-				);
+				const remoteEntry = copyOf(entry);
 				if (!remoteEntry || !updateWouldChange(entry)) continue;
 				if (!byFile.has(entry.filePath)) byFile.set(entry.filePath, []);
 				byFile.get(entry.filePath)!.push({
@@ -1359,7 +1362,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 	}, [
 		filteredEntries,
 		selectedEntryKeys,
-		externalEntries,
+		copyOf,
 		isBulkOperating,
 		fetchLocalEntries,
 		clearSelection,
@@ -1368,12 +1371,16 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 
 	const canExport =
 		Boolean(currentProvider?.exportEntries) &&
-		currentProvider?.getConnectionStatus() === 'connected';
+		currentProvider?.getConnectionStatus() === 'connected' &&
+		libraryLoaded;
 
 	const isExportable = useCallback(
 		(entry: BibEntry) =>
-			entry.source === 'local' && Boolean(entry.filePath) && !remoteIdOf(entry),
-		[remoteIdOf],
+			libraryLoaded &&
+			entry.source === 'local' &&
+			Boolean(entry.filePath) &&
+			!remoteIdOf(entry),
+		[libraryLoaded, remoteIdOf],
 	);
 
 	const canSendChanges = canExport && Boolean(currentProvider?.pushEntries);
@@ -1387,7 +1394,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 	const sendEntries = useCallback(
 		async (entries: BibEntry[]) => {
 			const provider = currentProviderRef.current;
-			if (!provider?.exportEntries || isBulkOperating) return;
+			if (!provider?.exportEntries || !libraryLoaded || isBulkOperating) return;
 			const seen = new Set<string>();
 			const candidates = entries.filter((entry) => {
 				if (!isExportable(entry) || seen.has(entry.key)) return false;
@@ -1531,6 +1538,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 			}
 		},
 		[
+			libraryLoaded,
 			isBulkOperating,
 			isExportable,
 			differencesOf,
@@ -1548,13 +1556,17 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 			if (created) {
 				setTargetBibFile(created);
 				if (currentProvider)
-					setTargetFileProperty(currentProvider.id, created, getProjectId());
+					setTargetFileProperty(
+						currentProvider.id,
+						created,
+						currentProjectId(),
+					);
 				document.dispatchEvent(new CustomEvent('refresh-file-tree'));
 			}
 		} else {
 			setTargetBibFile(newValue);
 			if (currentProvider)
-				setTargetFileProperty(currentProvider.id, newValue, getProjectId());
+				setTargetFileProperty(currentProvider.id, newValue, currentProjectId());
 		}
 	};
 
@@ -1638,6 +1650,7 @@ export const BibliographyProvider: React.FC<BibliographyProviderProps> = ({
 		updateSelectedEntries,
 		deleteSelectedEntries,
 		isBulkOperating,
+		copyOf,
 		canExport,
 		isExportable,
 		differencesOf,

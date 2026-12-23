@@ -7,6 +7,7 @@ import type { BibliographyPanelProps } from '@/plugins/PluginInterface';
 import { useSecrets } from '@/hooks/useSecrets';
 import { useProperties } from '@/hooks/useProperties';
 import { useBibliography } from '@/hooks/useBibliography';
+import { currentProjectId } from '@/utils/currentProject';
 import {
 	RepositoryIcon,
 	DisconnectIcon,
@@ -21,13 +22,6 @@ import ZoteroConnectionModal from './ZoteroConnectionModal';
 /** The select's value for making a collection. */
 const NEW_COLLECTION = '\u0000new';
 
-function getCurrentProjectId(): string | undefined {
-	const urlHash = window.location.hash.substring(1);
-	const fragments = urlHash.split('/');
-	const yjsFragment = fragments.find((f) => f.startsWith('yjs='));
-	return yjsFragment ? yjsFragment.slice(4) : undefined;
-}
-
 const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 	const secrets = useSecrets();
 	const properties = useProperties();
@@ -39,6 +33,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		externalEntries,
 		localEntries,
 		handleRefresh,
+		copyOf,
 		canExport,
 		isExportable,
 		differencesOf,
@@ -74,7 +69,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 			const creds = await zoteroService.getStoredCredentials();
 			setExistingCredentials(creds);
 			if (creds) {
-				const projectId = getCurrentProjectId();
+				const projectId = currentProjectId();
 				await zoteroService.autoConnect(projectId);
 			}
 		};
@@ -85,7 +80,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 	useEffect(() => {
 		if (connectionStatus !== 'connected') return;
 		let cancelled = false;
-		const projectId = getCurrentProjectId();
+		const projectId = currentProjectId();
 		zoteroService
 			.getCollections(projectId)
 			.then((list) => {
@@ -116,7 +111,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		}
 		setNewCollection(null);
 		setSendCollection(value);
-		zoteroService.setSendCollection(value, getCurrentProjectId());
+		zoteroService.setSendCollection(value, currentProjectId());
 	};
 
 	const createCollection = async () => {
@@ -124,7 +119,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		if (!name) return;
 		setCreating(true);
 		setCollectionError('');
-		const projectId = getCurrentProjectId();
+		const projectId = currentProjectId();
 		const made = await zoteroService.createCollection(name, projectId);
 		setCreating(false);
 		if ('error' in made) {
@@ -147,7 +142,7 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 		libraryId: string,
 		libraryType: 'user' | 'group',
 	) => {
-		const projectId = getCurrentProjectId();
+		const projectId = currentProjectId();
 		await zoteroService.connect(
 			apiKey,
 			userId,
@@ -161,22 +156,16 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 	};
 
 	const handleDisconnect = async () => {
-		const projectId = getCurrentProjectId();
+		const projectId = currentProjectId();
 		await zoteroService.disconnect(projectId);
 		setExistingCredentials(null);
 	};
 
-	const linked = (entry: (typeof localEntries)[number]) =>
-		externalEntries.some(
-			(ext) =>
-				(ext.remoteId && ext.remoteId === entry.remoteId) ||
-				ext.key === entry.key,
-		);
 	// Unknown differences count: Update did so before comparisons.
 	const hasUpdatable = localEntries.some((entry) => {
 		const difference = differencesOf(entry);
 		return (
-			linked(entry) &&
+			copyOf(entry) &&
 			(!difference ||
 				difference.changed.length > 0 ||
 				difference.missing.length > 0)
@@ -189,18 +178,20 @@ const ZoteroPanel: React.FC<BibliographyPanelProps> = ({ className = '' }) => {
 				(entry) => (differencesOf(entry)?.changed.length ?? 0) > 0,
 			).length
 		: 0;
-	const sendTitle = [
-		newCount > 0 &&
-			t('Add to Zotero the {count} local entries it does not have', {
-				count: newCount,
-			}),
-		changedCount > 0 &&
-			t('Give Zotero the changes of {count} linked entries', {
-				count: changedCount,
-			}),
-	]
-		.filter(Boolean)
-		.join('\n');
+	const sendTitle = !canExport
+		? t('Loading...')
+		: [
+				newCount > 0 &&
+					t('Add to Zotero the {count} local entries it does not have', {
+						count: newCount,
+					}),
+				changedCount > 0 &&
+					t('Give Zotero the changes of {count} linked entries', {
+						count: changedCount,
+					}),
+			]
+				.filter(Boolean)
+				.join('\n');
 
 	return (
 		<div className={`ui-stack ${className}`} data-gap='sm'>

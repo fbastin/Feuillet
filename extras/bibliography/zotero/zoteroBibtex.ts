@@ -1044,8 +1044,9 @@ export function linkedItemType(
 /**
  * What sending a linked entry would change in its Zotero copy, and the
  * copy with those changes. The entry adds and replaces; it never empties a
- * field Zotero has and it has not (Zotero may know more), and Zotero's own
- * creators, automatic tags, Extra lines and collections stay.
+ * field Zotero has and it has not, nor shortens a list of names it ends by
+ * « and others » (Zotero may know more), and Zotero's own creators,
+ * automatic tags, Extra lines and collections stay.
  */
 export function zoteroUpdate(
 	entry: BibtexEntryData,
@@ -1055,6 +1056,14 @@ export function zoteroUpdate(
 	const origins = new Map<string, string>();
 	const converted = bibtexToZotero(entry, schema, origins);
 	const changed = new Set<string>();
+	// Lists of names that Zotero's copy has in full, and the entry has not.
+	const longer: string[] = [];
+	const has = (name: string) => (entry.fields[name] ?? '').trim() !== '';
+	const says = (name: string) => has(name) || (SAME_AS[name] ?? []).some(has);
+	const goesOn = (field: string) =>
+		splitNames(entry.fields[field] ?? '').some(
+			(name) => name.toLowerCase() === 'others',
+		);
 	const typeChanges = schema.itemType !== current.itemType;
 
 	const item: Record<string, unknown> = {};
@@ -1086,7 +1095,8 @@ export function zoteroUpdate(
 		}
 	}
 
-	// Creators, class by class: those the entry has replace Zotero's.
+	// Creators, class by class: those the entry has replace Zotero's, whose
+	// next ones stay behind « and others ».
 	const mine = (
 		(converted.creators as ZoteroCreator[] | undefined) ?? []
 	).filter((creator) => creatorClass(creator.creatorType));
@@ -1097,18 +1107,24 @@ export function zoteroUpdate(
 	for (const [name, field] of Object.entries(CREATOR_FIELDS)) {
 		const local = ofClass(mine, name).map(creatorText);
 		if (local.length === 0) continue;
-		if (
-			local.join('\n') !== ofClass(theirs, name).map(creatorText).join('\n')
-		) {
+		const remote = ofClass(theirs, name).map(creatorText);
+		const compared = goesOn(field) ? remote.slice(0, local.length) : remote;
+		if (local.join('\n') !== compared.join('\n')) {
 			creatorsChange = true;
 			changed.add(field);
+		} else if (remote.length > local.length) {
+			longer.push(field);
 		}
 	}
 	if (creatorsChange) {
 		item.creators = [
-			...Object.keys(CREATOR_FIELDS).flatMap((name) => {
+			...Object.entries(CREATOR_FIELDS).flatMap(([name, field]) => {
 				const local = ofClass(mine, name);
-				return local.length > 0 ? local : ofClass(theirs, name);
+				const remote = ofClass(theirs, name);
+				if (local.length === 0) return remote;
+				return goesOn(field)
+					? [...local, ...remote.slice(local.length)]
+					: local;
 			}),
 			...theirs.filter((creator) => !creatorClass(creator.creatorType)),
 		];
@@ -1138,14 +1154,24 @@ export function zoteroUpdate(
 		}
 	}
 
-	// Extra: the entry's lines replace Feuillet's; the user's own stay.
+	// Extra: the entry's lines replace those of its fields; Zotero's of
+	// other fields stay, as the user's own do.
+	const replaced = (line: string) => {
+		if (!OURS.test(line)) return false;
+		const field = lineField(line);
+		return (
+			field === 'key' ||
+			field === 'entrytype' ||
+			(says(field) && !IGNORED_FIELDS.has(field))
+		);
+	};
 	const lines = (text: unknown) =>
 		String(text ?? '')
 			.split(/\r?\n/)
 			.filter((line) => line.trim());
 	const currentLines = lines(current.extra);
 	const myLines = lines(converted.extra);
-	const theirLines = currentLines.filter((line) => OURS.test(line));
+	const theirLines = currentLines.filter(replaced);
 	const keyed = theirLines.some((line) => CITATION_KEY_LINE.test(line));
 	const compared = (list: string[]) =>
 		new Set(
@@ -1162,7 +1188,7 @@ export function zoteroUpdate(
 		!keyed && myLines.some((line) => CITATION_KEY_LINE.test(line));
 	if (differing.length > 0 || pinsKey) {
 		const extra = [
-			...currentLines.filter((line) => !OURS.test(line)),
+			...currentLines.filter((line) => !replaced(line)),
 			...myLines,
 		].join('\n');
 		item.extra = extra;
@@ -1170,13 +1196,10 @@ export function zoteroUpdate(
 
 	// What Zotero's copy says that the entry does not.
 	const theirFields = zoteroToBibtex(current).fields;
-	const has = (name: string) => (entry.fields[name] ?? '').trim() !== '';
 	const missing = Object.keys(theirFields).filter(
-		(name) =>
-			name !== 'groups' && // its collections
-			!has(name) &&
-			!(SAME_AS[name] ?? []).some(has),
+		(name) => name !== 'groups' && !says(name), // groups: its collections
 	);
+	missing.push(...longer);
 
 	return { changed: [...changed], missing, item };
 }

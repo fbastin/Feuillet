@@ -178,14 +178,8 @@ class ZoteroService {
 				// Its collections are another library's.
 				this.setSendCollection('', projectId);
 			}
-			this.propertiesContext.setProperty('zotero-library-id', libraryId, {
-				scope: 'project',
-				projectId,
-			});
-			this.propertiesContext.setProperty('zotero-library-type', libraryType, {
-				scope: 'project',
-				projectId,
-			});
+			this.setChoice('zotero-library-id', libraryId, projectId);
+			this.setChoice('zotero-library-type', libraryType, projectId);
 
 			this.connectionStatus = 'connected';
 			this.notifyStatusListeners();
@@ -232,15 +226,12 @@ class ZoteroService {
 			scope: 'global',
 		});
 
-		this.propertiesContext.setProperty('zotero-library-id', '', {
-			scope: 'project',
-			projectId,
-		});
-		this.propertiesContext.setProperty('zotero-library-type', '', {
-			scope: 'project',
-			projectId,
-		});
-		this.setSendCollection('', projectId);
+		// Here, and what projects without a choice of their own use.
+		for (const project of new Set([projectId, undefined])) {
+			this.setChoice('zotero-library-id', '', project);
+			this.setChoice('zotero-library-type', '', project);
+			this.setSendCollection('', project);
+		}
 
 		this.connectionStatus = 'disconnected';
 		this.notifyStatusListeners();
@@ -293,26 +284,36 @@ class ZoteroService {
 		}
 	}
 
+	/**
+	 * What the project chose, its library or its collection. A project that
+	 * has chosen none has what was chosen for all of them at once, as every
+	 * choice was until December 2026.
+	 */
+	private choiceOf(id: string, projectId?: string): string {
+		const read = (project?: string) =>
+			this.propertiesContext?.getProperty(id, {
+				scope: 'project',
+				projectId: project,
+			});
+		const own = read(projectId);
+		const value = typeof own === 'string' ? own : read();
+		return typeof value === 'string' ? value : '';
+	}
+
+	private setChoice(id: string, value: string, projectId?: string): void {
+		this.propertiesContext?.setProperty(id, value, {
+			scope: 'project',
+			projectId,
+		});
+	}
+
 	getStoredLibrary(
 		projectId?: string,
 	): { libraryId: string; libraryType: 'user' | 'group' } | null {
-		if (!this.propertiesContext) return null;
-
-		const libraryId = this.propertiesContext.getProperty('zotero-library-id', {
-			scope: 'project',
-			projectId,
-		}) as string;
-		const libraryType = this.propertiesContext.getProperty(
-			'zotero-library-type',
-			{ scope: 'project', projectId },
-		) as 'user' | 'group';
-
+		const libraryId = this.choiceOf('zotero-library-id', projectId);
 		if (!libraryId) return null;
-
-		return {
-			libraryId,
-			libraryType: libraryType || 'user',
-		};
+		const type = this.choiceOf('zotero-library-type', projectId);
+		return { libraryId, libraryType: type === 'group' ? 'group' : 'user' };
 	}
 
 	convertZoteroItemToBibEntry(
@@ -419,19 +420,11 @@ class ZoteroService {
 	/** The collection the project's entries are sent to ('': none, the
 	 * library's top). */
 	getSendCollection(projectId?: string): string {
-		const value = this.propertiesContext?.getProperty(
-			'zotero-send-collection',
-			{ scope: 'project', projectId },
-		);
-		return typeof value === 'string' ? value : '';
+		return this.choiceOf('zotero-send-collection', projectId);
 	}
 
 	setSendCollection(collectionKey: string, projectId?: string): void {
-		this.propertiesContext?.setProperty(
-			'zotero-send-collection',
-			collectionKey,
-			{ scope: 'project', projectId },
-		);
+		this.setChoice('zotero-send-collection', collectionKey, projectId);
 	}
 
 	/** The library's collections, as « Parent / Child ». */

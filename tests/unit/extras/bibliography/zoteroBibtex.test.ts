@@ -525,6 +525,72 @@ describe('zoteroUpdate', () => {
 		});
 	});
 
+	it("leaves Zotero's names behind « and others »", () => {
+		const authors = ['Vaswani', 'Shazeer', 'Parmar'].map((lastName, index) => ({
+			creatorType: 'author',
+			lastName,
+			firstName: ['Ashish', 'Noam', 'Niki'][index],
+		}));
+		const current = { ...copy(), creators: [...authors, copy().creators![1]] };
+		const send = (author: string) =>
+			zoteroUpdate(
+				{ ...entry, fields: { ...entry.fields, author } },
+				current,
+				SCHEMAS.journalArticle,
+			);
+
+		// It says the same, only less: Update would bring the rest.
+		const same = send('Vaswani, Ashish and others');
+		expect(same.changed).toEqual([]);
+		expect(same.missing).toContain('author');
+		expect(same.item.creators).toEqual(current.creators);
+
+		// The names it has are its own; the next ones stay.
+		const corrected = send('Vaswani, A. and Shazeer, Noam and others');
+		expect(corrected.changed).toEqual(['author']);
+		expect(corrected.item.creators).toEqual([
+			{ ...authors[0], firstName: 'A.' },
+			...current.creators.slice(1),
+		]);
+
+		// Without « and others », the list is the entry's.
+		expect(send('Vaswani, Ashish').changed).toEqual(['author']);
+		expect(send('Vaswani, Ashish').item.creators).toEqual([
+			authors[0],
+			current.creators[3],
+		]);
+	});
+
+	it("keeps Extra's lines of fields the entry has not", () => {
+		const current = {
+			...copy(),
+			citationKey: 'lovelace1843',
+			extra: 'tex.shortauthor: NASA\nPMID: 42\ntex.note: Translated\nbiblatex.addendum: Kept',
+		};
+		const same = zoteroUpdate(entry, current, SCHEMAS.journalArticle);
+		expect(same.changed).toEqual([]);
+		expect(same.missing).toEqual(
+			expect.arrayContaining(['shortauthor', 'addendum']),
+		);
+		expect(same.item.extra).toBe(current.extra);
+
+		const update = zoteroUpdate(
+			{ ...entry, fields: { ...entry.fields, note: 'Revised' } },
+			current,
+			SCHEMAS.journalArticle,
+		);
+		expect(update.changed).toEqual(['note']);
+		expect(update.item.extra).toBe(
+			'tex.shortauthor: NASA\nPMID: 42\nbiblatex.addendum: Kept\ntex.note: Revised',
+		);
+
+		// The type is always the entry's: a former one goes.
+		const typed = { ...current, extra: 'tex.entrytype: online\nPMID: 42' };
+		expect(
+			zoteroUpdate(entry, typed, SCHEMAS.journalArticle).item.extra,
+		).toBe('PMID: 42\ntex.note: Translated');
+	});
+
 	it('changes the type when the entry has another', () => {
 		const current = copy();
 		const changed = {

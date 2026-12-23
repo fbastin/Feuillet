@@ -89,6 +89,7 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 		isExportable,
 		differencesOf,
 		canSendChanges,
+		copyOf,
 		sendEntries,
 		triggerSearch,
 	} = useBibliography();
@@ -175,16 +176,7 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 	/** Whether updating the entry from its copy would change it (unknown
 	 * counts as yes). */
 	const hasUpdateAvailable = (entry: BibEntry) => {
-		if (
-			entry.source !== 'local' ||
-			!externalEntries.some(
-				(ext) =>
-					(ext.remoteId && ext.remoteId === entry.remoteId) ||
-					ext.key === entry.key,
-			)
-		) {
-			return false;
-		}
+		if (!copyOf(entry)) return false;
 		const difference = differencesOf(entry);
 		return (
 			!difference ||
@@ -196,13 +188,6 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 	/** Whether the entry has changes its linked copy lacks. */
 	const hasChangesToSend = (entry: BibEntry) =>
 		canSendChanges && (differencesOf(entry)?.changed.length ?? 0) > 0;
-
-	const getRemoteEntry = (entry: BibEntry) =>
-		externalEntries.find(
-			(ext) =>
-				(ext.remoteId && ext.remoteId === entry.remoteId) ||
-				ext.key === entry.key,
-		);
 
 	const hasActiveFilters =
 		entryTypeFilter !== 'all' ||
@@ -851,7 +836,7 @@ const BibliographyPanel: React.FC<BibliographyPanelProps> = ({
 									}
 									onClick={(e) => {
 										e.stopPropagation();
-										const remote = getRemoteEntry(entry);
+										const remote = copyOf(entry);
 										if (remote) handleUpdateEntry(entry, remote);
 									}}
 								>

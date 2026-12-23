@@ -10,10 +10,9 @@ import {
 	renameKeyChanges,
 	setFieldChanges,
 } from '../utils/bibDocument';
-import { parseUrlFragments } from '../utils/urlUtils';
+import { currentProjectId } from '../utils/currentProject';
 import { fileStoreService } from './FileStoreService';
 import { collabService } from './CollabService';
-import { projectLinkService } from './ProjectLinkService';
 import type { BibEntry } from '../types/bibliography';
 
 /** A .bib text whose entries are linked to their copies in a reference
@@ -559,12 +558,7 @@ export class BibliographyImportService {
 		if (!file) throw new Error('File not found');
 
 		if (file.documentId) {
-			const currentFragment = parseUrlFragments(
-				window.location.hash.substring(1),
-			);
-			const projectId = currentFragment.yjsUrl
-				? projectLinkService.localId(currentFragment.yjsUrl.slice(4))
-				: undefined;
+			const projectId = currentProjectId();
 
 			if (projectId) {
 				await collabService.updateDocumentContent(
