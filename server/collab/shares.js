@@ -916,11 +916,12 @@ const createShares = ({
 
 	// An account made a member by its name is told by email, as Overleaf
 	// tells whoever it adds: at its confirmed address, unless it unticked
-	// « Sharing emails » (share-email-notifications); within the owner's
-	// invitation emails of the day. The owner is not told whether it was
-	// sent, which would tell whether that account has an address.
+	// « Sharing emails » (share-email-notifications); by an owner whose own
+	// address is confirmed, as for invitations, and within its invitation
+	// emails of the day. The owner is not told whether it was sent, which
+	// would tell whether that account has an address.
 	const tellAdded = (owner, member, role, project, name, type) => {
-		if (!mailer) return;
+		if (sendsFor(owner) !== 'yes') return;
 		const contact = accounts.reviewContactOf(member.id);
 		if (!contact?.email || contact.sharing === false) return;
 		const since = Date.now() - DAY_MS;

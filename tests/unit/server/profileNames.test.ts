@@ -14,6 +14,8 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
+import { displayNameOf } from '@src/utils/profileName';
+
 const { createAccounts } = require('../../../server/collab/accounts.js');
 const { createShares } = require('../../../server/collab/shares.js');
 const { createMailer } = require('../../../server/collab/mail.js');
@@ -163,12 +165,38 @@ describe('names of the profile in emails', () => {
 		'Ada <ada@example.org>',
 		'https://example.org/ada',
 		'x'.repeat(101),
+		'example.com!',
+		'Visit ada-1.com, now',
+		'(example.co.uk)',
+		'example.com.',
+		'x.org?a',
+		'example.xn--p1ai',
+		'example.\u200bcom!',
+		'example\uff0ecom!',
+		'example\u3002com',
 	])('never names an account %s', async (name) => {
 		const ada = await account('ada');
 		const { id } = await project(ada);
 		await setName(ada, name);
 		const mail = await invite(ada, id, 'xuanyu@example.org');
 		expect(mail.subject).toBe('ada vous invite à collaborer à « Thèse » sur Feuillet');
+		// The profile says so to whoever types it (src/utils/profileName.ts).
+		expect(displayNameOf({ username: 'ada', name })).toBe('ada');
+	});
+
+	it.each([
+		['J.R.R. Tolkien', 'J.R.R. Tolkien'],
+		['Ada Lovelace, M.Sc., Ph.D.', 'Ada Lovelace, M.Sc., Ph.D.'],
+		['J.-P. O’Neil (Montréal)', 'J.-P. O’Neil (Montréal)'],
+		// Its joiner stays; what turns the text does not.
+		['\u202eعلی\u200cرضا\u202c', 'علی\u200cرضا'],
+	])('names an account %s', async (typed, name) => {
+		const ada = await account('ada');
+		const { id } = await project(ada);
+		await setName(ada, typed);
+		const mail = await invite(ada, id, 'xuanyu@example.org');
+		expect(mail.subject).toBe(`${name} vous invite à collaborer à « Thèse » sur Feuillet`);
+		expect(displayNameOf({ username: 'ada', name: typed })).toBe(name);
 	});
 
 	it('names who asks for access, with the username its owner grants', async () => {

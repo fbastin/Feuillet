@@ -161,6 +161,17 @@ describe('access given by name', () => {
 		);
 	});
 
+	it('mails for no owner whose own address is not confirmed, as for invitations', async () => {
+		const ada = await account('ada', 'fr', false);
+		const id = await project(ada);
+		await account('camille');
+		const before = mails.length;
+
+		const added = await add(ada, id, 'camille', 'editor');
+		expect(mails.length).toBe(before);
+		expect(JSON.stringify(added)).toContain('camille');
+	});
+
 	it('tells no one without a confirmed address, or who turned it off, and says nothing of it', async () => {
 		const ada = await account('ada');
 		const id = await project(ada);

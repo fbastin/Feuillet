@@ -181,9 +181,21 @@ const PREFERENCE_KEY = /^(setting|profile):[A-Za-z0-9_.-]{1,100}$/;
 // The name an account gives itself (`profile:name`), as Overleaf's first and
 // last names: the emails that name the account say it. One line, and never
 // what reads as an address or a link, since whoever the account mails sees
-// it (src/utils/profileName.ts says the same to whoever types it).
+// it (src/utils/profileName.ts says the same to whoever types it): a dot
+// and two letters or more, whatever follows ("example.com!"), but not the
+// initials nor the degrees of a name (J.R.R. Tolkien, M.Sc.).
 const MAX_NAME_CHARS = 100;
-const LINK_LIKE = /[@<>/\\:]|www\.|\.\p{L}{2,}(?=\s|$)/iu;
+const LINK_LIKE =
+	/[@<>/\\:]|www\.|[\p{L}\p{N}-]{2}\.\p{L}{2,}(?!\p{L})|\.\p{L}{2,}(?![\p{L}.])/iu;
+// Read without what one does not see (zero-width characters), and with the
+// full-width forms of letters and signs as the usual ones.
+const readsAsLink = (name) =>
+	LINK_LIKE.test(
+		name.replace(/\p{Default_Ignorable_Code_Point}/gu, '').normalize('NFKC').replace(/\u3002/g, '.'),
+	);
+// Characters that turn or hide text, as those of writing direction: never
+// shown. The joiners that Persian and Indic names need stay.
+const UNSEEN = /(?![\u200c\u200d])\p{Cf}/gu;
 
 class HttpError extends Error {
 	constructor(status, code) {
@@ -1849,7 +1861,7 @@ const createAccounts = ({
 	const listPreferences = (account) => Object.values(account.preferences ?? {});
 
 	// The name the account gives itself in its profile, if it is one to
-	// show (MAX_NAME_CHARS, LINK_LIKE), or null.
+	// show (MAX_NAME_CHARS, readsAsLink), or null.
 	const profileNameOf = (account) => {
 		const value = listPreferences(account).find(
 			(entry) => entry.key === 'profile:name',
@@ -1857,9 +1869,10 @@ const createAccounts = ({
 		if (typeof value !== 'string') return null;
 		const name = value
 			.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+			.replace(UNSEEN, '')
 			.replace(/\s+/g, ' ')
 			.trim();
-		return name && name.length <= MAX_NAME_CHARS && !LINK_LIKE.test(name)
+		return name && name.length <= MAX_NAME_CHARS && !readsAsLink(name)
 			? name
 			: null;
 	};
