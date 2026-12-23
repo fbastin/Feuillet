@@ -156,6 +156,14 @@ const lastPassOf = (log) => {
 };
 
 /**
+ * Whether a log is of LaTeX having read the document: not of a compile
+ * refused (the server is busy, that year's cannot be reached) or cut off by
+ * the time allowed, which tell nothing of it.
+ */
+const latexRead = (log) =>
+	/^This is \S*TeX\b/m.test(log) && !/^! Compilation stopped\b/m.test(log);
+
+/**
  * The errors and warnings of a LaTeX log, as {errors: [{message, line,
  * file, context}], warnings: [...], pages}: those of the last pass.
  */
@@ -243,4 +251,4 @@ const summarizeLog = (log) => {
 	};
 };
 
-module.exports = { createCompiler, summarizeLog, ENGINES };
+module.exports = { createCompiler, latexRead, summarizeLog, ENGINES };

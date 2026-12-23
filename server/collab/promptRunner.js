@@ -28,9 +28,11 @@
 // errors appear that it did not have, the project compiles once without
 // each new suggestion, and a note in the thread of each one that brings
 // some says which (check: {errors, flagged}). The suggestions stay: people
-// reject them as any other.
+// reject them as any other. A compile the TeX Live server refuses, or does
+// not finish, says nothing of them: no check then.
 
 const crypto = require('node:crypto');
+const { latexRead } = require('./compile');
 
 const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
 const DEFAULT_MODEL = 'claude-opus-5-5';
@@ -197,10 +199,15 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 	};
 
 	// The project compiled as the run's account, pending suggestions
-	// included, or without one of them; null when it cannot be compiled.
+	// included, or without one of them; null when LaTeX did not read it to
+	// its end (busy server…), or at once when the run is stopped.
 	const compiled = async (run, without) => {
 		try {
-			return await connector.compile(run.context.account, run.project.id, without ? { without } : {});
+			const outcome = await Promise.race([
+				connector.compile(run.context.account, run.project.id, without ? { without } : {}),
+				run.stopped,
+			]);
+			return outcome && latexRead(outcome.result.log) ? outcome : null;
 		} catch (error) {
 			log('assistant run compile failed', error?.message ?? error);
 			return null;
@@ -333,6 +340,8 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 				await compiling;
 				const results = [];
 				for (const call of calls) {
+					// Stopped: what is left of this turn is not done.
+					if (run.stopping) break;
 					const args = call.input && typeof call.input === 'object' ? { ...call.input } : {};
 					// This project, whatever the call says; suggestions only.
 					args.project = run.project.id;
@@ -420,6 +429,7 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 					throw new HttpError(409, 'already_running');
 				}
 			}
+			const abort = new AbortController();
 			const run = {
 				id: crypto.randomBytes(12).toString('base64url'),
 				account: account.id,
@@ -433,8 +443,13 @@ const createPromptRunner = ({ accounts, connector, log, makeClient = defaultClie
 				turns: 0,
 				tokens: { input: 0, output: 0 },
 				startedAt: now(),
-				abort: new AbortController(),
+				abort,
 				stopping: false,
+				// Kept (null) when the run is stopped: nothing waits for a
+				// compile then.
+				stopped: new Promise((resolve) => {
+					abort.signal.addEventListener('abort', () => resolve(null), { once: true });
+				}),
 			};
 			runs.set(run.id, run);
 			log('assistant run started', run.id, model);

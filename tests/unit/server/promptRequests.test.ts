@@ -335,6 +335,123 @@ describe('requests to assistants, answered through the API', () => {
 		}
 	});
 
+	describe('when the TeX Live server refuses a compile, or is slow', () => {
+		// What a busy server answers, and one that stops a compile.
+		const BUSY = { status: 1, log: 'The TeX Live server is busy. Try again in a moment.', pdf: null };
+		const CUT = {
+			status: 1,
+			log: [
+				'$ pdflatex main.tex (latexmk)',
+				'LOG:',
+				'This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2024)',
+				'! Compilation stopped after 240 seconds.',
+				'==',
+			].join('\n'),
+			pdf: null,
+		};
+		const TWO = MAIN.replace('[codex]{For another assistant.}', '{Write one on solids.}');
+		// The fake compiler, refusing the compiles `refused` tells.
+		const compilerRefusing = (refused: (text: string, index: number) => unknown) => {
+			const compiled: string[] = [];
+			const real = fakeCompiler(compiled);
+			return {
+				compile: async (request: { files: Array<{ path: string; bytes: Buffer }> }) => {
+					const outcome = await real.compile(request);
+					return refused(compiled[compiled.length - 1], compiled.length - 1) ?? outcome;
+				},
+			};
+		};
+		const run = async (compiler: unknown, text: string, answers: Record<string, string>) => {
+			const { doc, mcp } = setUp(text, compiler);
+			const runner = createPromptRunner({
+				accounts,
+				connector: mcp.local,
+				log: () => {},
+				makeClient: scripted(
+					[
+						{
+							stop_reason: 'tool_use',
+							content: Object.entries(answers).map(([wanted, answer], index) => ({
+								type: 'tool_use',
+								id: `t${index}`,
+								name: 'answer_request',
+								input: { project: 'p1', id: idOf(doc.text, wanted), answer },
+							})),
+						},
+						{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Done.' }] },
+					],
+					[],
+				),
+			});
+			const { server, request } = await serve(runner);
+			try {
+				const started = await request('POST', '/prompts/run', { project: 'p1', key: 'sk-ant-api03-0123456789abcdef' });
+				const ended = await waitFor(request, started.json.run);
+				const notes = annotationsOf(doc.text)
+					.filter((note: { kind: string }) => note.kind === 'review')
+					.map((note: { text: string; responses: unknown[] }) => [note.text, note.responses.length]);
+				return { ended, notes };
+			} finally {
+				await new Promise((resolve) => server.close(resolve));
+			}
+		};
+
+		it.each([
+			['busy', BUSY],
+			['out of time', CUT],
+		])('says nothing of the suggestions when their compile is refused (%s)', async (_why, answer) => {
+			const { ended, notes } = await run(
+				compilerRefusing((_text, index) => (index === 1 ? answer : null)),
+				MAIN,
+				{ 'Write one sentence on fluids.': 'Fluids flow.' },
+			);
+			expect(ended).toEqual(expect.objectContaining({ state: 'done', answered: 1 }));
+			expect(ended).not.toHaveProperty('check');
+			expect(notes).toEqual([['Fluids flow.', 0]]);
+		});
+
+		it('does not blame a good suggestion whose compile is refused', async () => {
+			const { ended, notes } = await run(
+				// Without the good one, the project has \\SI and its request.
+				compilerRefusing((text, index) => (index > 1 && text.includes('on solids') ? BUSY : null)),
+				TWO,
+				{
+					'Write one sentence on fluids.': 'Fluids flow at \\SI{3}{m/s}.',
+					'Write one on solids.': 'Solids stay.',
+				},
+			);
+			expect(ended).toEqual(expect.objectContaining({ check: { errors: 1, flagged: 1 } }));
+			expect(notes).toEqual([
+				['Fluids flow at \\SI{3}{m/s}.', 1],
+				['Solids stay.', 0],
+			]);
+		});
+
+		it('stops at once, even while the first compile waits', async () => {
+			const { doc, mcp } = setUp(MAIN, { compile: () => new Promise(() => {}) });
+			const before = doc.text;
+			const id = idOf(doc.text, 'Write one sentence on fluids.');
+			const runner = createPromptRunner({
+				accounts,
+				connector: mcp.local,
+				log: () => {},
+				makeClient: scripted(answering(id, 'Fluids flow.'), []),
+			});
+			const { server, request } = await serve(runner);
+			try {
+				const started = await request('POST', '/prompts/run', { project: 'p1', key: 'sk-ant-api03-0123456789abcdef' });
+				// Claude has answered; the answer waits for the compile.
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				await request('POST', '/prompts/run/stop', { id: started.json.run });
+				const ended = await waitFor(request, started.json.run);
+				expect(ended).toEqual(expect.objectContaining({ state: 'stopped', answered: 0, turns: 1 }));
+				expect(doc.text).toBe(before);
+			} finally {
+				await new Promise((resolve) => server.close(resolve));
+			}
+		});
+	});
+
 	it('says a refused key in its own words, and checks what it is given', async () => {
 		const { mcp } = setUp();
 		const runner = createPromptRunner({
