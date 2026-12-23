@@ -14,7 +14,8 @@
 # https://github.com/owner/repo/releases/download/app-builds), and are
 # checked against the SHA-256 sums of their manifest. The compilers that run
 # in the browser (core/, 600 MB) are kept in ~/.cache/feuillet and
-# downloaded again only when they change.
+# downloaded again only when they change. The archives hold no template
+# gallery: the site's stays, and a site without one gets it (128 MB, once).
 set -euo pipefail
 
 MODE=auto
@@ -184,7 +185,31 @@ download() {
 	HOW="downloaded from $BASE"
 }
 
+# The template gallery, as npm run templates:copy copies it with Node.js
+# (scripts/copy-templates.cjs): the list, and each template's archive and
+# preview, with addresses relative to it.
+GALLERY=${FEUILLET_GALLERY:-https://texlyre.github.io/texlyre-templates}
+gallery() {
+	local to=$1 list=$WORK/gallery.json base=$GALLERY/templates/ file
+	curl -fsSL --retry 3 --connect-timeout 15 -o "$list" "$GALLERY/api/templates.json" || return 1
+	grep -o "\"$base[^\"]*\"" "$list" | sed "s#^\"$base##; s#\"\$##" | sort -u >"$WORK/gallery.txt"
+	mkdir -p "$to"
+	while IFS= read -r file; do
+		case "/$file/" in *//* | */../*) return 1 ;; esac
+		mkdir -p "$to/$(dirname "$file")"
+		curl -fsSL --retry 3 --connect-timeout 15 -o "$to/$file" "$base$file" || return 1
+	done <"$WORK/gallery.txt"
+	sed "s#\"$base#\"#g" "$list" >"$to/templates.json"
+}
+
 if [ "$MODE" = build ]; then build; else download; fi
+if [ "$MODE" = download ] && [ ! -d "$OUT/templates" ] && [ ! -e "$WEBROOT/templates/templates.json" ]; then
+	echo "Copying the template gallery (128 MB, this once)..."
+	if ! gallery "$OUT/templates"; then
+		rm -rf "$OUT/templates"
+		echo "The template gallery could not be copied: it stays empty until the next publication." >&2
+	fi
+fi
 
 # The collaboration and TeX Live servers the app goes to by default: this
 # server's own (texlyre.config.ts names feuillet.slashbin.net's).
@@ -203,12 +228,14 @@ copy() { rsync -a --no-times --checksum --delete "$@"; }
 # The files of /assets/ the new build no longer has stay a week: the tabs
 # still open on an earlier version load parts of it as they need them
 # (Feuillet tells them to reload).
-keep_retired='P /assets/*'
+keep=(--filter='P /assets/*')
+# The template gallery of the site, when this build comes without one.
+if [ ! -d "$OUT/templates" ]; then keep+=(--filter='P /templates/***'); fi
 if [ -n "$CORE" ]; then
 	copy --exclude=.complete "$CORE/" "$WEBROOT/core/"
-	copy --exclude=/core --filter="$keep_retired" "$OUT/" "$WEBROOT/"
+	copy --exclude=/core "${keep[@]}" "$OUT/" "$WEBROOT/"
 else
-	copy --filter="$keep_retired" "$OUT/" "$WEBROOT/"
+	copy "${keep[@]}" "$OUT/" "$WEBROOT/"
 fi
 retired=${XDG_STATE_HOME:-$HOME/.local/state}/feuillet/retired-assets-$DOMAIN
 mkdir -p "$(dirname "$retired")"

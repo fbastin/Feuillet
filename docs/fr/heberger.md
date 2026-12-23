@@ -154,10 +154,11 @@ relire (`sudo deploy/install.sh` aussi).
   2025, puis relancez `sudo deploy/install.sh`. Vos changements aux
   serveurs vont dans ce fichier : hors du dépôt, ils restent à chaque mise
   à jour.
-- **La galerie de modèles** : `npm run templates:copy` la copie dans
-  `public/templates/` (128 Mo, hors de Git), que
-  `deploy/publish.sh --build` publie ensuite. Sans elle, la galerie est
-  vide.
+- **La galerie de modèles** (128 Mo) : `deploy/publish.sh --download` la
+  copie sur un site qui n'en a pas. Avec Node.js, `npm run templates:copy`
+  la copie dans `public/templates/` (hors de Git), que
+  `deploy/publish.sh --build` publie ensuite. Celle du site reste d'une
+  publication à l'autre; sans elle, la galerie est vide.
 
 Claude et Git n'ont rien à régler : le connecteur est à
 `https://feuillet.exemple.org/collab/mcp`, et les projets se clonent depuis

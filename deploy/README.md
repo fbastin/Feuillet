@@ -613,7 +613,9 @@ repository the copy was cloned from (`origin` on GitHub; elsewhere,
 `FEUILLET_RELEASES=https://…/releases/download/app-builds`), checks both
 sums, keeps `core/` in `~/.cache/feuillet` from one publication to the
 next, sets the server's address, and copies to the web root only the files
-that changed. A copy with local changes, or a commit GitHub has not built
+that changed. The archives hold no template gallery: the site's stays, and a
+site without one gets it once (`FEUILLET_GALLERY=https://…` for another
+copy of it). A copy with local changes, or a commit GitHub has not built
 yet (some ten minutes after a push), needs a build (`--build`). A fork
 builds its own archives once Actions is turned on for it.
 
