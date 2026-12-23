@@ -146,13 +146,12 @@ const OfflineCompileItem: React.FC<OfflineCompileItemProps> = ({
 		}
 
 		if (!local && /\.(?:tex|ltx)$/i.test(mainFile)) {
+			const engine = await offlineEngine(doc?.projectMetadata, mainFile);
 			if (found.compiler) {
 				setState('downloading');
 				setPercent(null);
 				try {
-					await latexService.initialize(
-						await offlineEngine(doc?.projectMetadata, mainFile),
-					);
+					await latexService.initialize(engine);
 					if (canInstallOffline()) {
 						await offlineInstallService.keepBusyTeX(bundle);
 					}
@@ -164,6 +163,9 @@ const OfflineCompileItem: React.FC<OfflineCompileItemProps> = ({
 
 			setState('compiling');
 			try {
+				// With the engine it will have offline, whichever compiled last:
+				// each needs its own packages.
+				await latexService.setEngine(engine);
 				const result = await latexService.compileLaTeX(
 					mainFile,
 					fileTree,

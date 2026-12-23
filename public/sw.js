@@ -31,8 +31,8 @@ const PRECACHE = [];
 //   index.html is always asked of the server first, while online. The
 //   previous build's stays, for the tabs still open on it;
 // - FILES_CACHE: the site's other files it loads (fonts, the tools of
-//   /core/), asked of the server first too, without BusyTeX's .data
-//   packages, which BusyTeX keeps itself;
+//   /core/, the templates of the gallery), asked of the server first too,
+//   without BusyTeX's .data packages, which BusyTeX keeps itself;
 // - META_CACHE: that it is installed.
 // Uninstalling removes them all.
 const APP_PREFIX = 'feuillet-app-';
@@ -199,7 +199,8 @@ async function fromOtherBuild(url) {
 /**
  * Puts this build's files in APP_CACHE: those of an earlier build whose
  * address did not change are copied, the others downloaded. Throws when
- * some could not be downloaded, after trying them all.
+ * some could not be downloaded, or are not on the server (a publication
+ * under way, or a newer one), after trying them all.
  */
 async function precache(report) {
   const cache = await caches.open(APP_CACHE);
@@ -220,7 +221,7 @@ async function precache(report) {
           } else {
             const response = await networkFetch(url, { cache: 'no-cache' });
             if (response.ok) await cache.put(url, response);
-            else if (response.status !== 404) failed += 1;
+            else failed += 1;
           }
         }
       } catch {
@@ -267,6 +268,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
+      // Read again: the person may have installed Feuillet, with the
+      // earlier worker, since this one looked.
+      installedKnown = undefined;
       const installed = await isInstalled();
       const names = await caches.keys();
       const earlierBuilds = names.filter(
@@ -331,7 +335,7 @@ function cacheFor(request, url) {
     if (HASHED_ASSET.test(path)) return APP_CACHE;
     // BusyTeX keeps its packages itself (IndexedDB).
     if (relative.startsWith('core/') && relative.endsWith('.data')) return null;
-    if (/^(assets|core|badges)\//.test(relative)) return FILES_CACHE;
+    if (/^(assets|core|badges|templates)\//.test(relative)) return FILES_CACHE;
     // The site's own files at its root (manifest.json, icons…), not the
     // servers' addresses (collab/, texlive/, .well-known/, docs).
     if (/^[^/]+\.[a-z0-9]+$/i.test(relative) && relative !== 'sw.js') {
@@ -351,8 +355,16 @@ function cacheFor(request, url) {
   return null;
 }
 
+/** What is kept at an address: this build's file before an earlier one's,
+ * whose cache, made first, would come first. */
+async function kept(address) {
+  return (
+    (await caches.match(address, { cacheName: APP_CACHE })) || (await caches.match(address))
+  );
+}
+
 async function fromCaches(request) {
-  return (await caches.match(request)) || (await caches.match(request.url));
+  return (await kept(request)) || (await kept(request.url));
 }
 
 // A page asked for while offline: a page of the guide, which installing
@@ -361,10 +373,10 @@ async function offlinePage(request) {
   const url = new URL(request.url);
   if (url.origin === self.location.origin && url.pathname.startsWith(GUIDE_PATH)) {
     const page = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
-    const cached = await caches.match(new URL(page, url.origin).href);
+    const cached = await kept(new URL(page, url.origin).href);
     if (cached) return cached;
   }
-  return caches.match(APP_SHELL_URL);
+  return kept(APP_SHELL_URL);
 }
 
 async function keep(cacheName, request, response) {
@@ -395,7 +407,7 @@ async function respond(event, cacheName) {
 
   // A build's file never changes: from here when it is here.
   if (cacheName === APP_CACHE) {
-    const cached = await caches.match(request.url);
+    const cached = await kept(request.url);
     if (cached) return cached;
   }
 
@@ -546,6 +558,9 @@ self.addEventListener('message', (event) => {
       bytes: PRECACHE.reduce((sum, [, bytes]) => sum + bytes, 0),
     }),
     FEUILLET_OFFLINE_INSTALL: async () => {
+      // Installed once every file is here. Cut before, it is not, and the
+      // next try downloads only the files that lack.
+      await precache(progress);
       const meta = await caches.open(META_CACHE);
       await meta.put(
         INSTALLED_URL,
@@ -554,7 +569,6 @@ self.addEventListener('message', (event) => {
         })
       );
       installedKnown = true;
-      await precache(progress);
       return { installed: true };
     },
     FEUILLET_OFFLINE_UNINSTALL: async () => {
