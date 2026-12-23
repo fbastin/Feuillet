@@ -114,6 +114,8 @@ const AppRouter: React.FC = () => {
 	const [targetDocId, setTargetDocId] = useState<string | null>(null);
 	const [targetFilePath, setTargetFilePath] = useState<string | null>(null);
 	const [isCreatingProject, setIsCreatingProject] = useState(false);
+	// Why an address gave no project.
+	const [creationProblem, setCreationProblem] = useState<string | null>(null);
 	const [showPrivacy, setShowPrivacy] = useState(false);
 	const [pendingShare, setPendingShare] = useState<PendingShare | null>(null);
 	// « Ouvrir dans Feuillet »: what a link to /docs holds, once signed in.
@@ -175,7 +177,7 @@ const AppRouter: React.FC = () => {
 			setIsCreatingProject(true);
 			const fail = (error: unknown, message: string) => {
 				moduleLog.error('Error creating project from URL:', error);
-				notificationService.showError(message);
+				setCreationProblem(message);
 				return null;
 			};
 
@@ -222,6 +224,14 @@ const AppRouter: React.FC = () => {
 		},
 		[isAuthenticated, createProject],
 	);
+
+	// Said once the loading screen is gone: it takes the place of the whole
+	// page, messages included.
+	useEffect(() => {
+		if (!creationProblem || isCreatingProject) return;
+		notificationService.showError(creationProblem, { duration: 15000 });
+		setCreationProblem(null);
+	}, [creationProblem, isCreatingProject]);
 
 	const resolveViewFromHash = useCallback(
 		(hashUrl: string) => {
