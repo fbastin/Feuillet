@@ -451,8 +451,9 @@ install -d -o root -g www-data -m 0750 "$TEXLIVE_SOCKET_DIR"
 # year then changes only when another is pulled (deploy/README.md, "Years of
 # TeX Live"), not with an update of Feuillet.
 if ! docker image inspect texlive/texlive:latest >/dev/null 2>&1 &&
-	! "${COMPOSE[@]}" config texlive | grep -q 'TEXLIVE_IMAGE:'; then
-	docker pull -q texlive/texlive:latest || warn "texlive/texlive:latest could not be downloaded."
+	! "${COMPOSE[@]}" config texlive | grep 'TEXLIVE_IMAGE:' >/dev/null; then
+	echo "Downloading the latest TeX Live (about 3 GB, this once)..."
+	docker pull texlive/texlive:latest || warn "texlive/texlive:latest could not be downloaded."
 fi
 "${COMPOSE[@]}" up -d --build
 # Waits for a server to answer; otherwise shows why, from its last lines.
