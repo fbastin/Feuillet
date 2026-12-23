@@ -9,12 +9,14 @@ import type { FileNode } from '../types/files';
 import { type LaTeXEngine, LATEX_ENGINES, latexEngineOf } from '../types/latex';
 import { downloadFiles } from '../utils/archiveUtils';
 import { withFeuilletSty } from '../utils/feuilletPackage';
+import { forgetPreparedOffline } from '../utils/offlineCompiler';
 import { fileStoreService } from './FileStoreService';
 import {
 	notificationService,
 	shouldShowNotification,
 	type NotificationOptions,
 } from './NotificationService';
+import { offlineService } from './OfflineService';
 
 const moduleLog = createNamedLogger('LaTeXService');
 
@@ -158,7 +160,11 @@ class LaTeXService {
 				t('Clearing {typesetter} cache...', { typesetter: t('LaTeX') }),
 				operationId,
 			);
-			await busyTexService.cleanupStoredWorkDirectory();
+			// Offline, the files downloaded for the project could not come back.
+			const online = offlineService.getStatus().isOnline;
+			await busyTexService.clearCache(!online);
+			const projectId = fileStoreService.getCurrentProjectId();
+			if (online && projectId) forgetPreparedOffline(projectId);
 			this.showSuccessNotification(
 				t('{typesetter} cache cleared successfully', {
 					typesetter: t('LaTeX'),

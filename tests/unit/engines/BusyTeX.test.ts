@@ -311,6 +311,36 @@ describe('BusyTeXService', () => {
         });
     });
 
+    describe('clearCache', () => {
+        const misses = { id: 'misses', path: '/.texlyre_cache/__btex/.misses.json' };
+        const cleaned = () =>
+            (fileStoreService.cleanupDirectory as jest.Mock).mock.calls.map(([dir]) => dir);
+
+        beforeEach(async () => {
+            await busyTexService.initialize();
+            (fileStoreService.getFileByPath as jest.Mock).mockImplementation(
+                async (path: string) => (path === misses.path ? misses : null),
+            );
+        });
+
+        it('forgets the downloaded files and the missing ones, the running compiler too', async () => {
+            const runner = makeRunner();
+            await busyTexService.clearCache(false);
+            expect(runner.terminate).toHaveBeenCalled();
+            expect(busyTexService.isReady()).toBe(false);
+            expect(cleaned()).toEqual(['/.texlyre_src/__work', '/.texlyre_cache/__btex']);
+        });
+
+        it('keeps the downloaded files when asked to, not the missing ones', async () => {
+            await busyTexService.clearCache(true);
+            expect(cleaned()).toEqual(['/.texlyre_src/__work']);
+            expect(fileStoreService.batchDeleteFiles).toHaveBeenCalledWith(
+                ['misses'],
+                { showDeleteDialog: false, hardDelete: true },
+            );
+        });
+    });
+
     describe('flattenNodePath (via compile)', () => {
         async function compileFlattenedPaths(mainFile: string, nodes: FileNode[]) {
             busyTexService.terminate();

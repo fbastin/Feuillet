@@ -7,9 +7,16 @@
 // reads; another year's from that year's server.
 import fs from 'node:fs';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
+import net, { type AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+
+type Answer = (error: Error | null, stdout: string) => void;
+const kpsewhich = jest.fn((_args: string[], _callback: Answer) => {});
+jest.mock('node:child_process', () => ({
+	execFile: (_command: string, args: string[], _options: unknown, callback: Answer) =>
+		kpsewhich(args, callback),
+}));
 
 const {
 	createTexliveFiles,
@@ -23,6 +30,7 @@ describe('TeX Live server: files for the browser compilers', () => {
 	let found: Record<string, string>;
 	let lookups: string[];
 	let forwarded: string[];
+	let failing: boolean;
 
 	beforeEach(async () => {
 		root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tlfiles-')));
@@ -41,10 +49,12 @@ describe('TeX Live server: files for the browser compilers', () => {
 		};
 		lookups = [];
 		forwarded = [];
+		failing = false;
 		const files = createTexliveFiles({
 			year: '2026',
 			trees: [tree + path.sep],
 			lookup: async (format: string, name: string) => {
+				if (failing) throw new Error('spawn kpsewhich EAGAIN');
 				lookups.push(`${format}/${name}`);
 				return found[`${format}/${name}`] ?? '';
 			},
@@ -95,6 +105,46 @@ describe('TeX Live server: files for the browser compilers', () => {
 		});
 	});
 
+	it('does not say so of a file it could not look for, and looks again', async () => {
+		failing = true;
+		expect((await get('/files/2026/26/lipsum.sty')).status).toBe(503);
+		failing = false;
+		expect((await get('/files/2026/26/lipsum.sty')).status).toBe(200);
+
+		// Removed since it was found, as an update of TeX Live does.
+		fs.rmSync(path.join(tree, 'tex', 'lipsum.sty'));
+		expect((await get('/files/2026/26/lipsum.sty')).status).toBe(503);
+		delete found['tex/lipsum.sty'];
+		expect((await get('/files/2026/26/lipsum.sty')).status).toBe(404);
+	});
+
+	it('closes the file of a download that is cut', async () => {
+		const large = path.join(tree, 'tex', 'large.otf');
+		fs.writeFileSync(large, Buffer.alloc(20 * 1024 * 1024));
+		found['opentype fonts/large.otf'] = large;
+		const { port } = server.address() as AddressInfo;
+		await new Promise<void>((resolve, reject) => {
+			const socket = net.connect(port, '127.0.0.1', () =>
+				socket.write('GET /files/2026/47/large.otf HTTP/1.1\r\nHost: x\r\n\r\n'),
+			);
+			socket.once('data', () => socket.destroy());
+			socket.once('close', () => resolve());
+			socket.once('error', reject);
+		});
+		const stillOpen = () =>
+			fs.readdirSync('/proc/self/fd').some((fd) => {
+				try {
+					return fs.readlinkSync(`/proc/self/fd/${fd}`) === large;
+				} catch {
+					return false;
+				}
+			});
+		for (let i = 0; i < 100 && stillOpen(); i++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+		expect(stillOpen()).toBe(false);
+	});
+
 	it('sends nothing outside TeX Live trees, even through a link', async () => {
 		expect((await get('/files/2026/26/secret.sty')).status).toBe(404);
 		expect((await get('/files/2026/26/link.sty')).status).toBe(404);
@@ -113,7 +163,8 @@ describe('TeX Live server: files for the browser compilers', () => {
 			status: 200,
 			body: 'from 2025',
 		});
-		expect((await get('/files/2024/26/lipsum.sty')).status).toBe(404);
+		// Not a 404: another day, a server may have that year.
+		expect((await get('/files/2024/26/lipsum.sty')).status).toBe(503);
 		expect(forwarded).toEqual(['2025']);
 	});
 
@@ -123,5 +174,50 @@ describe('TeX Live server: files for the browser compilers', () => {
 			body: '',
 		});
 		expect((await get('/files/2026/26/lipsum.sty', 'POST')).status).toBe(405);
+	});
+});
+
+describe('TeX Live server: what kpsewhich answers', () => {
+	let root: string;
+	let server: http.Server;
+	let stopped: boolean;
+
+	beforeEach(async () => {
+		root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tlfiles-')));
+		fs.writeFileSync(path.join(root, 'lipsum.sty'), 'lipsum');
+		stopped = false;
+		kpsewhich.mockImplementation((args, callback) => {
+			if (stopped) {
+				const error = new Error('Command failed');
+				callback(Object.assign(error, { killed: true, code: null }), '');
+			} else if (args[0] === '--expand-path=$TEXMF') callback(null, `${root}\n`);
+			else if (args[1] === 'lipsum.sty') callback(null, `${root}/lipsum.sty\n`);
+			// Not found: it says nothing, and exits with 1.
+			else callback(Object.assign(new Error('Command failed'), { code: 1 }), '');
+		});
+		const files = createTexliveFiles({ year: '2026' });
+		server = http.createServer((req, res) => void files.handle(req, res));
+		await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+	});
+
+	afterEach(async () => {
+		await new Promise((resolve) => server.close(resolve));
+		fs.rmSync(root, { recursive: true, force: true });
+	});
+
+	const status = async (name: string) => {
+		const { port } = server.address() as AddressInfo;
+		const response = await fetch(`http://127.0.0.1:${port}/files/2026/26/${name}`);
+		await response.arrayBuffer();
+		return response.status;
+	};
+
+	it('tells what it does not find from what it could not look for', async () => {
+		stopped = true;
+		expect(await status('lipsum.sty')).toBe(503);
+		expect(await status('missing.sty')).toBe(503);
+		stopped = false;
+		expect(await status('lipsum.sty')).toBe(200);
+		expect(await status('missing.sty')).toBe(404);
 	});
 });

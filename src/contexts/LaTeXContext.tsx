@@ -318,6 +318,7 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 	};
 
 	const clearCache = async (): Promise<void> => {
+		stopCompilation();
 		try {
 			await latexService.clearCacheDirectories();
 		} catch (error) {
@@ -336,6 +337,10 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 		compileInProgressRef.current = true;
 
 		try {
+			// Before the compiler starts: clearing stops it.
+			await latexService.clearCacheDirectories();
+			if (requestId !== requestRef.current) return;
+
 			const engineToUse = latexService.getCurrentEngineType();
 			if (!latexService.isReady()) {
 				await latexService.initialize(engineToUse);
@@ -361,9 +366,6 @@ export const LaTeXProvider: React.FC<LaTeXProviderProps> = ({
 		setCompiledPdf(null);
 
 		try {
-			await latexService.clearCacheDirectories();
-			if (requestId !== requestRef.current) return;
-
 			const result = await latexService.compileLaTeX(
 				mainFileName,
 				fileTree,

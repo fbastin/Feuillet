@@ -123,6 +123,7 @@ const fs = require('node:fs/promises');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const { pipeline } = require('node:stream');
 const { WebSocket, WebSocketServer } = require('ws');
 const { SHARED_DIRS, removeLeftovers } = require('./sharedDirs');
 const { createTexliveFiles } = require('./texliveFiles');
@@ -1596,7 +1597,7 @@ const texliveFiles = createTexliveFiles({
 			{ socketPath: socket, path: req.url, method: req.method, timeout: 30000 },
 			(response) => {
 				res.writeHead(response.statusCode ?? 502, response.headers);
-				response.pipe(res);
+				pipeline(response, res, () => {});
 			},
 		);
 		request.on('timeout', () => request.destroy());

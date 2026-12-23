@@ -15,6 +15,7 @@ const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pipeline } = require('node:stream');
 
 // kpathsea's formats (kpse_file_format_type) that a compile reads, with
 // kpsewhich's names for them. Not the formats (.fmt) and pools, built for
@@ -60,13 +61,20 @@ const MAX_LOOKUPS = 4;
 const MAX_WAITING = 200;
 const LOOKUP_TIMEOUT_MS = 10 * 1000;
 
+// What kpsewhich answers: nothing when it does not find the file, which it
+// says by exiting with 1. Rejects when it could not look (too slow, no room
+// for one more process…): that says nothing of the file.
 const run = (args, cwd) =>
-	new Promise((resolve) => {
+	new Promise((resolve, reject) => {
 		execFile(
 			'kpsewhich',
 			args,
 			{ cwd, timeout: LOOKUP_TIMEOUT_MS, windowsHide: true, encoding: 'utf8' },
-			(error, stdout) => resolve(error ? '' : stdout.trim()),
+			(error, stdout) => {
+				if (!error) resolve(stdout.trim());
+				else if (error.code === 1) resolve('');
+				else reject(error);
+			},
 		);
 	});
 
@@ -90,6 +98,7 @@ const findTrees = async (cwd) => {
 		.filter((tree) => tree && path.isAbsolute(tree))
 		.map(real)
 		.filter((tree) => tree && !personal.has(tree));
+	if (trees.length === 0) throw new Error('no TeX Live tree');
 	return [...new Set(trees)];
 };
 
@@ -100,6 +109,8 @@ const findTrees = async (cwd) => {
  *   default);
  * - `forward(year, req, res)` sends a request to another year's server, and
  *   returns false when there is none.
+ * A 404 says that TeX Live has no such file: BusyTeX remembers it and does
+ * not ask again. Anything else that fails is a 503.
  */
 const createTexliveFiles = ({
 	year,
@@ -118,7 +129,13 @@ const createTexliveFiles = ({
 	const find = lookup ?? ((format, name) => run([`-format=${format}`, name], cwd()));
 	let allowed = trees ? Promise.resolve(trees) : null;
 	const allowedTrees = () => {
-		if (!allowed) allowed = findTrees(cwd());
+		if (!allowed) {
+			allowed = findTrees(cwd());
+			// Asked again the next time.
+			allowed.catch(() => {
+				allowed = null;
+			});
+		}
 		return allowed;
 	};
 
@@ -143,6 +160,7 @@ const createTexliveFiles = ({
 		else running--;
 	};
 
+	// Throws when it could not look: nothing is remembered then.
 	const locate = async (format, name) => {
 		const key = `${format}/${name}`;
 		if (remembered.has(key)) return remembered.get(key);
@@ -157,8 +175,6 @@ const createTexliveFiles = ({
 				);
 				if (inTree && fs.statSync(real).isFile()) found = real;
 			}
-		} catch {
-			found = null;
 		} finally {
 			give();
 		}
@@ -193,7 +209,7 @@ const createTexliveFiles = ({
 		}
 		const [, wanted, formatText] = match;
 		if (wanted !== year) {
-			if (!forward(wanted, req, res)) send(res, 404, 'No such year\n');
+			if (!forward(wanted, req, res)) send(res, 503, 'No such year here\n');
 			return;
 		}
 		let name;
@@ -212,8 +228,7 @@ const createTexliveFiles = ({
 		try {
 			file = await locate(format, name);
 		} catch {
-			// Not a 404, which BusyTeX would remember as missing.
-			send(res, 503, 'Busy\n');
+			send(res, 503, 'Unavailable\n');
 			return;
 		}
 		if (!file) {
@@ -224,8 +239,9 @@ const createTexliveFiles = ({
 		try {
 			size = fs.statSync(file).size;
 		} catch {
+			// Gone since it was found: looked up again the next time.
 			remembered.delete(`${format}/${name}`);
-			send(res, 404, 'Not found\n');
+			send(res, 503, 'Unavailable\n');
 			return;
 		}
 		res.writeHead(200, {
@@ -238,9 +254,8 @@ const createTexliveFiles = ({
 			res.end();
 			return;
 		}
-		const stream = fs.createReadStream(file);
-		stream.on('error', () => res.destroy());
-		stream.pipe(res);
+		// Closes the file too when the download is cut.
+		pipeline(fs.createReadStream(file), res, () => {});
 	};
 
 	return { handles, handle };

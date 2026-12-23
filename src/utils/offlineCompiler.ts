@@ -132,9 +132,16 @@ export function isPreparedOffline(projectId: string | undefined): boolean {
 	return !!projectId && typeof prepared()[projectId] === 'number';
 }
 
-/** No project is prepared any more: BusyTeX was removed. */
-export function forgetPreparedOffline(): void {
-	localStorage.removeItem(PREPARED_KEY);
+/** A project is no longer prepared: the packages downloaded for it were
+ * removed. Without a project, none is: BusyTeX was removed. */
+export function forgetPreparedOffline(projectId?: string): void {
+	if (!projectId) {
+		localStorage.removeItem(PREPARED_KEY);
+		return;
+	}
+	const others = prepared();
+	delete others[projectId];
+	localStorage.setItem(PREPARED_KEY, JSON.stringify(others));
 }
 
 export function markPreparedOffline(projectId: string): void {

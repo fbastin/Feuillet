@@ -676,6 +676,11 @@ menu says so), unless a server offers it. To keep it, as for 2026:
    `"2025=/socket/texlive-2025.sock,2026=/socket/texlive-2026.sock"`.
 3. Run `sudo deploy/install.sh`.
 
+Keep 2026 in any case while the compiler that runs in the browser (BusyTeX)
+is TeX Live 2026: it downloads the packages it lacks from the server of its
+own year (`/texlive/files/2026/…`), and the projects compiled in the browser
+would miss them. `install.sh` says so when no server offers that year.
+
 A year nobody uses any more is removed the other way round (its service,
 its entry in `OTHER_YEARS`, then `sudo docker image prune`); TeX Live 2025
 is turned off as `docker-compose.override.example.yml` shows.

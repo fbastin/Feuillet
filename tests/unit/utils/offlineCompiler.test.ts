@@ -117,6 +117,10 @@ describe('compiling offline in the browser', () => {
 		expect(isPreparedOffline('p1')).toBe(true);
 		expect(isPreparedOffline('p2')).toBe(false);
 		expect(isPreparedOffline(undefined)).toBe(false);
+		markPreparedOffline('p2');
+		forgetPreparedOffline('p2');
+		expect(isPreparedOffline('p2')).toBe(false);
+		expect(isPreparedOffline('p1')).toBe(true);
 		forgetPreparedOffline();
 		expect(isPreparedOffline('p1')).toBe(false);
 		localStorage.setItem('feuillet-offline-prepared', 'not json');

@@ -121,6 +121,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const { pipeline } = require('node:stream');
 const { WebSocketServer } = require('ws');
 
 const { createAccounts } = require('./accounts');
@@ -534,7 +535,8 @@ const serveFile = (req, res, filePath) => {
 			res.end();
 			return;
 		}
-		fs.createReadStream(filePath).pipe(res);
+		// Closes the file too when the download is cut.
+		pipeline(fs.createReadStream(filePath), res, () => {});
 	});
 };
 

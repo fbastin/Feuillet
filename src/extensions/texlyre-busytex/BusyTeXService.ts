@@ -464,6 +464,28 @@ class BusyTeXService {
 		await fileStoreService.cleanupDirectory('/.texlyre_src/__work');
 	}
 
+	/**
+	 * Forgets what the open project's compiles left for the next ones: their
+	 * working directory, the TeX Live files not found, which would not be
+	 * asked for again, and the files downloaded, unless `keepDownloads`. The
+	 * next compile starts the compiler anew, as it remembers them too.
+	 */
+	async clearCache(keepDownloads: boolean): Promise<void> {
+		busyTeXEngine.terminate();
+		await this.cleanupStoredWorkDirectory();
+		if (!keepDownloads) {
+			await fileStoreService.cleanupDirectory(BUSYTEX_CACHE_DIR);
+			return;
+		}
+		const misses = await fileStoreService.getFileByPath(MISSES_KEY);
+		if (misses) {
+			await fileStoreService.batchDeleteFiles([misses.id], {
+				showDeleteDialog: false,
+				hardDelete: true,
+			});
+		}
+	}
+
 	private getBaseName(filePath: string): string {
 		const name = filePath.split('/').pop() || filePath;
 		return name.includes('.') ? name.split('.').slice(0, -1).join('.') : name;

@@ -456,13 +456,22 @@ for socket in "$TEXLIVE_SOCKET_DIR"/texlive-[0-9][0-9][0-9][0-9].sock; do
 done
 # When the latest TeX Live moves to a new year, the projects that chose the
 # previous one compile with the new one until a server offers it.
-year=$(curl -fsS --unix-socket "$TEXLIVE_SOCKET" http://localhost/health | sed -n 's/.*"year":\([0-9]\{4\}\).*/\1/p')
+health=$(curl -fsS --unix-socket "$TEXLIVE_SOCKET" http://localhost/health)
+year=$(sed -n 's/.*"year":\([0-9]\{4\}\).*/\1/p' <<<"$health")
 if [ -n "$year" ]; then
 	previous=$(cat /var/lib/feuillet/texlive-year 2>/dev/null || true)
 	if [ -n "$previous" ] && [ "$previous" != "$year" ]; then
 		echo "TeX Live is now $year (it was $previous). Projects that chose TeX Live $previous compile with $year until a server offers it: see \"Years of TeX Live\" in deploy/README.md."
 	fi
 	echo "$year" >/var/lib/feuillet/texlive-year
+fi
+# The compiler that runs in the browser (BusyTeX) downloads the packages it
+# lacks from the TeX Live of its own year.
+browser_year=$(sed -n "s|^export const BUSYTEX_FILES_ENDPOINT = '/texlive/files/\([0-9]\{4\}\)'.*|\1|p" \
+	"$HERE/../src/extensions/texlyre-busytex/BusyTeXService.ts" 2>/dev/null || true)
+if [ -n "$year" ] && [ -n "$browser_year" ] &&
+	! grep -Eq "\"years\":\[([0-9]+,)*$browser_year[],]" <<<"$health"; then
+	echo "No server offers TeX Live $browser_year, from which the compiler of the browser downloads the packages it lacks: see \"Years of TeX Live\" in deploy/README.md."
 fi
 # LanguageTool has no way in from here (its network is internal): its
 # container says how it is.
