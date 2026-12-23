@@ -55,7 +55,8 @@ itself.
 Feuillet's compile server can also run on your computer, with the TeX Live
 installed on it: offline, and when Feuillet's server does not answer, the
 projects compile with it. It takes TeX Live (or MiKTeX on Windows) with
-`latexmk`, and Node.js 20 or newer; Pandoc too, for Word.
+`latexmk`, and Node.js 20 or newer; Pandoc too, for Word, and Ghostscript
+for its figures.
 
 ### Installing it
 

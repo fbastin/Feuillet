@@ -60,7 +60,7 @@ Le serveur de compilation de Feuillet peut aussi tourner sur votre
 ordinateur, avec le TeX Live qui y est installé : hors ligne, et quand le
 serveur de Feuillet ne répond pas, les projets s'y compilent. Il faut TeX
 Live (ou MiKTeX sous Windows) avec `latexmk`, et Node.js 20 ou plus récent;
-Pandoc aussi, pour Word.
+Pandoc aussi, pour Word, et Ghostscript pour ses figures.
 
 ### L'installer
 

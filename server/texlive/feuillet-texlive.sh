@@ -13,7 +13,8 @@
 # It installs only the server, in ~/.local/share/feuillet-texlive, and the
 # service that starts it with the session: systemd's user service on Linux,
 # a launchd agent on macOS. It says so, and asks, first. Node.js 20 or newer
-# and TeX Live, with latexmk, must be there already; Pandoc too, for Word.
+# and TeX Live, with latexmk, must be there already; Pandoc too, for Word,
+# and Ghostscript for its figures.
 # The server listens on 127.0.0.1 only, for that Feuillet only.
 #
 # FEUILLET_TEXLIVE_PORT chooses another port than 7045; --yes does not ask.
@@ -215,6 +216,9 @@ install() {
 	command -v pandoc >/dev/null 2>&1 || say \
 		"Pandoc manque : l'export et l'import Word ne marcheront pas avec ce serveur (sudo apt install pandoc, ou https://pandoc.org)." \
 		"Pandoc is missing: Word export and import will not work with this server (sudo apt install pandoc, or https://pandoc.org)."
+	command -v gs >/dev/null 2>&1 || say \
+		"Ghostscript manque : les documents Word n'auront ni les figures PDF ou EPS, ni les dessins TikZ (sudo apt install ghostscript ; sous macOS, brew install ghostscript)." \
+		"Ghostscript is missing: Word documents will have neither the PDF or EPS figures nor the TikZ drawings (sudo apt install ghostscript; on macOS, brew install ghostscript)."
 	say "Il n'installe rien d'autre. Pour le retirer :" "It installs nothing else. To remove it:"
 	say "  $REMOVE" "  $REMOVE"
 	confirm
@@ -314,7 +318,15 @@ EOF
 </plist>
 EOF
 		launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
-		launchctl bootstrap "gui/$(id -u)" "$AGENT" </dev/null
+		# Updating: the server before may take a few seconds to end, and
+		# launchd refuses the new one until then.
+		tries=0
+		until error=$(launchctl bootstrap "gui/$(id -u)" "$AGENT" </dev/null 2>&1); do
+			tries=$((tries + 1))
+			[ "$tries" -lt 20 ] || fail \
+				"macOS n'a pas lancé le service. $error" "macOS did not start the service. $error"
+			sleep 1
+		done
 		LOGS="cat $DIR/server.log"
 	fi
 

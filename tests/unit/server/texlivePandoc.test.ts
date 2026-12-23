@@ -568,6 +568,34 @@ et \parencite{bernard,cliche,dupont}. \enquote{Il dit \enquote{oui}}.
 		expect(xml).toContain('<w:smallCaps />');
 	}, 180_000);
 
+	it('finds Ghostscript by the names it has on Windows', async () => {
+		const which = (name: string) => execFileSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).trim();
+		const folder = fs.mkdtempSync(path.join(work, 'gs-'));
+		execFileSync('gs', [
+			'-q', '-sDEVICE=pdfwrite', '-o', path.join(folder, 'courbe.pdf'),
+			'-c', '0 0 100 50 rectfill showpage',
+		]);
+		fs.writeFileSync(
+			path.join(folder, 'paper.tex'),
+			'\\documentclass{article}\\begin{document}\\includegraphics{courbe.pdf}\\end{document}',
+		);
+		const pandoc = which('pandoc');
+		const convert = (names: string[]) => {
+			const bin = fs.mkdtempSync(path.join(folder, 'bin-'));
+			for (const name of names) fs.symlinkSync(which('gs'), path.join(bin, name));
+			execFileSync(
+				pandoc,
+				['paper.tex', '--lua-filter', path.join(SERVER, 'docx.lua'), '-o', 'paper.docx'],
+				{ cwd: folder, env: { ...process.env, PATH: bin }, stdio: 'ignore' },
+			);
+			return wordOf({ output: fs.readFileSync(path.join(folder, 'paper.docx')).toString('base64') });
+		};
+		for (const name of ['gswin64c', 'rungs', 'mgs']) {
+			expect((await convert([name])).pictures).toEqual([expect.stringMatching(/\.png$/)]);
+		}
+		expect((await convert([])).pictures.some((name) => name.endsWith('.png'))).toBe(false);
+	}, 60_000);
+
 	it('makes a Word document even before any compile, citations as keys', async () => {
 		const reply = await ask({
 			mainFile: 'paper.tex',

@@ -379,6 +379,26 @@ local DRAWINGS = {
 	'\\includestandalone',
 }
 local PNG = '\137PNG\r\n\26\n'
+
+-- Ghostscript, by the name it has: on Windows, its own installer's, or the
+-- ones TeX Live (rungs) and MiKTeX (mgs) bring.
+local GHOSTSCRIPTS = { 'gs', 'gswin64c', 'gswin32c', 'rungs', 'mgs' }
+local found
+
+-- Runs it: whether it did what it was asked, and what it wrote.
+local function ghostscript(args)
+	if found == nil then
+		found = false
+		for _, name in ipairs(GHOSTSCRIPTS) do
+			if pcall(pandoc.pipe, name, { '--version' }, '') then
+				found = name
+				break
+			end
+		end
+	end
+	if not found then return false end
+	return pcall(pandoc.pipe, found, args, '')
+end
 local ENGINES = { pdflatex = 'pdflatex', latex = 'pdflatex', xelatex = 'xelatex', lualatex = 'lualatex' }
 local MACROS = path.join({ HERE, 'docx-macros.tex' })
 
@@ -491,10 +511,10 @@ local function draw(codes)
 		local pdf = path.join({ dir, 'drawings.pdf' })
 		if not isFile(pdf) then return end
 		local pages = path.join({ dir, 'page-%d.png' })
-		if not pcall(pandoc.pipe, 'gs', {
+		if not ghostscript({
 			'-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pngalpha', '-r200',
 			'-sOutputFile=' .. pages, pdf,
-		}, '') then
+		}) then
 			return
 		end
 		-- One page each, or the pages cannot be told apart.
@@ -737,12 +757,12 @@ local function picture(file)
 	extension = extension:lower()
 	local ok, bytes
 	if extension == '.pdf' or extension == '.eps' or extension == '.ps' then
-		ok, bytes = pcall(pandoc.pipe, 'gs', {
+		ok, bytes = ghostscript({
 			'-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pngalpha', '-r200',
 			'-dFirstPage=1', '-dLastPage=1',
 			extension == '.pdf' and '-dUseCropBox' or '-dEPSCrop',
 			'-sOutputFile=-', file,
-		}, '')
+		})
 	elseif extension == '.svg' then
 		ok, bytes = pcall(pandoc.pipe, 'inkscape', {
 			'--export-type=png', '--export-dpi=200', '--export-filename=-', file,

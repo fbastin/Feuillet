@@ -15,7 +15,8 @@
 # value of the user's Run key, which starts it hidden when the session
 # opens: no administrator rights. It says so, and asks, first. Node.js 20 or
 # newer and TeX Live or MiKTeX, with latexmk, must be there already; Pandoc
-# too, for Word. The server listens on 127.0.0.1 only, for that Feuillet only.
+# too, for Word (Ghostscript, for its figures, comes with TeX Live and
+# MiKTeX). The server listens on 127.0.0.1 only, for that Feuillet only.
 #
 # FEUILLET_TEXLIVE_PORT chooses another port than 7045; -Yes does not ask.
 #
@@ -241,6 +242,11 @@ function Install-Server {
 	if (-not (Find-Program 'pandoc.exe')) {
 		Say 'Pandoc manque : l''export et l''import Word ne marcheront pas avec ce serveur (winget install JohnMacFarlane.Pandoc).' `
 			'Pandoc is missing: Word export and import will not work with this server (winget install JohnMacFarlane.Pandoc).'
+	}
+	# TeX Live brings its own (rungs), and MiKTeX too (mgs): docx.lua.
+	if (-not (@('gs.exe', 'gswin64c.exe', 'gswin32c.exe', 'rungs.exe', 'mgs.exe') | Where-Object { Find-Program $_ })) {
+		Say 'Ghostscript manque : les documents Word n''auront ni les figures PDF ou EPS, ni les dessins TikZ (https://ghostscript.com ; ajoutez son dossier bin au PATH).' `
+			'Ghostscript is missing: Word documents will have neither the PDF or EPS figures nor the TikZ drawings (https://ghostscript.com; add its bin folder to the PATH).'
 	}
 	if ($miktex -and (Read-Program 'initexmf.exe' @('--show-config-value=[MPM]AutoInstall')).Trim() -ne '1') {
 		Say 'MiKTeX demande avant d''installer un paquet manquant, ce que le serveur, sans fen\u00eatre, ne peut pas : dans MiKTeX Console, Param\u00e8tres, choisissez d''installer les paquets manquants automatiquement.' `

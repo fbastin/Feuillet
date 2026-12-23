@@ -387,6 +387,10 @@ const log = (...parts) =>
 const lastChars = (text) =>
 	text.length > MAX_LOG_CHARS ? text.slice(-MAX_LOG_CHARS) : text;
 
+// A folder and all it holds, again for a while when Windows says it is in
+// use (EBUSY, EPERM, ENOTEMPTY).
+const REMOVAL = { recursive: true, force: true, maxRetries: 8, retryDelay: 100 };
+
 // A main file in Markdown, which Pandoc makes LaTeX of before compiling.
 const MARKDOWN_MAIN = /\.(md|markdown)$/i;
 
@@ -778,7 +782,7 @@ class Session {
 	}
 
 	get stopped() {
-		return this.current < this.stoppedBefore;
+		return this.closed || this.current < this.stoppedBefore;
 	}
 
 	// Stops the compile running, and those waiting, asked for before `seq`.
@@ -1499,9 +1503,21 @@ class Session {
 
 	async close() {
 		this.closed = true;
+		const child = this.child;
 		this.kill();
 		if (this.uid !== null) await killUid(this.uid);
-		await fs.rm(this.root, { recursive: true, force: true });
+		// Windows keeps a folder while a program works in it: once it has
+		// ended, or seconds later at most.
+		if (child) {
+			await new Promise((resolve) => {
+				const timer = setTimeout(resolve, 5000);
+				child.once('close', () => {
+					clearTimeout(timer);
+					resolve();
+				});
+			});
+		}
+		await fs.rm(this.root, REMOVAL);
 		if (this.uid !== null) {
 			// The next connection with this uid would own them.
 			await removeLeftovers(SHARED_DIRS, (stats) => stats.uid === this.uid);
@@ -1879,7 +1895,8 @@ wss.on('connection', (conn, req) => {
 	conn.on('close', () => {
 		clearTimeout(idleTimer);
 		for (const relay of relays.values()) relay.close();
-		void session.close();
+		// What cannot be removed now goes when the server starts again.
+		session.close().catch((error) => log('working tree not removed:', error.message));
 	});
 });
 
@@ -1897,7 +1914,7 @@ const start = async () => {
 	}
 	await fs.mkdir(workDir, { recursive: true });
 	for (const entry of await fs.readdir(workDir)) {
-		await fs.rm(path.join(workDir, entry), { recursive: true, force: true });
+		await fs.rm(path.join(workDir, entry), REMOVAL);
 	}
 	// Read by the compiles, which session uids run: not theirs to change.
 	await fs.writeFile(glossaryRulesFile, GLOSSARY_RULES, { mode: 0o644 });
